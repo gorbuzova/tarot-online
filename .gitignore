@@ -22,3 +22,5 @@ htmlcov/
 .ruff_cache/
 *.log
 *.tmp
+*.db-*
+*.sqlite-*
