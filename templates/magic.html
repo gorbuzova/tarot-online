@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Немного магии</title>
+  <link rel="icon" href="{{ url_for('static', filename='images/star.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/fonts.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <div class="site">
+    <main class="container py-5">
+      <h1>Немного магии</h1>
+      <p>Здесь появятся интерактивные расклады таро. Раздел пока в разработке.</p>
+      <a class="button button-outline" href="{{ url_for('index') }}">На главную</a>
+    </main>
+  </div>
+</body>
+</html>
