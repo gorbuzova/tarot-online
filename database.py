@@ -30,6 +30,10 @@ def init_db():
     with get_db() as connection:
         connection.executescript("""
             BEGIN;
+            CREATE TABLE IF NOT EXISTS oauth_attempts (
+                state_hash TEXT PRIMARY KEY, nonce_hash TEXT NOT NULL,
+                verifier TEXT NOT NULL, expires_at REAL NOT NULL
+            );
             CREATE TABLE IF NOT EXISTS users (
                 id INTEGER PRIMARY KEY,
                 provider TEXT NOT NULL CHECK(length(trim(provider)) > 0),

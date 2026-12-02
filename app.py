@@ -1,15 +1,22 @@
 from flask import Flask, g, render_template, session
 
+from pathlib import Path
+from dotenv import load_dotenv
+
+import auth
 import database
 from config import load_config
 
 
 def create_app(test_config=None):
+    if not (test_config and test_config.get("TESTING")):
+        load_dotenv(Path(__file__).with_name(".env"), override=False)
     app = Flask(__name__, instance_relative_config=True)
     app.config.update(load_config(app.instance_path))
     if test_config is not None:
         app.config.update(test_config)
     database.init_app(app)
+    auth.init_app(app)
 
     @app.before_request
     def load_current_user():

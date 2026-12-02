@@ -14,6 +14,8 @@ def load_config(instance_path):
         database = Path(instance_path) / database
     return {
         "SECRET_KEY": secret_key or secrets.token_hex(32),
+        "OAUTH_STABLE_SECRET": bool(secret_key),
+        "YANDEX_REDIRECT_URI": os.environ.get("YANDEX_REDIRECT_URI") or "http://127.0.0.1:5000/auth/yandex/callback",
         "DATABASE": str(database.resolve()),
         "SESSION_COOKIE_HTTPONLY": True,
         "SESSION_COOKIE_SAMESITE": "Lax",
