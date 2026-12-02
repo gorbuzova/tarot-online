@@ -982,6 +982,5 @@ body { font-size: 16px; }
 .hobby-gym .hobby-illustration { width: calc(100% + 50px); height: 335px; right: -25px; bottom: -52px; --art-tilt: 0deg; object-position: center bottom; }
 @media (max-width: 575px) { .hobby-gym .hobby-illustration { height: 350px; bottom: -55px; } }
 
-/* Keep the new destination in the same button group, on its own second row. */
+/* Keep the two homepage destinations aligned in one button group. */
 .hero-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 190px)); row-gap: 16px; max-width: 394px; }
-.hero-actions .hero-magic { grid-column: 1; }
