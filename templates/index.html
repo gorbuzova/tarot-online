@@ -31,7 +31,7 @@
           <h1 id="hero-title">Мария<br><em>Горбузова</em></h1>
           <p class="hero-subtitle">Студентка 2 курса СПбГУ.<br>Программная инженерия.</p>
           <p class="hero-description">Привет! Я Маша. Люблю разбираться в сложных вещах, писать код и находить маленькие радости за пределами экрана.</p>
-          <div class="hero-actions"><a class="button button-outline" href="#about">Обо мне </a><a class="button button-outline" href="#projects">Мои проекты </a></div>
+          <div class="hero-actions"><a class="button button-outline" href="#about">Обо мне </a><a class="button button-outline" href="#projects">Мои проекты </a><a class="button button-outline hero-magic" href="{{ url_for('magic') }}">Что-то прикольное</a></div>
         </div>
         <div class="hero-art">
           <svg class="hero-orbit" viewBox="0 0 700 700" aria-hidden="true" focusable="false"><defs><radialGradient id="hero-star-light" cx="50%" cy="50%" r="55%"><stop offset="0" stop-color="#fff"/><stop offset=".3" stop-color="#fffef8" stop-opacity=".98"/><stop offset=".7" stop-color="#fffef8" stop-opacity=".8"/><stop offset="1" stop-color="#fffef8" stop-opacity=".32"/></radialGradient></defs>
@@ -72,7 +72,6 @@
                 <h3>Спортивная гимнастика</h3>
                 <p>С 1 по 7 класс занималась спортивной гимнастикой и получила звание кандидата в мастера спорта.</p>
               </div>
-              <a class="button button-outline" href="{{ url_for('magic') }}">Немного магии</a>
             </div>
           </div>
         </div>
