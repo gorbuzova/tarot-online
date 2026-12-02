@@ -1,0 +1,6 @@
+.magic-header { display: flex; justify-content: flex-end; padding-top: 24px; }
+.magic-avatar { display: block; border-radius: 50%; object-fit: cover; margin-bottom: 20px; }
+.site main > p, .site main > form, .yandex-login { margin-bottom: 24px; }
+.yandex-login { display: inline-block; line-height: 0; }
+.yandex-login img { display: block; }
+button.button { color: var(--ink); background: transparent; }
