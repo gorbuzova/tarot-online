@@ -1,0 +1,153 @@
+"""SQLite connections and storage functions; no authentication or card generation."""
+import sqlite3
+from datetime import datetime, timezone
+from pathlib import Path
+
+from flask import current_app, g
+
+
+def utc_now():
+    return datetime.now(timezone.utc).isoformat(timespec="microseconds")
+
+
+def get_db():
+    if "db" not in g:
+        connection = sqlite3.connect(current_app.config["DATABASE"], timeout=10)
+        connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA foreign_keys = ON")
+        g.db = connection
+    return g.db
+
+
+def close_db(error=None):
+    connection = g.pop("db", None)
+    if connection is not None:
+        connection.close()  # Uncommitted writes are rolled back.
+
+
+def init_db():
+    # CREATE IF NOT EXISTS never replaces or clears existing records.
+    with get_db() as connection:
+        connection.executescript("""
+            BEGIN;
+            CREATE TABLE IF NOT EXISTS users (
+                id INTEGER PRIMARY KEY,
+                provider TEXT NOT NULL CHECK(length(trim(provider)) > 0),
+                provider_user_id TEXT NOT NULL CHECK(length(trim(provider_user_id)) > 0),
+                display_name TEXT NOT NULL,
+                avatar_url TEXT,
+                created_at TEXT NOT NULL,
+                last_login_at TEXT NOT NULL,
+                UNIQUE(provider, provider_user_id)
+            );
+            CREATE TABLE IF NOT EXISTS readings (
+                id INTEGER PRIMARY KEY,
+                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                created_at TEXT NOT NULL,
+                period TEXT NOT NULL CHECK(length(trim(period)) > 0),
+                topic TEXT NOT NULL CHECK(length(trim(topic)) > 0),
+                spread_type TEXT NOT NULL CHECK(length(trim(spread_type)) > 0),
+                question TEXT,
+                interpretation TEXT
+            );
+            CREATE INDEX IF NOT EXISTS readings_owner ON readings(user_id, created_at);
+            CREATE TABLE IF NOT EXISTS reading_cards (
+                reading_id INTEGER NOT NULL REFERENCES readings(id) ON DELETE CASCADE,
+                card_id INTEGER NOT NULL CHECK(typeof(card_id) = 'integer' AND card_id BETWEEN 0 AND 77),
+                position INTEGER NOT NULL CHECK(typeof(position) = 'integer' AND position >= 0),
+                is_reversed INTEGER NOT NULL CHECK(is_reversed IN (0, 1)),
+                PRIMARY KEY(reading_id, position),
+                UNIQUE(reading_id, card_id)
+            );
+        """)
+
+
+def init_app(app):
+    database_path = Path(app.config["DATABASE"]).resolve()
+    if database_path.is_relative_to(Path(app.static_folder).resolve()):
+        raise ValueError("The database must be outside static/.")
+    database_path.parent.mkdir(parents=True, exist_ok=True)
+    app.teardown_appcontext(close_db)
+    with app.app_context():
+        init_db()
+
+
+def create_user(provider, provider_user_id, display_name, avatar_url=None):
+    """An existing provider account is updated, not duplicated."""
+    now = utc_now()
+    with get_db() as connection:
+        connection.execute("""
+            INSERT INTO users
+                (provider, provider_user_id, display_name, avatar_url, created_at, last_login_at)
+            VALUES (?, ?, ?, ?, ?, ?)
+            ON CONFLICT(provider, provider_user_id) DO UPDATE SET
+                display_name=excluded.display_name, avatar_url=excluded.avatar_url,
+                last_login_at=excluded.last_login_at
+        """, (provider, str(provider_user_id), display_name, avatar_url, now, now))
+    return get_user_by_provider(provider, provider_user_id)
+
+
+def get_user(user_id):
+    return get_db().execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+
+
+def get_user_by_provider(provider, provider_user_id):
+    return get_db().execute(
+        "SELECT * FROM users WHERE provider = ? AND provider_user_id = ?",
+        (provider, str(provider_user_id)),
+    ).fetchone()
+
+
+def update_user(user_id, display_name, avatar_url=None):
+    with get_db() as connection:
+        connection.execute(
+            "UPDATE users SET display_name = ?, avatar_url = ?, last_login_at = ? WHERE id = ?",
+            (display_name, avatar_url, utc_now(), user_id),
+        )
+    return get_user(user_id)
+
+
+def save_reading(user_id, period, topic, spread_type, cards, question=None, interpretation=None):
+    if not cards:
+        raise ValueError("A reading must contain at least one card.")
+    with get_db() as connection:
+        reading_id = connection.execute("""
+            INSERT INTO readings (user_id, created_at, period, topic, spread_type, question, interpretation)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+        """, (user_id, utc_now(), period, topic, spread_type, question, interpretation)).lastrowid
+        for card in cards:
+            if not isinstance(card["is_reversed"], bool):
+                raise ValueError("is_reversed must be a boolean.")
+            connection.execute("""
+                INSERT INTO reading_cards (reading_id, card_id, position, is_reversed)
+                VALUES (?, ?, ?, ?)
+            """, (reading_id, card["card_id"], card["position"], int(card["is_reversed"])))
+    return reading_id
+
+
+def get_reading(user_id, reading_id):
+    row = get_db().execute(
+        "SELECT * FROM readings WHERE id = ? AND user_id = ?", (reading_id, user_id)
+    ).fetchone()
+    if row is None:
+        return None
+    result = dict(row)
+    result["cards"] = [dict(card) for card in get_db().execute(
+        "SELECT card_id, position, is_reversed FROM reading_cards WHERE reading_id = ? ORDER BY position",
+        (reading_id,),
+    )]
+    return result
+
+
+def get_user_readings(user_id):
+    return get_db().execute(
+        "SELECT * FROM readings WHERE user_id = ? ORDER BY created_at DESC, id DESC", (user_id,)
+    ).fetchall()
+
+
+def delete_reading(user_id, reading_id):
+    with get_db() as connection:
+        result = connection.execute(
+            "DELETE FROM readings WHERE id = ? AND user_id = ?", (reading_id, user_id)
+        )
+    return result.rowcount == 1
