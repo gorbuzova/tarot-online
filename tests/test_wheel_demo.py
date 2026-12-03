@@ -1,0 +1,40 @@
+import secrets
+import tempfile
+import unittest
+from pathlib import Path
+from app import create_app
+import database
+
+class WheelDemoTest(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.app = create_app({'TESTING': True, 'DATABASE': str(Path(temporary.name) / 'demo.db'), 'SECRET_KEY': secrets.token_hex(32)})
+        self.client = self.app.test_client()
+
+    def test_guest_cannot_open_demo(self):
+        response = self.client.get('/magic/wheel-of-fortune-demo')
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.location, '/magic')
+
+    def test_demo_is_isolated_and_does_not_save_a_reading(self):
+        with self.app.app_context():
+            user = database.create_user('yandex', 'demo-test', '', first_name='Мария')
+        with self.client.session_transaction() as session:
+            session['user_id'] = user['id']
+        response = self.client.get('/magic/wheel-of-fortune-demo')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers['Cache-Control'], 'no-store')
+        self.assertIn('Пропустить анимацию', response.text)
+        self.assertIn('Перейти к раскладам', response.text)
+        self.assertIn('Визуальный прототип одной карты', response.text)
+        self.assertIn('fallback-wheel', response.text)
+        for resource in ('js/wheel-demo.js', 'css/wheel-demo.css', 'vendor/three/three.module.min.js', 'vendor/three/LICENSE'):
+            with self.client.get('/static/' + resource) as asset:
+                self.assertEqual(asset.status_code, 200)
+                self.assertTrue(asset.data)
+        with self.app.app_context():
+            self.assertEqual(database.get_db().execute('SELECT count(*) FROM readings').fetchone()[0], 0)
+        self.assertNotIn('wheel-demo.js', self.client.get('/magic').text)
+        self.assertNotIn('wheel-demo.js', self.client.get('/').text)
+        self.assertEqual(self.client.post('/magic/wheel-of-fortune-demo').status_code, 405)
