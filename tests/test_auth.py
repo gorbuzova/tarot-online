@@ -33,7 +33,7 @@ class OAuthTest(unittest.TestCase):
         self.api = patch("auth.request_json")
         self.mock_api = self.api.start()
         self.addCleanup(self.api.stop)
-        self.profile = {"id": "123", "client_id": "test-client", "display_name": "Мария",
+        self.profile = {"id": "123", "client_id": "test-client", "display_name": "Мария", "first_name": "Мария",
                         "is_avatar_empty": False, "default_avatar_id": "12/abc"}
 
     def begin(self):
@@ -120,10 +120,23 @@ class OAuthTest(unittest.TestCase):
 
     def test_repeat_login_updates_same_user(self):
         self.success()
-        self.profile["display_name"] = "Новое имя"
+        self.profile["first_name"] = "Новое имя"
         self.success()
         self.assertEqual(self.count_users(), 1)
         self.assertIn("Новое имя", self.client.get("/magic").text)
+
+    def test_first_name_and_custom_name_survive_real_callback_logic(self):
+        self.success()
+        with self.client.session_transaction() as browser_session:
+            user_id = browser_session['user_id']
+        with self.app.app_context():
+            database.set_preferred_name(user_id, 'Маша')
+        self.profile['first_name'] = 'Мария'
+        self.success()
+        self.assertIn('Добро пожаловать, Маша', self.client.get('/magic').text)
+        self.profile.pop('first_name')
+        self.success()
+        self.assertIn('Добро пожаловать, Маша', self.client.get('/magic').text)
 
     def test_replay_even_with_old_cookie_is_rejected(self):
         self.mock_api.side_effect = [{"access_token": "test-token", "token_type": "bearer"}, self.profile]
@@ -158,7 +171,7 @@ class OAuthTest(unittest.TestCase):
         for token, profile in (({}, self.profile), ({**valid, "token_type": "bad"}, self.profile),
                                (valid, {**self.profile, "client_id": "wrong"}),
                                (valid, {**self.profile, "id": ""}),
-                               (valid, {"id": "123", "client_id": "test-client"})):
+                               (valid, {"id": "123", "client_id": "test-client", "display_name": 42})):
             state = self.begin()["state"][0]
             self.mock_api.side_effect = [token, profile]
             self.finish(state)
@@ -168,7 +181,8 @@ class OAuthTest(unittest.TestCase):
         self.profile.update(display_name="<script>alert(1)</script>", is_avatar_empty=True)
         self.success()
         page = self.client.get("/magic").text
-        self.assertIn("&lt;script&gt;", page)
+        self.assertNotIn("<script>alert", page)
+        self.assertNotIn("&lt;script&gt;", page)
         self.assertNotIn('class="magic-avatar"', page)
 
     def test_logout_requires_post_and_csrf(self):

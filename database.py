@@ -74,12 +74,14 @@ def init_db():
 
 def validate_name(value):
     if not isinstance(value, str):
-        raise ValueError('Укажите имя.')
+        raise ValueError('РЈРєР°Р¶РёС‚Рµ РёРјСЏ.')
+    if any(unicodedata.category(c).startswith('C') for c in value):
+        raise ValueError('РРјСЏ СЃРѕРґРµСЂР¶РёС‚ РЅРµРґРѕРїСѓСЃС‚РёРјС‹Рµ СЃРёРјРІРѕР»С‹.')
     name = ' '.join(unicodedata.normalize('NFC', value).split())
     if not 1 <= len(name) <= 50 or not any(c.isalpha() for c in name):
-        raise ValueError('Имя должно содержать от 1 до 50 символов.')
-    if any(not (unicodedata.category(c)[0] in ('L', 'M') or c in " -’'") for c in name):
-        raise ValueError('Используйте буквы, пробелы, дефис или апостроф.')
+        raise ValueError('РРјСЏ РґРѕР»Р¶РЅРѕ СЃРѕРґРµСЂР¶Р°С‚СЊ РѕС‚ 1 РґРѕ 50 СЃРёРјРІРѕР»РѕРІ.')
+    if any(not (unicodedata.category(c)[0] in ('L', 'M') or c in " -вЂ™'") for c in name):
+        raise ValueError('РСЃРїРѕР»СЊР·СѓР№С‚Рµ Р±СѓРєРІС‹, РїСЂРѕР±РµР»С‹, РґРµС„РёСЃ РёР»Рё Р°РїРѕСЃС‚СЂРѕС„.')
     return name
 
 
@@ -106,7 +108,7 @@ def init_app(app):
 
 def create_user(provider, provider_user_id, display_name, avatar_url=None, first_name=None):
     """An existing provider account is updated, not duplicated."""
-    if first_name:
+    if first_name is not None:
         try:
             first_name = validate_name(first_name)
         except ValueError:
