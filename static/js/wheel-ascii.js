@@ -1,0 +1,66 @@
+// Dense color ASCII post-process. Shared by every shot, including all large text.
+import * as THREE from '../vendor/three/three.module.min.js';
+export function asciiPass(renderer) {
+  const chars=' .,:;=+ox%#@MW';
+  const canvas=document.createElement('canvas');canvas.width=32*chars.length;canvas.height=40;
+  const c=canvas.getContext('2d');c.fillStyle='#000';c.fillRect(0,0,canvas.width,40);
+  c.font='900 38px monospace';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';
+  [...chars].forEach((ch,i)=>c.fillText(ch,32*i+16,20,32));
+  const atlas=new THREE.CanvasTexture(canvas);atlas.minFilter=THREE.LinearFilter;
+  const target=new THREE.WebGLRenderTarget(1,1);
+  const material=new THREE.ShaderMaterial({uniforms:{image:{value:target.texture},atlas:{value:atlas},grid:{value:new THREE.Vector2(180,100)},glyphCount:{value:chars.length}},
+    vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
+    fragmentShader:`precision highp float;varying vec2 vUv;uniform sampler2D image,atlas;uniform vec2 grid;uniform float glyphCount;
+    void main(){
+      vec2 cell=floor(vUv*grid), uv=(cell+.5)/grid;
+      vec3 rgb=texture2D(image,uv).rgb;
+      float peak=max(rgb.r,max(rgb.g,rgb.b));
+      if(peak<.012){gl_FragColor=vec4(.004,.006,.012,1.);return;}
+      // Gamma expansion preserves midtone surfaces; colored cell backing closes gaps.
+      rgb=pow(max(rgb,vec3(0.)),vec3(.70));
+      float l=dot(rgb,vec3(.2126,.7152,.0722));
+      float index=floor(clamp(l*.92+.08,0.,.999)*(glyphCount-1.));
+      vec2 local=fract(vUv*grid);
+      float ink=texture2D(atlas,vec2((index+local.x)/glyphCount,local.y)).r;
+      vec3 result=rgb*(.43+.75*ink);
+      gl_FragColor=vec4(result,1.);
+    }`});
+  const scene=new THREE.Scene();const quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),material);scene.add(quad);
+  return {
+    resize(w,h,coarse=false){target.setSize(Math.min(w,1600),Math.min(h,1000));material.uniforms.grid.value.set(Math.floor(w/(coarse?6:4.5)),Math.floor(h/(coarse?8:6)));},
+    render(scene3d,camera,raw=false){
+      if(raw){renderer.setRenderTarget(null);renderer.render(scene3d,camera);return;}
+      renderer.setRenderTarget(target);renderer.render(scene3d,camera);renderer.setRenderTarget(null);renderer.render(scene,new THREE.Camera());
+    },
+    dispose(){target.dispose();atlas.dispose();material.dispose();quad.geometry.dispose();}
+  };
+}
+
+// Each occupied text tile is an independent piece of the letter mask, not a whole-text fade.
+export function textTiles(lines,color) {
+  const canvas=document.createElement('canvas');canvas.width=1400;canvas.height=520;
+  const c=canvas.getContext('2d');c.font='900 126px Manrope, Arial, sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';
+  lines.forEach((text,i)=>c.fillText(text,700,160+i*165,1320));
+  const data=c.getImageData(0,0,1400,520).data, step=7, tiles=[];
+  for(let y=0;y<520;y+=step)for(let x=0;x<1400;x+=step){
+    if(data[(Math.min(519,y+3)*1400+Math.min(1399,x+3))*4+3]>35)tiles.push([x,y]);
+  }
+  const geo=new THREE.PlaneGeometry(11*step/1400,11*step/1400);
+  const origins=new Float32Array(tiles.length*2);
+  const texture=new THREE.CanvasTexture(canvas);
+  const material=new THREE.ShaderMaterial({transparent:true,depthTest:false,uniforms:{map:{value:texture},scatter:{value:0},tint:{value:new THREE.Color(color)},tileSize:{value:new THREE.Vector2(step/1400,step/520)}},
+    vertexShader:`attribute vec2 tile;uniform float scatter;varying vec2 vUv;varying vec2 vTile;varying float fade;
+    float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+    void main(){vUv=uv;vTile=tile;float seed=hash(tile);vec4 p=instanceMatrix*vec4(position,1.);
+      p.xyz+=vec3((seed-.5)*17.,sin(seed*93.)*6.+1.,seed*5.)*scatter*scatter;
+      p.xy+=vec2(sin(seed*17.),cos(seed*31.))*scatter;
+      fade=1.-smoothstep(.15+seed*.3,1.,scatter);
+      gl_Position=projectionMatrix*modelViewMatrix*p;}`,
+    fragmentShader:`uniform sampler2D map;uniform vec3 tint;uniform vec2 tileSize;varying vec2 vUv,vTile;varying float fade;
+    void main(){float a=texture2D(map,vTile+vUv*tileSize).a;if(a<.1)discard;gl_FragColor=vec4(tint,a*fade);}`});
+  geo.setAttribute('tile',new THREE.InstancedBufferAttribute(origins,2));
+  const mesh=new THREE.InstancedMesh(geo,material,tiles.length),dummy=new THREE.Object3D();
+  tiles.forEach(([x,y],i)=>{origins[i*2]=x/1400;origins[i*2+1]=1-(y+step)/520;dummy.position.set((x-700)/1400*11,(260-y)/1400*11,0);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});
+  mesh.frustumCulled=false;mesh.renderOrder=10;
+  return {mesh,scatter(value){material.uniforms.scatter.value=value;},dispose(){geo.dispose();material.dispose();texture.dispose();}};
+}
