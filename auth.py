@@ -1,6 +1,7 @@
 """Server-side Yandex Authorization Code + PKCE. Tokens are never persisted."""
 import base64
 import hashlib
+from http.client import HTTPException
 import json
 import logging
 import re
@@ -158,7 +159,7 @@ def yandex_callback():
     try:
         provider_id, name, avatar = exchange_profile(code, verifier)
         user = database.create_user("yandex", provider_id, name, avatar)
-    except (URLError, OSError, ValueError, sqlite3.Error):
+    except (URLError, OSError, HTTPException, ValueError, sqlite3.Error):
         return auth_error("Не удалось завершить вход через Яндекс. Попробуйте позже.")
     session.clear()
     session["user_id"] = user["id"]

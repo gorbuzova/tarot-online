@@ -1,5 +1,6 @@
 import base64
 import hashlib
+from http.client import IncompleteRead
 import logging
 import secrets
 import tempfile
@@ -143,7 +144,7 @@ class OAuthTest(unittest.TestCase):
         self.mock_api.assert_not_called()
 
     def test_api_errors_are_generic(self):
-        for error in (URLError("sensitive-token"), TimeoutError("sensitive-code"), ValueError("bad JSON")):
+        for error in (URLError("sensitive-token"), TimeoutError("sensitive-code"), ValueError("bad JSON"), IncompleteRead(b"partial")):
             state = self.begin()["state"][0]
             self.mock_api.side_effect = error
             self.finish(state)
