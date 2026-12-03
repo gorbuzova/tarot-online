@@ -1,6 +1,111 @@
-.magic-header { display: flex; justify-content: flex-end; padding-top: 24px; }
-.magic-avatar { display: block; border-radius: 50%; object-fit: cover; margin-bottom: 20px; }
-.site main > p, .site main > form, .yandex-login { margin-bottom: 24px; }
-.yandex-login { display: inline-block; line-height: 0; }
-.yandex-login img { display: block; }
-button.button { color: var(--ink); background: transparent; }
+/* Only /magic: the portfolio keeps its original layout and palette. */
+.magic-site {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100svh;
+  background: #dce8e7 url('../images/magic-butterflies.png') center / cover no-repeat;
+  --ink: #3d4149;
+  --muted: #646c74;
+  --accent: #6a7c86;
+  --line: #ffffff85;
+}
+.magic-site::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(120deg, #eaf3ef30, #dfeced10 55%, #cbdfe122);
+}
+.magic-header {
+  width: 100%;
+  max-width: none;
+  display: flex;
+  justify-content: flex-end;
+  padding: 24px 32px 0;
+}
+.magic-header .theme-toggle {
+  background: #f5f6efdb;
+  color: #414c56;
+  border-color: #ffffff99;
+  box-shadow: 0 3px 20px #061b2b18;
+}
+.magic-main {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: 40px 24px 88px;
+}
+.magic-card {
+  width: min(100%, 480px);
+  padding: 44px 40px 30px;
+  text-align: center;
+  border: 1px solid #ffffffad;
+  border-radius: 28px;
+  background: linear-gradient(135deg, #faf9f0e8, #eef4f1d9);
+  box-shadow: 0 24px 80px #06192d40, inset 0 1px 0 #ffffffcf;
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+.magic-eyebrow {
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+.magic-card h1 {
+  font-family: var(--serif);
+  font-size: clamp(44px, 5vw, 58px);
+  line-height: 1.1;
+  letter-spacing: -1.5px;
+  margin: 0 0 22px;
+}
+.magic-description, .magic-greeting {
+  font-size: 15px;
+  line-height: 1.8;
+  margin: 0;
+}
+.magic-greeting { margin-bottom: 10px; font-weight: 600; overflow-wrap: anywhere; }
+.magic-actions { display: flex; justify-content: center; margin: 30px 0 0; }
+.yandex-login { display: block; max-width: 100%; line-height: 0; border-radius: 16px; }
+.yandex-login img { display: block; width: 280px; max-width: 100%; height: auto; }
+.yandex-login:hover { box-shadow: 0 8px 24px #13233426; }
+.magic-note { margin: 20px 0 0; color: var(--muted); font-size: 12px; line-height: 1.8; }
+.magic-footer { margin-top: 30px; padding-top: 22px; border-top: 1px solid #73858e30; }
+.magic-back { display: inline-flex; gap: 9px; align-items: center; font-size: 13px; color: var(--muted); }
+.magic-back:hover { color: var(--ink); }
+.magic-back svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+.magic-avatar { display: block; border-radius: 50%; object-fit: cover; margin: 0 auto 20px; border: 2px solid #ffffffa0; }
+.magic-alert { margin: 20px 0; padding: 12px 14px; border-radius: 12px; background: #ffffff55; font-size: 14px; line-height: 1.65; overflow-wrap: anywhere; }
+.magic-card button.button { color: var(--ink); background: transparent; font-size: 14px; justify-content: center; }
+.magic-card button:focus-visible { outline: 2px solid var(--accent); outline-offset: 5px; }
+#dark-theme:checked ~ .magic-site {
+  --ink: #edf2f7;
+  --muted: #c1cdd9;
+  --accent: #c2d5e8;
+  --line: #b7c8df60;
+  background: #10283e url('../images/magic-butterflies.png') center / cover no-repeat;
+}
+#dark-theme:checked ~ .magic-site::before { background: #05132b3b; }
+#dark-theme:checked ~ .magic-site .magic-card {
+  background: linear-gradient(135deg, #1a304ada, #162541e0);
+  border-color: #c2d9ec50;
+  box-shadow: 0 24px 80px #000b224d, inset 0 1px 0 #d9e8ff18;
+}
+#dark-theme:checked ~ .magic-site .theme-toggle { background: #1b3047e8; color: var(--ink); border-color: var(--line); }
+#dark-theme:checked ~ .magic-site .magic-footer { border-color: #d2e3ff26; }
+#dark-theme:checked ~ .magic-site .magic-alert { background: #e0edff10; }
+@media (max-width: 575px) {
+  .magic-site { background-position: right center; }
+  #dark-theme:checked ~ .magic-site { background-position: right center; }
+  .magic-header { padding: 18px 20px 0; }
+  .magic-main { padding: 28px 20px 70px; }
+  .magic-card { padding: 36px 24px 26px; border-radius: 24px; }
+  .magic-description { font-size: 14px; }
+  .magic-desktop-break { display: none; }
+}
