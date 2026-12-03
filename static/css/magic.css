@@ -7,9 +7,9 @@
   min-height: 100vh;
   min-height: 100svh;
   background: #dce8e7 url('../images/magic-butterflies.png') center / cover no-repeat;
-  --ink: #3d4149;
-  --muted: #646c74;
-  --accent: #6a7c86;
+  --ink: #f0f8fa;
+  --muted: #d3e4e9;
+  --accent: #d0edf7;
   --line: #ffffff85;
 }
 .magic-site::before {
@@ -33,6 +33,8 @@
   border-color: #ffffff99;
   box-shadow: 0 3px 20px #061b2b18;
 }
+.magic-header .theme-toggle .sun { color: #414c56; }
+#dark-theme:checked ~ .magic-site .theme-toggle .sun { color: var(--ink); }
 .magic-main {
   flex: 1;
   display: grid;
@@ -40,30 +42,25 @@
   padding: 40px 24px 88px;
 }
 .magic-card {
-  width: min(100%, 480px);
-  padding: 44px 40px 30px;
+  width: min(100%, 550px);
+  padding: 46px 38px 30px;
   text-align: center;
-  border: 1px solid #ffffffad;
+  border: 1px solid #d5f3ff85;
   border-radius: 28px;
-  background: linear-gradient(135deg, #faf9f0e8, #eef4f1d9);
-  box-shadow: 0 24px 80px #06192d40, inset 0 1px 0 #ffffffcf;
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
-}
-.magic-eyebrow {
-  margin: 0 0 14px;
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 2px;
-  text-transform: uppercase;
+  background: linear-gradient(135deg, #cce8ed24, #5b99ae14 60%, #c1e3ef2b);
+  box-shadow: 0 24px 80px #06192d38, inset 0 1px 0 #e7faff50, inset 0 -1px 18px #bdefff15;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
 }
 .magic-card h1 {
   font-family: var(--serif);
-  font-size: clamp(44px, 5vw, 58px);
+  font-style: italic;
+  font-size: clamp(40px, 4.5vw, 55px);
   line-height: 1.1;
-  letter-spacing: -1.5px;
-  margin: 0 0 22px;
+  letter-spacing: -.8px;
+  margin: 0 0 26px;
+  text-wrap: balance;
+  text-shadow: 0 2px 18px #071e2b55;
 }
 .magic-description, .magic-greeting {
   font-size: 15px;
@@ -72,14 +69,20 @@
 }
 .magic-greeting { margin-bottom: 10px; font-weight: 600; overflow-wrap: anywhere; }
 .magic-actions { display: flex; justify-content: center; margin: 30px 0 0; }
-.yandex-login { display: block; max-width: 100%; line-height: 0; border-radius: 16px; }
-.yandex-login img { display: block; width: 280px; max-width: 100%; height: auto; }
-.yandex-login:hover { box-shadow: 0 8px 24px #13233426; }
-.magic-note { margin: 20px 0 0; color: var(--muted); font-size: 12px; line-height: 1.8; }
-.magic-footer { margin-top: 30px; padding-top: 22px; border-top: 1px solid #73858e30; }
+.yandex-login {
+  display: block;
+  max-width: 100%;
+  line-height: 0;
+  border-radius: 999px;
+  background: linear-gradient(120deg, #e1f4f4e3, #c8e3e9d9);
+  box-shadow: 0 0 0 1px #e0f9ffb0, 0 0 18px #b7edff60, inset 0 1px 9px #ffffff90;
+  transition: box-shadow .25s, background .25s;
+}
+.yandex-login img { display: block; width: 260px; max-width: 100%; height: auto; }
+.yandex-login:hover { box-shadow: 0 0 0 1px #f0fcff, 0 0 27px #b7edff85, inset 0 1px 12px #ffffffa0; }
+.magic-footer { margin-top: 30px; padding-top: 22px; border-top: 1px solid #d2eaff26; }
 .magic-back { display: inline-flex; gap: 9px; align-items: center; font-size: 13px; color: var(--muted); }
 .magic-back:hover { color: var(--ink); }
-.magic-back svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
 .magic-avatar { display: block; border-radius: 50%; object-fit: cover; margin: 0 auto 20px; border: 2px solid #ffffffa0; }
 .magic-alert { margin: 20px 0; padding: 12px 14px; border-radius: 12px; background: #ffffff55; font-size: 14px; line-height: 1.65; overflow-wrap: anywhere; }
 .magic-card button.button { color: var(--ink); background: transparent; font-size: 14px; justify-content: center; }
@@ -93,9 +96,9 @@
 }
 #dark-theme:checked ~ .magic-site::before { background: #05132b3b; }
 #dark-theme:checked ~ .magic-site .magic-card {
-  background: linear-gradient(135deg, #1a304ada, #162541e0);
+  background: linear-gradient(135deg, #19375070, #14344e45 60%, #8cb8d322);
   border-color: #c2d9ec50;
-  box-shadow: 0 24px 80px #000b224d, inset 0 1px 0 #d9e8ff18;
+  box-shadow: 0 24px 80px #000b224d, inset 0 1px 0 #d9e8ff38;
 }
 #dark-theme:checked ~ .magic-site .theme-toggle { background: #1b3047e8; color: var(--ink); border-color: var(--line); }
 #dark-theme:checked ~ .magic-site .magic-footer { border-color: #d2e3ff26; }
