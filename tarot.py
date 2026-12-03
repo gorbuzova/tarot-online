@@ -47,3 +47,10 @@ def edit_name():
             flash('Имя сохранено.')
             return redirect(url_for('magic'))
     return render_template('tarot/profile.html', value=value, error=error), 400 if error else 200
+
+
+# Isolated visual prototype: it never selects or saves a reading.
+@tarot.get('/wheel-of-fortune-demo')
+@login_required
+def wheel_demo():
+    return render_template('tarot/wheel_demo.html')

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Колесо Фортуны · ASCII-прототип</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/fonts.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/wheel-demo.css') }}">
+  <script defer src="{{ url_for('static', filename='js/wheel-demo.js') }}"></script>
+</head>
+<body>
+  <main class="demo" data-three-url="{{ url_for('static', filename='vendor/three/three.module.min.js') }}">
+    <header class="demo-header"><a href="{{ url_for('magic') }}">К раскладам</a><span>Этюд 01 / ASCII + Three.js</span><a id="skip" href="#final">Пропустить анимацию</a></header>
+    <div id="stage" aria-hidden="true"></div>
+    <div class="vignette" aria-hidden="true"></div>
+    <section class="intro" id="intro" aria-hidden="true"><span class="eyebrow">Поворот цикла</span><h1>На сегодня вам<br>выпала карта…</h1><p>Один момент может изменить направление.</p></section>
+    <div class="scene-caption" id="caption" aria-hidden="true"><span class="eyebrow">X · Колесо Фортуны</span><p id="scene-line">Всё начинается с движения.</p></div>
+    <!-- Visible without JS, WebGL or animation: a complete static alternative. -->
+    <section class="final" id="final" tabindex="-1" aria-labelledby="final-title">
+      <svg class="fallback-wheel" viewBox="0 0 240 240" aria-hidden="true"><g fill="none" stroke="currentColor"><circle cx="120" cy="120" r="100"/><circle cx="120" cy="120" r="85"/><circle cx="120" cy="120" r="30"/><path d="M120 20v70m0 60v70M20 120h70m60 0h70M49 49l50 50m42 42 50 50M49 191l50-50m42-42 50-50"/><circle cx="120" cy="120" r="109" stroke-dasharray="1 10"/></g><path fill="currentColor" d="M120 98c-3 15-7 19-22 22 15 3 19 7 22 22 3-15 7-19 22-22-15-3-19-7-22-22Z"/></svg>
+      <span class="eyebrow">X · Колесо Фортуны</span><h1 id="final-title">Удача приходит<br><em>в движение.</em></h1>
+      <p class="prototype-note">Визуальный прототип одной карты.<br>Это демонстрация, а не случайный расклад.</p>
+      <div class="final-actions"><a class="continue" href="{{ url_for('magic') }}">Перейти к раскладам</a><button type="button" id="replay" hidden>Посмотреть ещё раз</button></div>
+      <p id="fallback-reason" role="status">Статичный просмотр доступен без анимации.</p>
+    </section>
+    <footer><span>Колесо Фортуны</span><div class="progress" aria-hidden="true"><i id="progress"></i></div><span id="time-label">ASCII / прототип</span></footer>
+    <p class="sr-only" id="announcement" role="status" aria-live="polite"></p>
+  </main>
+</body>
+</html>
