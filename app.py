@@ -5,6 +5,7 @@ from dotenv import load_dotenv
 
 import auth
 import database
+import tarot
 from config import load_config
 
 
@@ -17,6 +18,8 @@ def create_app(test_config=None):
         app.config.update(test_config)
     database.init_app(app)
     auth.init_app(app)
+    app.register_blueprint(tarot.tarot)
+    app.jinja_env.globals["greeting_name"] = database.greeting_name
 
     @app.before_request
     def load_current_user():
@@ -34,6 +37,8 @@ def create_app(test_config=None):
 
     @app.get("/magic")
     def magic():
+        if g.user is not None:
+            return render_template("tarot/home.html", spreads=tarot.SPREADS, active="spreads")
         return render_template("magic.html")
 
     return app

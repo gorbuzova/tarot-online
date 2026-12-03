@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Таро{% endblock %}</title>
+  <link rel="icon" href="{{ url_for('static', filename='images/star.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/fonts.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tarot.css') }}">
+  <script defer src="{{ url_for('static', filename='js/tarot.js') }}"></script>
+</head>
+<body>
+  {% from 'tarot/components.html' import avatar %}
+  <a class="skip-link" href="#content">К содержимому</a>
+  <header class="app-header">
+    <a class="brand" href="{{ url_for('magic') }}">Таро</a>
+    <nav aria-label="Приложение">
+      <a href="{{ url_for('magic') }}" {% if active == 'spreads' %}aria-current="page"{% endif %}>Расклады</a>
+      <a href="{{ url_for('tarot.history') }}" {% if active == 'history' %}aria-current="page"{% endif %}>История</a>
+    </nav>
+    <details class="profile-menu">
+      <summary>{{ avatar(g.user) }}<span>{{ greeting_name(g.user) or 'Профиль' }}</span><svg class="chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></summary>
+      <div class="profile-panel">
+        <div class="profile-identity">{{ avatar(g.user) }}<div><strong>{{ greeting_name(g.user) or 'Профиль' }}</strong><small>Аккаунт Яндекс ID</small></div></div>
+        <a href="{{ url_for('tarot.edit_name') }}">Изменить имя</a>
+        <a href="{{ url_for('tarot.history') }}">История раскладов</a>
+        <form action="{{ url_for('auth.logout') }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Выйти из аккаунта</button></form>
+      </div>
+    </details>
+  </header>
+  <main id="content" class="app-main">
+    {% for message in get_flashed_messages() %}<p class="notice" role="status">{{ message }}</p>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer><a href="{{ url_for('index') }}">Вернуться в портфолио</a></footer>
+</body>
+</html>

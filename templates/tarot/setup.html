@@ -1,0 +1,11 @@
+{% extends 'tarot/base.html' %}{% from 'tarot/components.html' import select_field %}
+{% block title %}{{ spread.title }} · Таро{% endblock %}
+{% block content %}<section class="form-panel"><a class="back-link" href="{{ url_for('magic') }}">К выбору расклада</a><h1>{{ spread.title }}</h1><p>{{ spread.count_label }}. {{ spread.description }}</p>
+<form aria-label="Настройка расклада">
+{% if spread.fixed_period %}<p class="fixed-period">Период: сегодня</p><input type="hidden" name="period" value="today">{% elif spread.periods %}
+<label for="period">Период{% if spread_type == 'detailed' %} (необязательно){% endif %}</label><select name="period" id="period" {% if spread_type == 'period' %}required{% endif %}>{% if spread_type == 'detailed' %}<option value="">Не выбирать</option>{% endif %}{% for period in spread.periods %}<option value="{{ period }}">{{ periods[period] }}</option>{% endfor %}</select>
+{% endif %}
+{{ select_field('topic', 'Сфера жизни' ~ (' (необязательно)' if spread_type == 'question' else ''), topics, spread_type == 'question') }}
+{% if spread.question %}<label for="question">Твой вопрос{% if spread.question == 'optional' %} (необязательно){% endif %}</label><textarea id="question" name="question" rows="3" maxlength="1000" {% if spread.question == 'required' %}required{% endif %} placeholder="Что тебя интересует?"></textarea>{% endif %}
+<button type="button" disabled aria-describedby="shuffle-status">Перемешать колоду</button><p class="hint" id="shuffle-status">Пока недоступно — выбор карт появится на следующем этапе.</p>
+</form></section>{% endblock %}

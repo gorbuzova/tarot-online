@@ -1,0 +1,10 @@
+{% extends 'tarot/base.html' %}
+{% from 'tarot/components.html' import card_art %}
+{% block content %}
+<section class="welcome"><h1>Добро пожаловать{% if greeting_name(g.user) %}, {{ greeting_name(g.user) }}{% endif %}</h1><p>Выбери расклад</p>
+{% if not greeting_name(g.user) %}<p class="name-prompt"><a href="{{ url_for('tarot.edit_name') }}">Как к тебе обращаться? Указать имя</a></p>{% endif %}</section>
+<div class="spread-grid">{% for key, spread in spreads.items() %}
+<a class="spread-card" href="{{ url_for('tarot.setup', spread_type=key) }}">
+{{ card_art(spread.count) }}<h2>{{ spread.title }}</h2><p>{{ spread.count_label }}</p><p class="description">{{ spread.description }}</p><span class="card-action">Настроить расклад <span aria-hidden="true">→</span></span>
+</a>{% endfor %}</div>
+{% endblock %}

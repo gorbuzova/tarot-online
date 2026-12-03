@@ -1,0 +1,13 @@
+{% macro avatar(user) -%}
+{% if user['avatar_url'] %}<img class="avatar" src="{{ user['avatar_url'] }}" alt="" width="36" height="36" referrerpolicy="no-referrer">{% else %}<svg class="avatar avatar-placeholder" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="13" r="5"/><path d="M8 30v-3a10 10 0 0 1 20 0v3"/></svg>{% endif %}
+{%- endmacro %}
+{% macro card_art(count) -%}
+<div class="card-art" aria-hidden="true">{% for n in range(count) %}<span class="mini-card" style="--angle: {{ (n - (count - 1) / 2) * 12 }}deg; --shift: {{ (n - (count - 1) / 2) * 13 }}px"><svg viewBox="0 0 32 40"><path d="M16 3C14 14 12 17 3 20c9 3 11 6 13 17 2-11 4-14 13-17C20 17 18 14 16 3Z"/></svg></span>{% endfor %}</div>
+{%- endmacro %}
+{% macro select_field(name, label, options, optional=false) -%}
+<label for="{{ name }}">{{ label }}</label>
+<select id="{{ name }}" name="{{ name }}" {% if not optional %}required{% endif %}>
+{% if optional %}<option value="">Не выбирать</option>{% endif %}
+{% for value, text in options.items() %}<option value="{{ value }}">{{ text }}</option>{% endfor %}
+</select>
+{%- endmacro %}

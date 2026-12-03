@@ -1,0 +1,8 @@
+{% extends 'tarot/base.html' %}{% block title %}Изменить имя · Таро{% endblock %}
+{% block content %}<section class="form-panel"><h1>Как к тебе обращаться?</h1><p>Это имя будет видно только в приложении. Данные в Яндексе не изменятся.</p>
+<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<label for="name">Имя</label><input id="name" name="name" value="{{ value }}" maxlength="50" required autocomplete="given-name" {% if error %}aria-invalid="true" aria-describedby="name-error"{% endif %}>
+{% if error %}<p id="name-error" class="error" role="alert">{{ error }}</p>{% endif %}
+<p class="hint">До 50 символов: буквы, пробелы, дефис или апостроф.</p>
+<div class="actions"><button type="submit">Сохранить</button><a class="button secondary" href="{{ url_for('magic') }}">Отмена</a></div>
+</form></section>{% endblock %}
