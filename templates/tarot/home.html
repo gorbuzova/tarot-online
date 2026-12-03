@@ -5,6 +5,6 @@
 {% if not greeting_name(g.user) %}<p class="name-prompt"><a href="{{ url_for('tarot.edit_name') }}">Как к тебе обращаться? Указать имя</a></p>{% endif %}</section>
 <div class="spread-grid">{% for key, spread in spreads.items() %}
 <a class="spread-card" href="{{ url_for('tarot.setup', spread_type=key) }}">
-{{ card_art(spread.count) }}<h2>{{ spread.title }}</h2><p>{{ spread.count_label }}</p><p class="description">{{ spread.description }}</p><span class="card-action">Настроить расклад <span aria-hidden="true">→</span></span>
+{{ card_art(spread.count) }}<h2>{{ spread.title }}</h2><p>{{ spread.count_label }}</p><p class="description">{{ spread.description }}</p>
 </a>{% endfor %}</div>
 {% endblock %}

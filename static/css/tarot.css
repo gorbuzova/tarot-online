@@ -25,7 +25,7 @@ summary { display: flex; gap: 10px; align-items: center; list-style: none; borde
 .spread-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
 .spread-card { text-align: center; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 22px; transition: background .2s, border-color .2s, box-shadow .2s; }
 .spread-card:hover { background: #10233e; border-color: #8dbceb99; box-shadow: 0 0 24px #21477840; color: var(--text); }
-.spread-card p { margin-bottom: 6px; } .description { color: #acbdd3; font-size: 13px; } .card-action { color: var(--accent); font-size: 13px; display: block; margin-top: 13px; }
+.spread-card p { margin-bottom: 6px; } .description { color: #acbdd3; font-size: 13px; }
 .card-art { height: 98px; position: relative; margin-bottom: 16px; background: radial-gradient(ellipse at center, #21477888, transparent 65%); }
 .mini-card { position: absolute; left: calc(50% - 24px); top: 10px; width: 48px; height: 76px; border: 1px solid #8dbceb99; background: #102944; border-radius: 5px; transform: translateX(var(--shift)) rotate(var(--angle)); display: grid; place-items: center; box-shadow: inset 0 0 0 4px #102944, inset 0 0 0 5px #8dbceb40; }
 .mini-card svg { width: 28px; height: 38px; fill: #b6d2f0; }

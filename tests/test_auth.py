@@ -33,7 +33,7 @@ class OAuthTest(unittest.TestCase):
         self.api = patch("auth.request_json")
         self.mock_api = self.api.start()
         self.addCleanup(self.api.stop)
-        self.profile = {"id": "123", "client_id": "test-client", "display_name": "Мария", "first_name": "Мария",
+        self.profile = {"id": "123", "client_id": "test-client", "display_name": "Мария", "first_name": "Мария", "last_name": "Горбузова",
                         "is_avatar_empty": False, "default_avatar_id": "12/abc"}
 
     def begin(self):
@@ -109,7 +109,8 @@ class OAuthTest(unittest.TestCase):
             self.assertEqual(set(s), {"user_id"})
             self.assertIs(type(s["user_id"]), int)
         page = self.client.get("/magic").text
-        self.assertIn("Мария", page)
+        self.assertIn("Добро пожаловать, Мария", page)
+        self.assertNotIn("Горбузова", page)
         self.assertIn("https://avatars.yandex.net/get-yapic/12/abc/islands-200", page)
         self.assertIn("Выйти из аккаунта", page)
         self.assertNotIn("test-token", page)
