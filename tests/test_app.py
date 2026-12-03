@@ -23,7 +23,9 @@ class RoutesTest(unittest.TestCase):
         magic = self.client.get("/magic")
         self.assertEqual(magic.status_code, 200)
         self.assertIn('href="/"', magic.text)
-        self.assertIn("Раздел пока в разработке", magic.text)
+        self.assertIn("Таро онлайн", magic.text)
+        self.assertIn('class="magic-card"', magic.text)
+        self.assertNotIn("Раздел пока в разработке", magic.text)
         self.assertNotIn("<form", magic.text)
 
     def test_all_template_resources_are_served(self):
