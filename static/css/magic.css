@@ -6,11 +6,12 @@
   flex-direction: column;
   min-height: 100vh;
   min-height: 100svh;
-  background: #dce8e7 url('../images/magic-butterflies.png') center / cover no-repeat;
-  --ink: #f0f8fa;
-  --muted: #d3e4e9;
-  --accent: #d0edf7;
-  --line: #ffffff85;
+  background: #10283e url('../images/magic-butterflies.png') center / cover no-repeat;
+  --ink: #edf2f7;
+  --muted: #c1cdd9;
+  --accent: #c2d5e8;
+  --line: #b7c8df60;
+  color-scheme: dark;
 }
 .magic-site::before {
   content: '';
@@ -18,37 +19,22 @@
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background: linear-gradient(120deg, #eaf3ef30, #dfeced10 55%, #cbdfe122);
+  background: #05132b3b;
 }
-.magic-header {
-  width: 100%;
-  max-width: none;
-  display: flex;
-  justify-content: flex-end;
-  padding: 24px 32px 0;
-}
-.magic-header .theme-toggle {
-  background: #f5f6efdb;
-  color: #414c56;
-  border-color: #ffffff99;
-  box-shadow: 0 3px 20px #061b2b18;
-}
-.magic-header .theme-toggle .sun { color: #414c56; }
-#dark-theme:checked ~ .magic-site .theme-toggle .sun { color: var(--ink); }
 .magic-main {
   flex: 1;
   display: grid;
   place-items: center;
-  padding: 40px 24px 88px;
+  padding: 64px 24px;
 }
 .magic-card {
   width: min(100%, 550px);
   padding: 46px 38px 30px;
   text-align: center;
-  border: 1px solid #d5f3ff85;
+  border: 1px solid #c2d9ec50;
   border-radius: 28px;
-  background: linear-gradient(135deg, #cce8ed24, #5b99ae14 60%, #c1e3ef2b);
-  box-shadow: 0 24px 80px #06192d38, inset 0 1px 0 #e7faff50, inset 0 -1px 18px #bdefff15;
+  background: linear-gradient(135deg, #19375070, #14344e45 60%, #8cb8d322);
+  box-shadow: 0 24px 80px #000b224d, inset 0 1px 0 #d9e8ff38;
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
 }
@@ -74,12 +60,14 @@
   max-width: 100%;
   line-height: 0;
   border-radius: 999px;
+  border: 1px solid #f1fcff;
+  overflow: hidden;
   background: linear-gradient(120deg, #e1f4f4e3, #c8e3e9d9);
-  box-shadow: 0 0 0 1px #e0f9ffb0, 0 0 18px #b7edff60, inset 0 1px 9px #ffffff90;
+  box-shadow: 0 0 8px #d4f5ff70, 0 0 22px #b7edff55, inset 0 1px 9px #ffffff90;
   transition: box-shadow .25s, background .25s;
 }
 .yandex-login img { display: block; width: 260px; max-width: 100%; height: auto; }
-.yandex-login:hover { box-shadow: 0 0 0 1px #f0fcff, 0 0 27px #b7edff85, inset 0 1px 12px #ffffffa0; }
+.yandex-login:hover { box-shadow: 0 0 10px #e3faff90, 0 0 28px #b7edff80, inset 0 1px 12px #ffffffa0; }
 .magic-footer { margin-top: 30px; padding-top: 22px; border-top: 1px solid #d2eaff26; }
 .magic-back { display: inline-flex; gap: 9px; align-items: center; font-size: 13px; color: var(--muted); }
 .magic-back:hover { color: var(--ink); }
@@ -87,27 +75,9 @@
 .magic-alert { margin: 20px 0; padding: 12px 14px; border-radius: 12px; background: #ffffff55; font-size: 14px; line-height: 1.65; overflow-wrap: anywhere; }
 .magic-card button.button { color: var(--ink); background: transparent; font-size: 14px; justify-content: center; }
 .magic-card button:focus-visible { outline: 2px solid var(--accent); outline-offset: 5px; }
-#dark-theme:checked ~ .magic-site {
-  --ink: #edf2f7;
-  --muted: #c1cdd9;
-  --accent: #c2d5e8;
-  --line: #b7c8df60;
-  background: #10283e url('../images/magic-butterflies.png') center / cover no-repeat;
-}
-#dark-theme:checked ~ .magic-site::before { background: #05132b3b; }
-#dark-theme:checked ~ .magic-site .magic-card {
-  background: linear-gradient(135deg, #19375070, #14344e45 60%, #8cb8d322);
-  border-color: #c2d9ec50;
-  box-shadow: 0 24px 80px #000b224d, inset 0 1px 0 #d9e8ff38;
-}
-#dark-theme:checked ~ .magic-site .theme-toggle { background: #1b3047e8; color: var(--ink); border-color: var(--line); }
-#dark-theme:checked ~ .magic-site .magic-footer { border-color: #d2e3ff26; }
-#dark-theme:checked ~ .magic-site .magic-alert { background: #e0edff10; }
 @media (max-width: 575px) {
   .magic-site { background-position: right center; }
-  #dark-theme:checked ~ .magic-site { background-position: right center; }
-  .magic-header { padding: 18px 20px 0; }
-  .magic-main { padding: 28px 20px 70px; }
+  .magic-main { padding: 40px 20px; }
   .magic-card { padding: 36px 24px 26px; border-radius: 24px; }
   .magic-description { font-size: 14px; }
   .magic-desktop-break { display: none; }
