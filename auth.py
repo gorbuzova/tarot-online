@@ -89,14 +89,14 @@ def exchange_profile(code, verifier):
     user_id = profile.get("id")
     if not isinstance(user_id, str) or not user_id.isascii() or not user_id.isdigit() or len(user_id) > 64:
         raise ValueError("Invalid profile ID")
-    name = profile.get("display_name") or profile.get("real_name") or profile.get("login")
-    if not isinstance(name, str) or not name.strip() or len(name) > 250:
+    name = profile.get("display_name") or profile.get("real_name") or profile.get("login") or ""
+    if not isinstance(name, str) or len(name) > 250:
         raise ValueError("Invalid profile name")
     avatar_id = profile.get("default_avatar_id")
     avatar = None
     if profile.get("is_avatar_empty") is False and isinstance(avatar_id, str) and len(avatar_id) <= 200 and re.fullmatch(r"[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*", avatar_id):
         avatar = "https://avatars.yandex.net/get-yapic/" + avatar_id + "/islands-200"
-    return user_id, name, avatar
+    return user_id, name, avatar, profile.get("first_name")
 
 
 def consume_attempt(state, nonce):
@@ -157,8 +157,8 @@ def yandex_callback():
             or len(code) > 2048 or not code.isascii() or any(ord(c) < 33 or ord(c) > 126 for c in code)):
         return auth_error("Код авторизации отсутствует или некорректен. Начните вход заново.")
     try:
-        provider_id, name, avatar = exchange_profile(code, verifier)
-        user = database.create_user("yandex", provider_id, name, avatar)
+        provider_id, name, avatar, first_name = exchange_profile(code, verifier)
+        user = database.create_user("yandex", provider_id, name, avatar, first_name=first_name)
     except (URLError, OSError, HTTPException, ValueError, sqlite3.Error):
         return auth_error("Не удалось завершить вход через Яндекс. Попробуйте позже.")
     session.clear()
@@ -196,7 +196,7 @@ def init_app(app):
 
     @app.after_request
     def protect_auth_pages(response):
-        if request.path.startswith("/auth/") or request.path == "/magic":
+        if request.path.startswith(("/auth/", "/magic")):
             response.headers["Cache-Control"] = "no-store"
             response.headers["Referrer-Policy"] = "no-referrer"
         return response

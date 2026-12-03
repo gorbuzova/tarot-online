@@ -1,5 +1,6 @@
 """SQLite connections and storage functions; no authentication or card generation."""
 import sqlite3
+import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -64,6 +65,33 @@ def init_db():
                 UNIQUE(reading_id, card_id)
             );
         """)
+        # Additive migration: preserve every existing account and reading.
+        columns = {row['name'] for row in connection.execute('PRAGMA table_info(users)')}
+        for column in ('first_name', 'preferred_name'):
+            if column not in columns:
+                connection.execute(f'ALTER TABLE users ADD COLUMN {column} TEXT')
+
+
+def validate_name(value):
+    if not isinstance(value, str):
+        raise ValueError('”кажите им€.')
+    name = ' '.join(unicodedata.normalize('NFC', value).split())
+    if not 1 <= len(name) <= 50 or not any(c.isalpha() for c in name):
+        raise ValueError('»м€ должно содержать от 1 до 50 символов.')
+    if any(not (unicodedata.category(c)[0] in ('L', 'M') or c in " -Т'") for c in name):
+        raise ValueError('»спользуйте буквы, пробелы, дефис или апостроф.')
+    return name
+
+
+def set_preferred_name(user_id, name):
+    name = validate_name(name)
+    with get_db() as connection:
+        connection.execute('UPDATE users SET preferred_name = ? WHERE id = ?', (name, user_id))
+    return get_user(user_id)
+
+
+def greeting_name(user):
+    return user['preferred_name'] or user['first_name'] or ''
 
 
 def init_app(app):
@@ -76,18 +104,23 @@ def init_app(app):
         init_db()
 
 
-def create_user(provider, provider_user_id, display_name, avatar_url=None):
+def create_user(provider, provider_user_id, display_name, avatar_url=None, first_name=None):
     """An existing provider account is updated, not duplicated."""
+    if first_name:
+        try:
+            first_name = validate_name(first_name)
+        except ValueError:
+            first_name = None
     now = utc_now()
     with get_db() as connection:
         connection.execute("""
             INSERT INTO users
-                (provider, provider_user_id, display_name, avatar_url, created_at, last_login_at)
-            VALUES (?, ?, ?, ?, ?, ?)
+                (provider, provider_user_id, display_name, avatar_url, created_at, last_login_at, first_name)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(provider, provider_user_id) DO UPDATE SET
                 display_name=excluded.display_name, avatar_url=excluded.avatar_url,
-                last_login_at=excluded.last_login_at
-        """, (provider, str(provider_user_id), display_name, avatar_url, now, now))
+                last_login_at=excluded.last_login_at, first_name=excluded.first_name
+        """, (provider, str(provider_user_id), display_name, avatar_url, now, now, first_name))
     return get_user_by_provider(provider, provider_user_id)
 
 
