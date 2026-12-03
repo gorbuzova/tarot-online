@@ -27,7 +27,7 @@
       {% else %}
         <p>Войдите через Яндекс, чтобы пользоваться будущим разделом раскладов.</p>
         {% if oauth_ready() %}
-          <a class="yandex-login" href="{{ url_for('auth.yandex_login') }}"><img src="{{ url_for('static', filename='images/yandex-login.svg') }}" width="191" height="56" alt="Войти через Яндекс"></a>
+          <a class="yandex-login" href="{{ url_for('auth.yandex_login') }}"><img src="{{ url_for('static', filename='images/yandex-sign-in.svg') }}" width="280" height="56" alt="Войти через Яндекс"></a>
         {% else %}<p>Авторизация через Яндекс пока не настроена.</p>{% endif %}
       {% endif %}
       <p>Здесь появятся интерактивные расклады таро. Раздел пока в разработке.</p>

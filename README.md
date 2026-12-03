@@ -226,7 +226,7 @@ Cookie имеют `HttpOnly`, `SameSite=Lax`; `Secure` выключен лока
   его лог тоже нужно настроить без query callback. Не включай HTTP debug-логи.
 
 Официальная кнопка взята без изменения из материалов Яндекса:
-https://doc-binary.s3.yandex.net/src/dev/id/id-logo-full-rus.svg
+https://yandex.ru/dev/id/doc/ru/codes/buttons-design (основная кнопка 280 × 56, SVG)
 Она имеет отдельное оформление провайдера, остальные элементы используют стили сайта.
 
 ### Тестирование третьего этапа
