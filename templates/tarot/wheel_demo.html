@@ -2,28 +2,29 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Колесо Фортуны · ASCII-мультфильм</title>
+  <title>{{ card.name }} · ASCII-мультфильм</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/fonts.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/wheel-demo.css') }}">
   <script defer src="{{ url_for('static', filename='js/wheel-demo.js') }}"></script>
 </head>
 <body>
-<main class="demo" data-scene-url="{{ url_for('static', filename=animation_script|default('js/wheel-story.js')) }}" data-card-url="{{ url_for('static', filename=card.image) }}" data-final-phrase="{{ card.final_phrase }}" data-autoplay="{{ 'true' if autoplay else 'false' }}" data-debug-enabled="{{ 'true' if allow_debug else 'false' }}">
+<main class="demo" data-scene-url="{{ url_for('static', filename=animation_script|default('js/wheel-story.js')) }}" data-card-url="{{ url_for('static', filename=card.image) }}" data-duration="{{ card.duration|default(22) }}" data-final-phrase="{{ card.final_phrase }}" data-autoplay="{{ 'true' if autoplay else 'false' }}" data-debug-enabled="{{ 'true' if allow_debug else 'false' }}">
   <header><a href="{{ url_for('magic') }}">К раскладам</a><a href="#final" id="skip">Пропустить анимацию</a></header>
   <div id="stage" aria-hidden="true"></div>
   <section id="final" class="final" tabindex="-1" aria-labelledby="final-title">
-    <svg class="fallback-wheel" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="48" fill="#d8a52a"/><circle cx="60" cy="60" r="35" fill="none" stroke="#392306" stroke-width="3"/><path d="M60 12v96M12 60h96M26 26l68 68M26 94l68-68" stroke="#392306" stroke-width="3"/><circle cx="60" cy="60" r="8" fill="#392306"/></svg>
+    {% if card.id == 'tower' %}<img class="fallback-wheel" style="width:auto" src="{{ url_for('static', filename=card.image) }}" alt="">
+    {% else %}<svg class="fallback-wheel" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="48" fill="#d8a52a"/><circle cx="60" cy="60" r="35" fill="none" stroke="#392306" stroke-width="3"/><path d="M60 12v96M12 60h96M26 26l68 68M26 94l68-68" stroke="#392306" stroke-width="3"/><circle cx="60" cy="60" r="8" fill="#392306"/></svg>{% endif %}
     <h1 id="final-title">{{ card.final_phrase }}</h1>
     <p class="sr-only">{% if award %}Твоя карта на 24 часа. Развлекательное толкование.{% else %}Визуальный прототип одной карты. Это демонстрация, а не случайный расклад.{% endif %}</p>
-    <div class="final-actions"><a href="{{ url_for('tarot.interpretation', award_id=award['id']) if award else url_for('tarot.demo_interpretation') }}">Толкование карты</a><a href="{{ url_for('magic') }}">К раскладам</a></div>
+    <div class="final-actions"><a href="{{ url_for('tarot.interpretation', award_id=award['id']) if award else url_for('tarot.tower_demo_interpretation' if card.id == 'tower' else 'tarot.demo_interpretation') }}">Толкование карты</a><a href="{{ url_for('magic') }}">К раскладам</a></div>
     <button id="replay" type="button" hidden>Посмотреть ещё раз</button>
     <p id="fallback-reason" role="status">Статичный просмотр.</p>
   </section>
   <div class="progress" aria-hidden="true"><i id="progress"></i></div>
   <section id="debug-panel" aria-label="Отладка сцены" hidden>
     <button id="pause" type="button">Продолжить</button>
-    <label>Секунда <input id="scrub" type="number" min="0" max="22" step="0.05" value="0"></label>
-    <label>Кадр <select id="shot"><option value="0.6">Вступление</option><option value="1.9">Распад текста</option><option value="3.8">Полёт и изгиб</option><option value="6.4">Раскрытие</option><option value="7.1">Живое колесо</option><option value="9.3">Автомат</option><option value="11.6">777</option><option value="13.3">Монеты</option><option value="15.2">Клеверы</option><option value="21.8">Финал</option></select></label>
+    <label>Секунда <input id="scrub" type="number" min="0" max="{{ card.duration|default(22) }}" step="0.05" value="0"></label>
+    <label>Кадр <select id="shot"><option value="0.6">Вступление</option><option value="1.9">Распад текста</option><option value="3.8">Полёт и изгиб</option><option value="6.4">Раскрытие</option>{% if card.id == 'tower' %}<option value="8.85">Погружение</option><option value="10.35">Башня</option><option value="11.27">Молния</option><option value="12.25">Трещины</option><option value="14.75">Обломки</option><option value="15.96">Стекло</option><option value="19.65">Росток</option><option value="22.4">Сборка фразы</option><option value="24.8">Финал</option>{% else %}<option value="7.1">Живое колесо</option><option value="9.3">Автомат</option><option value="11.6">777</option><option value="13.3">Монеты</option><option value="15.2">Клеверы</option><option value="21.8">Финал</option>{% endif %}</select></label>
     <label><input id="raw-mode" type="checkbox"> Исходная 3D-сцена</label>
   </section>
   <p class="sr-only" id="announcement" role="status" aria-live="polite"></p>

@@ -95,6 +95,19 @@ def wheel_demo():
                            card=ARCANA['wheel-of-fortune'], award=None)
 
 
+@tarot.get('/tower-demo')
+@login_required
+def tower_demo():
+    return render_template('tarot/wheel_demo.html', autoplay=True, allow_debug=True,
+                           card=ARCANA['tower'], award=None, animation_script=ANIMATION_RESOURCES['tower'][0])
+
+
+@tarot.get('/tower-demo/interpretation')
+@login_required
+def tower_demo_interpretation():
+    return render_template('tarot/interpretation.html', award=None, card=ARCANA['tower'])
+
+
 @tarot.get('/cards/<int:award_id>/animation')
 @login_required
 def card_animation(award_id):

@@ -6,4 +6,4 @@
 {% for paragraph in card.interpretation.split('\n\n') %}<p>{{ paragraph }}</p>{% endfor %}</section>
 <div class="actions"><a class="button" href="{{ url_for('magic') }}">К раскладам</a>
 {% if daily_result %}<a class="button secondary" href="{{ url_for('tarot.setup', spread_type='daily') }}">Выбрать карту заново</a>
-{% else %}<a class="button secondary" href="{{ url_for('tarot.card_animation', award_id=award['id']) if award else url_for('tarot.wheel_demo') }}">Пересмотреть</a>{% endif %}</div></article>{% endblock %}
+{% else %}<a class="button secondary" href="{{ url_for('tarot.card_animation', award_id=award['id']) if award else url_for('tarot.tower_demo' if card.id == 'tower' else 'tarot.wheel_demo') }}">Пересмотреть</a>{% endif %}</div></article>{% endblock %}

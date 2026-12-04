@@ -1,6 +1,6 @@
 {% extends 'tarot/base.html' %}{% block title %}История · Таро{% endblock %}
 {% block content %}<section class="empty-state"><h1>История раскладов</h1>
-{% if awards %}<p>Карты после входа. Сейчас доступен один аркан — «Колесо Фортуны».</p>
+{% if awards %}<p>Карты после входа.</p>
 {% for award in awards %}<article class="form-panel"><h2>{{ arcana[award['arcana_id']]['name'] }}</h2><p><time datetime="{{ award['received_at'] }}">{{ award['received_at'][:19].replace('T', ' ') }} UTC</time></p><div class="actions"><a class="button" href="{{ url_for('tarot.interpretation', award_id=award['id']) }}">Толкование карты</a><a class="button secondary" href="{{ url_for('tarot.card_animation', award_id=award['id']) }}">Пересмотреть</a></div></article>{% endfor %}
 {% else %}<p>У тебя пока нет сохранённых раскладов</p>{% endif %}
 <a class="button" href="{{ url_for('magic') }}">Выбрать расклад</a></section>{% endblock %}
