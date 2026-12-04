@@ -1,5 +1,6 @@
 import * as T from '../vendor/three/three.module.min.js';
 import {asciiPass,textTiles} from './wheel-ascii.js';
+import {titleLines} from './wheel-bubble.js';
 import {makeOpening,openingCamera} from './wheel-common.js';
 import {makeGlass} from './tower-glass.js';
 import {makeTowerWorld,ease,noise,floorY,glassImpact,sproutRoot} from './tower-world.js';
@@ -63,14 +64,14 @@ export async function makeStory(host,imageUrl,options={}) {
   clouds.add(distantLight);
 
   const phrase=options.finalPhrase||'Не бойся начать заново.';
-  const ending=textTiles(phrase.split(/ (?=начать)/),0xffdf8d,24.45);
+  const ending=textTiles(titleLines(phrase),0xffdf8d,24.45,small);
   ending.mesh.position.set(0,.60,-10);
-  ending.mesh.material.depthTest=false;
+  ending.mesh.material.uniforms.occlude.value=false;
   camera.add(ending.mesh);
   const gardenCamera=new T.PerspectiveCamera(42,1,.1,100);
   const sample=new T.Vector3(),screen=new T.Vector3();
   const look=new T.Vector3();
-  let w=1,h=1,coarse=false,mode=null;
+  let w=1,h=1,coarse=false;
 
   function composeCamera(target,t){
     const narrow=target.aspect<.8;
@@ -109,7 +110,6 @@ export async function makeStory(host,imageUrl,options={}) {
     camera.updateProjectionMatrix();gardenCamera.updateProjectionMatrix();
     glass.resize(w,h);
     pass.resize(w,h,coarse);
-    mode=null;
     composeCamera(gardenCamera,20.38);
     gardenCamera.updateMatrixWorld();
     // Sample the illuminated pollen and scattered stones already present in the last shot.
@@ -168,15 +168,10 @@ export async function makeStory(host,imageUrl,options={}) {
     garden.render(t);
     ending.mesh.visible=t>=20.22;
     const titleWidth=2*Math.tan(T.MathUtils.degToRad(21))*10*camera.aspect;
-    ending.mesh.scale.setScalar(Math.min(1.14,titleWidth/(narrow?11.8:12.3)));
+    ending.mesh.scale.setScalar(Math.min(1.18,titleWidth/(narrow?11.8:12.2)));
     ending.assemble(t,ending.mesh.scale.x);
 
-    const renderMode=t<3?1:t>=20.75?2:0;
-    if(renderMode!==mode){
-      if(renderMode)pass.textQuality(w,h,renderMode);
-      else pass.resize(w,h,coarse);
-      mode=renderMode;
-    }
+
     const shatter=t>=glassImpact&&t<glassImpact+1.85;
     pass.render(scene,camera,raw,shatter?glass.target:null);
     if(shatter)glass.render(t-glassImpact);
@@ -187,7 +182,7 @@ export async function makeStory(host,imageUrl,options={}) {
   });
   return {
     render,
-    reduceQuality(){coarse=true;pass.resize(w,h,true);mode=null;},
+    reduceQuality(){coarse=true;pass.resize(w,h,true);},
     dispose(){
       removeEventListener('resize',resize);
       opening.dispose();ending.dispose();pass.dispose();

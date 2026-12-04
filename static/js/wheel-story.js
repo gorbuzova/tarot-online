@@ -1,6 +1,7 @@
 // Story geometry and deterministic timeline. No randomness or tarot state is stored.
 import * as T from '../vendor/three/three.module.min.js';
 import {asciiPass,textTiles} from './wheel-ascii.js';
+import {titleLines} from './wheel-bubble.js';
 import {makeOpening,openingCamera} from './wheel-common.js';
 const clamp=x=>Math.min(1,Math.max(0,x));
 const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
@@ -110,7 +111,7 @@ export async function makeStory(host,imageUrl,options={}) {
   sparkGeo.setAttribute('position',new T.BufferAttribute(sparkPos,3));
   const sparks=new T.Points(sparkGeo,keep(new T.PointsMaterial({color:0xffd574,size:.055,transparent:true})));scene.add(sparks);
 
-  const ending=textTiles((options.finalPhrase||'Удача любит смелых.').split(/ (?=смелых)/),0xffdf8d);
+  const ending=textTiles(titleLines(options.finalPhrase||'Удача любит смелых.'),0xffdf8d,21.45,small);
   scene.add(ending.mesh);
   const finalePosition=new T.Vector3(0,.65,1);
   const coinPosition=new T.Vector3();
@@ -157,13 +158,13 @@ export async function makeStory(host,imageUrl,options={}) {
         point.y-finalePosition.y+Math.sin(angle)*radius,point.z-finalePosition.z,release?.time??14);
     });
   }
-  let w=1,h=1,coarse=false,textMode=null;
+  let w=1,h=1,coarse=false;
   function resize(){
     w=host.clientWidth;h=host.clientHeight;
     const ratio=Math.min(1,1600/w,1000/h);
     renderer.setSize(Math.round(w*ratio),Math.round(h*ratio),false);
     camera.aspect=w/h;camera.updateProjectionMatrix();
-    pass.resize(w,h,coarse);textMode=null;
+    pass.resize(w,h,coarse);
     prepareCoinReleases();
   }
   resize();addEventListener('resize',resize);
@@ -172,7 +173,7 @@ export async function makeStory(host,imageUrl,options={}) {
     const viewWidth=openingCamera(camera,t);
     opening.render(t,narrow,viewWidth);
     ending.mesh.visible=t>=13.5;
-    ending.mesh.scale.setScalar(Math.min(1.1,viewWidth/(narrow?12:13.6)));
+    ending.mesh.scale.setScalar(Math.min(1.18,viewWidth/(narrow?11.8:12.65)));
     ending.assemble(t,ending.mesh.scale.x);
     ending.mesh.position.copy(finalePosition);
 
@@ -221,14 +222,9 @@ export async function makeStory(host,imageUrl,options={}) {
     sparks.visible=t>11&&t<18;
     for(let n=0;n<sparkCount;n++){const a=n*2.4+t*1.2,r=noise(n+4)*8*ramp(t,11,14);sparkPos[n*3]=Math.sin(a)*r;sparkPos[n*3+1]=Math.cos(a)*r*.7;sparkPos[n*3+2]=noise(n)*6;}
     sparkGeo.attributes.position.needsUpdate=true;sparks.material.opacity=(1-closing)*.8;
-    const renderMode=t<3?1:t>=17?2:0;
-    if(renderMode!==textMode){
-      if(renderMode)pass.textQuality(w,h,renderMode);
-      else pass.resize(w,h,coarse);
-      textMode=renderMode;
-    }
+
     pass.render(scene,camera,raw);
   }
   renderer.domElement.addEventListener('webglcontextlost',event=>{event.preventDefault();host.dispatchEvent(new CustomEvent('scene-error'));});
-  return {render,resize,reduceQuality(){coarse=true;pass.resize(w,h,true);textMode=null;},dispose(){removeEventListener('resize',resize);resources.forEach(r=>r.dispose());opening.dispose();ending.dispose();pass.dispose();renderer.dispose();host.replaceChildren();}};
+  return {render,resize,reduceQuality(){coarse=true;pass.resize(w,h,true);},dispose(){removeEventListener('resize',resize);resources.forEach(r=>r.dispose());opening.dispose();ending.dispose();pass.dispose();renderer.dispose();host.replaceChildren();}};
 }

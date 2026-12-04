@@ -9,7 +9,7 @@ const glyphs={
  'н':['M20 20 L20 100 M82 20 L82 100 M20 58 L82 58'],
  'я':['M80 99 L80 20 L49 20 C6 20 8 65 48 65 L80 65 M48 65 L18 100'],
  'в':['M22 100 L22 18 L52 18 C99 18 94 58 54 58 L23 58 M54 58 C103 58 99 100 54 100 L22 100'],
- 'а':['M76 37 C61 22 17 25 17 64 C17 103 59 111 76 89 M79 18 L79 91 Q79 110 91 110'],
+ 'а':['M19 27 Q46 5 70 19 Q88 31 85 61 L85 101 M83 57 C57 43 16 48 16 79 C16 111 62 115 83 90'],
  'м':['M15 100 L15 25 Q15 10 27 26 L51 65 Q54 72 60 60 L83 24 Q95 8 95 27 L95 100'],
  'ы':['M18 20 L18 99 L45 99 C95 99 91 57 45 57 L18 57 M104 20 L104 99'],
  'п':['M20 99 L20 31 Q20 18 34 18 L67 18 Q82 18 82 32 L82 99'],
@@ -17,7 +17,7 @@ const glyphs={
  'к':['M22 18 L22 100 M82 18 L28 61 Q47 59 57 71 L86 100'],
  'р':['M21 123 L21 21 M21 42 C38 4 88 12 88 57 C88 104 35 108 21 75'],
  'т':['M12 20 Q48 15 90 20 M51 19 L51 100'],
- 'у':['M15 19 Q24 68 51 72 M83 18 L62 85 Q49 121 18 120'],
+ 'у':['M15 21 C18 53 24 72 56 70 Q72 66 81 53 M87 21 Q75 120 19 119'],
  'ч':['M19 18 L19 48 Q18 75 78 57 M78 18 L78 101'],
  'ю':['M16 20 L16 100 M16 59 L52 59 M81 18 C40 18 40 101 81 101 C122 101 122 18 81 18 Z'],
  'б':['M82 15 Q64 27 39 27 Q17 28 20 62 L20 80 M21 61 C42 26 90 40 87 76 C85 112 27 113 20 80'],
@@ -27,37 +27,107 @@ const glyphs={
  'з':['M19 30 C51 2 97 24 78 47 Q68 57 47 57 Q87 54 87 78 C87 106 40 112 17 89'],
  'й':['M19 32 L19 93 Q20 106 32 91 L79 34 Q85 28 85 40 L85 100 M33 3 Q52 20 70 3'],
 };
-function width(ch,opening){
- if(ch===' ')return 55;
- if(ch==='.')return 36;
- if(opening)return ch==='ы'||ch==='ю'?125:ch==='м'?113:104;
- const advance={'ы':137,'ю':139,'м':126,'л':121,'а':117};
- return advance[ch]||114;
+const advances={'ы':137,'ю':139,'м':126,'л':121,'а':117};
+const glyphWidth=ch=>ch===' '?56:ch==='.'?36:advances[ch.toLowerCase()]||114;
+const measure=text=>[...text].reduce((width,ch)=>width+glyphWidth(ch),0);
+
+// Split future phrases at a word boundary by balancing the two line lengths.
+export function titleLines(phrase){
+ const words=phrase.trim().split(/\s+/);
+ if(words.length<2)return words;
+ let best=Infinity, split=1;
+ for(let i=1;i<words.length;i++){
+   const cost=Math.max(measure(words.slice(0,i).join(' ')),measure(words.slice(i).join(' ')));
+   if(cost<best){best=cost;split=i;}
+ }
+ return [words.slice(0,split).join(' '),words.slice(split).join(' ')];
 }
-export function bubbleCanvas(lines,hex){
- lines=lines.map(line=>line.replaceAll('\u2026','...'));
- const c=document.createElement('canvas');c.width=1400;c.height=lines.length>2?900:740;
+
+function titleColor(red,fraction){
+ const shade=Math.max(0,Math.min(1,fraction));
+ return red ? [1,.19+.25*(1-shade),.11+.28*(1-shade)] : [1,.57+.36*(1-shade),.055+.06*(1-shade)];
+}
+
+export function bubbleCanvas(lines,hex,compact){
+ const width=1400;
+ const height=lines.length>2?880:680;
+ const stepX=compact?13:10,stepY=compact?16:12;
+ const canvas=document.createElement('canvas');
+ canvas.width=width;canvas.height=height;
+ const ctx=canvas.getContext('2d',{willReadFrequently:true});
  const red=hex===0xff415d;
- const advance=ch=>width(ch,red);
- const openingA='M80 99 L80 33 C71 7 14 8 17 61 C18 110 67 114 80 82';
- const ctx=c.getContext('2d');const measure=s=>[...s].reduce((n,ch)=>n+advance(ch.toLowerCase()),0);
- const scale=Math.min(1.35,1200/Math.max(...lines.map(measure)));
- const grad=ctx.createLinearGradient(0,100,0,c.height);
- grad.addColorStop(0,red?'#ff8b67':'#ffd34d');grad.addColorStop(.5,red?'#ff343e':'#ffb820');grad.addColorStop(1,red?'#ef1c35':'#ff7c13');
- ctx.lineCap=ctx.lineJoin='round';ctx.strokeStyle=grad;ctx.fillStyle=grad;ctx.lineWidth=red?32:31;
- ctx.shadowColor=red?'#ff3a22':'#ffb11b';ctx.shadowBlur=red?12:5;
- lines.forEach((text,row)=>{
-   const start=(1400-measure(text)*scale)/2;
-   const top=lines.length>2?200+row*205:205+row*225;
-   ctx.save();ctx.translate(start,top);ctx.scale(scale,scale);
-   for(const letter of text){const ch=letter.toLowerCase();if(glyphs[ch])ctx.stroke(new Path2D(red&&ch==='а'?openingA:glyphs[ch][0]));else if(ch==='.') {ctx.beginPath();ctx.arc(13,96,12,0,Math.PI*2);ctx.fill();}ctx.translate(advance(ch),0);}
+ const normalized=lines.map(line=>line.replaceAll('\u2026','...'));
+ const scale=Math.min(1.43,1280/Math.max(...normalized.map(measure)));
+ ctx.lineCap=ctx.lineJoin='round';
+ ctx.strokeStyle=ctx.fillStyle='#fff';
+ ctx.lineWidth=38;
+ const firstTop=lines.length>2?166:188;
+ const linePitch=lines.length>2?174:176;
+ normalized.forEach((text,row)=>{
+   const top=firstTop+row*linePitch;
+   ctx.save();
+   ctx.translate((width-measure(text)*scale)/2,top);
+   ctx.scale(scale,scale);
+   for(const letter of text){
+     const ch=letter.toLowerCase();
+     if(glyphs[ch]){
+       ctx.save();
+       if(letter!==ch){ctx.translate(0,-24);ctx.scale(1,1.22);}
+       if(ch==='а')ctx.lineWidth=29;
+       ctx.stroke(new Path2D(glyphs[ch][0]));
+       ctx.restore();
+     }else if(ch==='.'){
+       ctx.beginPath();ctx.arc(15,96,15,0,Math.PI*2);ctx.fill();
+     }else if(ch!==' '){
+       ctx.font='900 115px Arial, sans-serif';
+       ctx.fillText(letter,6,109,102);
+     }
+     ctx.translate(glyphWidth(ch),0);
+   }
    ctx.restore();
  });
- // Delicate arcs and four-point stars are included in the SAME mask/tile system.
- ctx.shadowColor='#ffc53d';ctx.shadowBlur=red?8:5;ctx.strokeStyle='#ffcb53';ctx.fillStyle='#ffdc75';ctx.lineWidth=red?5:6;
- const mid=c.height/2, ry=c.height/2-65;
- for(const a of [[Math.PI*1.17,Math.PI*1.83],[Math.PI*.17,Math.PI*.83]]){ctx.beginPath();ctx.ellipse(700,mid,470,ry,0,...a);ctx.stroke();}
- function star(x,y,r){ctx.beginPath();ctx.moveTo(x,y-r);ctx.quadraticCurveTo(x+2,y-2,x+r,y);ctx.quadraticCurveTo(x+2,y+2,x,y+r);ctx.quadraticCurveTo(x-2,y+2,x-r,y);ctx.quadraticCurveTo(x-2,y-2,x,y-r);ctx.fill();}
- [[700,65,21],[700,c.height-65,21],[265,140,12],[1135,140,12],[260,c.height-140,10],[1140,c.height-140,10]].forEach(args=>star(...args));
- return c;
+ const mask=ctx.getImageData(0,0,width,height).data;
+ const occupied=(x,y)=>x>=0&&x<width&&y>=0&&y<height&&mask[(y*width+x)*4+3]>135;
+ const cells=[];
+ for(let y=stepY;y<height;y+=stepY){
+   for(let x=stepX;x<width;x+=stepX){
+     if(!occupied(x,y))continue;
+     const rim=!occupied(x-stepX,y)||!occupied(x+stepX,y)||!occupied(x,y-stepY)||!occupied(x,y+stepY);
+     const seed=(x*17+y*23+x*y)%97;
+     const line=Math.max(0,Math.round((y-firstTop-scale*56)/linePitch));
+     const gradient=(y-firstTop-line*linePitch)/(scale*115);
+     const glyph=rim&&seed%4===0 ? 9+seed%2 : seed%9;
+     cells.push({x,y,glyph,rgb:titleColor(red,gradient)});
+   }
+ }
+
+ // Dotted arcs and four-point stars use the same individual glyphs as the titles.
+ const gold=[1,.72,.19];
+ const ornament=(x,y,glyph=10)=>cells.push({x,y,glyph,rgb:gold});
+ const arcWidth=lines.length>2?445:453;
+ const inset=lines.length>2?84:105;
+ for(const direction of [-1,1]){
+   const count=compact?39:55;
+   for(let i=0;i<count;i++){
+     const x=(i/(count-1)*2-1)*arcWidth;
+     if(Math.abs(x)<44)continue;
+     const curve=1-Math.sqrt(1-(x/(arcWidth*1.10))**2);
+     ornament(700+x,height/2+direction*(height/2-inset-112*curve),i%5===0?9:10);
+   }
+   const y=direction<0?inset:height-inset;
+   for(let i=-4;i<=4;i++)ornament(700+i*stepX,y,i===0?1:Math.abs(i)===1?0:10);
+   for(let i=-2;i<=2;i++)if(i!==0)ornament(700,y+i*stepY,Math.abs(i)===1?0:10);
+   for(const side of [-1,1]){
+     const x=700+side*(direction<0?570:540);
+     const smallY=y-direction*44;
+     ornament(x,smallY,9);
+     ornament(x-stepX,smallY);
+     ornament(x+stepX,smallY);
+     ornament(x,smallY-stepY);
+     ornament(x,smallY+stepY);
+   }
+ }
+ ornament(38,height*.44);
+ ornament(width-38,height*.60);
+ return {width,height,cells,stepX,stepY};
 }

@@ -1,6 +1,8 @@
-// Dense color ASCII post-process. Shared by every shot, including all large text.
+// ASCII post-processing for scenery and a separate glyph pass for titles.
 import * as THREE from '../vendor/three/three.module.min.js';
 import {bubbleCanvas} from './wheel-bubble.js';
+const TITLE_LAYER=1;
+
 export function asciiPass(renderer) {
   const chars=' .,:;=+ox%#@MW';
   const canvas=document.createElement('canvas');canvas.width=32*chars.length;canvas.height=40;
@@ -8,10 +10,12 @@ export function asciiPass(renderer) {
   c.font='900 38px monospace';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';
   [...chars].forEach((ch,i)=>c.fillText(ch,32*i+16,20,32));
   const atlas=new THREE.CanvasTexture(canvas);atlas.minFilter=THREE.LinearFilter;
-  const target=new THREE.WebGLRenderTarget(1,1);
-  const material=new THREE.ShaderMaterial({uniforms:{image:{value:target.texture},atlas:{value:atlas},grid:{value:new THREE.Vector2(180,100)},glyphCount:{value:chars.length},titleMode:{value:0}},
+  const target=new THREE.WebGLRenderTarget(1,1,{depthTexture:new THREE.DepthTexture(1,1)});
+  const outputSize=new THREE.Vector2();
+  const postCamera=new THREE.Camera();
+  const material=new THREE.ShaderMaterial({uniforms:{image:{value:target.texture},atlas:{value:atlas},grid:{value:new THREE.Vector2(180,100)},glyphCount:{value:chars.length}},
     vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
-    fragmentShader:`precision highp float;varying vec2 vUv;uniform sampler2D image,atlas;uniform vec2 grid;uniform float glyphCount,titleMode;
+    fragmentShader:`precision highp float;varying vec2 vUv;uniform sampler2D image,atlas;uniform vec2 grid;uniform float glyphCount;
     void main(){
       vec2 cell=floor(vUv*grid), uv=(cell+.5)/grid;
       vec3 rgb=texture2D(image,uv).rgb;
@@ -23,48 +27,102 @@ export function asciiPass(renderer) {
       float index=floor(clamp(l*.92+.08,0.,.999)*(glyphCount-1.));
       vec2 local=fract(vUv*grid);
       float ink=texture2D(atlas,vec2((index+local.x)/glyphCount,local.y)).r;
-      bool title=titleMode>.5;
-      bool finale=titleMode>1.5;
-      // Match the opening's dense grid. Keep the gold below clipping so its ink stays visible.
-      if(finale)rgb*=.78/max(1.,max(rgb.r,max(rgb.g,rgb.b)));
-      vec3 result=rgb*((title?.64:.43)+.75*ink);
-      if(title){
-        vec2 d=1./grid;
-        vec3 glow=texture2D(image,uv+vec2(d.x,0.)).rgb+texture2D(image,uv-vec2(d.x,0.)).rgb
-          +texture2D(image,uv+vec2(0.,d.y)).rgb+texture2D(image,uv-vec2(0.,d.y)).rgb;
-        result+=glow*(finale?.035:.11);
-      }
+      vec3 result=rgb*(.43+.75*ink);
       gl_FragColor=vec4(result,1.);
     }`});
   const scene=new THREE.Scene();const quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),material);scene.add(quad);
   return {
-    resize(w,h,coarse=false){material.uniforms.titleMode.value=0;target.setSize(Math.min(w,1600),Math.min(h,1000));material.uniforms.grid.value.set(Math.floor(w/(coarse?6:4.5)),Math.floor(h/(coarse?8:6)));},
-    textQuality(w,h,mode){
-      material.uniforms.titleMode.value=mode;
-      material.uniforms.grid.value.set(Math.floor(w/(w<650?2.3:4)),Math.floor(h/(w<650?3.2:5)));
+    resize(w,h,coarse=false){
+      target.setSize(Math.min(w,1600),Math.min(h,1000));
+      material.uniforms.grid.value.set(Math.floor(w/(coarse?6:4.5)),Math.floor(h/(coarse?8:6)));
     },
     render(scene3d,camera,raw=false,output=null){
-      if(raw){renderer.setRenderTarget(output);renderer.render(scene3d,camera);return;}
-      renderer.setRenderTarget(target);renderer.render(scene3d,camera);renderer.setRenderTarget(output);renderer.render(scene,new THREE.Camera());
+      const previousLayers=camera.layers.mask;
+      const previousClear=renderer.autoClear;
+      try{
+        camera.layers.disable(TITLE_LAYER);
+        renderer.setRenderTarget(target);
+        renderer.render(scene3d,camera);
+
+        renderer.setRenderTarget(output);
+        if(raw)renderer.render(scene3d,camera);
+        else renderer.render(scene,postCamera);
+
+        // Draw real glyphs after the scenery pass. Match their depth against the card and scenery.
+        if(output)outputSize.set(output.width,output.height);
+        else renderer.getDrawingBufferSize(outputSize);
+        renderer.autoClear=false;
+        camera.layers.set(TITLE_LAYER);
+        let hasTitles=false;
+        scene3d.traverseVisible(object=>{
+          if(!object.layers.test(camera.layers)||!object.material?.uniforms?.sceneDepth)return;
+          hasTitles=true;
+          object.material.uniforms.sceneDepth.value=target.depthTexture;
+          object.material.uniforms.outputSize.value.copy(outputSize);
+        });
+        if(hasTitles)renderer.render(scene3d,camera);
+      }finally{
+        renderer.autoClear=previousClear;
+        camera.layers.mask=previousLayers;
+      }
     },
     dispose(){target.dispose();atlas.dispose();material.dispose();quad.geometry.dispose();}
   };
 }
 
-// Each occupied text tile is an independent piece of the letter mask, not a whole-text fade.
-export function textTiles(lines,color,assemblyEnd=21.45) {
-  const canvas=bubbleCanvas(lines,color),c=canvas.getContext('2d');
-  const height=canvas.height,data=c.getImageData(0,0,1400,height).data, step=5, tiles=[];
-  for(let y=0;y<height;y+=step)for(let x=0;x<1400;x+=step){
-    if(data[(Math.min(height-1,y+2)*1400+Math.min(1399,x+2))*4+3]>35)tiles.push([x,y]);
-  }
-  const geo=new THREE.PlaneGeometry(11*step/1400,11*step/1400);
-  const origins=new Float32Array(tiles.length*2);
-  const texture=new THREE.CanvasTexture(canvas);
-  const material=new THREE.ShaderMaterial({transparent:true,depthTest:true,depthWrite:false,uniforms:{map:{value:texture},scatter:{value:0},assemble:{value:1},assemblyMode:{value:0},assemblyEnd:{value:assemblyEnd},inverseScale:{value:1},tint:{value:new THREE.Color(0xffffff)},tileSize:{value:new THREE.Vector2(step/1400,step/height)}},
-    vertexShader:`attribute vec2 tile;attribute vec4 sourcePoint;uniform float scatter,assemble,assemblyMode,assemblyEnd,inverseScale;varying vec2 vUv;varying vec2 vTile;varying float fade;
+// Each occupied cell of the rounded mask gets one character and its own trajectory.
+const titleSymbols='0@0#0@0#0*+';
+function makeTitleAtlas(){
+  const cellWidth=40, cellHeight=48;
+  const canvas=document.createElement('canvas');
+  canvas.width=cellWidth*titleSymbols.length;
+  canvas.height=cellHeight;
+  const ctx=canvas.getContext('2d');
+  ctx.font='bold 34px monospace';
+  ctx.textAlign='center';
+  ctx.textBaseline='middle';
+  titleSymbols.split('').forEach((symbol,index)=>{
+    const x=(index+.5)*cellWidth;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(index*cellWidth,0,cellWidth,cellHeight);
+    ctx.clip();
+    ctx.translate(x,25);
+    ctx.scale(1.16,1);
+    ctx.shadowColor='rgb(255,0,0)';
+    ctx.shadowBlur=12;
+    ctx.fillStyle='rgb(255,0,0)';
+    ctx.fillText(symbol,0,0);
+    ctx.shadowBlur=0;
+    ctx.fillStyle='rgb(255,255,255)';
+    ctx.fillText(symbol,0,0);
+    ctx.restore();
+  });
+  const atlas=new THREE.CanvasTexture(canvas);
+  atlas.minFilter=THREE.LinearFilter;
+  atlas.generateMipmaps=false;
+  return atlas;
+}
+
+export function textTiles(lines,color,assemblyEnd=21.45,compact=false) {
+  const {width,height,cells,stepX,stepY}=bubbleCanvas(lines,color,compact);
+  // Let the halo extend beyond a cell while keeping the ink inside its own row.
+  const geo=new THREE.PlaneGeometry(13.9*stepX/width,13.9*stepY/width);
+  const atlas=makeTitleAtlas();
+  const colors=new Float32Array(cells.length*3);
+  const glyphs=new Float32Array(cells.length);
+  const coords=new Float32Array(cells.length*2);
+  const material=new THREE.ShaderMaterial({
+    transparent:true,depthTest:false,depthWrite:false,
+    uniforms:{
+      atlas:{value:atlas},sceneDepth:{value:null},outputSize:{value:new THREE.Vector2()},
+      occlude:{value:true},glyphCount:{value:titleSymbols.length},scatter:{value:0},
+      assemble:{value:1},assemblyMode:{value:0},assemblyEnd:{value:assemblyEnd},
+      inverseScale:{value:1},tint:{value:new THREE.Color(0xffffff)},
+    },
+    vertexShader:`attribute vec2 tile;attribute vec4 sourcePoint;attribute vec3 glyphColor;attribute float glyph;uniform float scatter,assemble,assemblyMode,assemblyEnd,inverseScale;varying vec2 vUv;varying vec3 vColor;varying float vGlyph,fade;
     float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
-    void main(){vUv=uv;vTile=tile;float seed=hash(tile);vec4 p=instanceMatrix*vec4(position,1.);
+    void main(){vUv=uv;vGlyph=glyph;vColor=glyphColor;float seed=hash(tile);vec4 p=instanceMatrix*vec4(position,1.);
       float cluster=hash(floor(tile*vec2(16.,7.)));
       float flight=clamp((scatter-cluster*.42)/.58,0.,1.);
       vec3 velocity=vec3(cos(seed*6.283)*28.,sin(seed*6.283)*16.,(seed-.5)*6.);
@@ -79,19 +137,44 @@ export function textTiles(lines,color,assemblyEnd=21.45) {
         fade=smoothstep(0.,.48,age)*mix(.48,1.,q);
       }
       gl_Position=projectionMatrix*modelViewMatrix*p;}`,
-    fragmentShader:`uniform sampler2D map;uniform vec3 tint;uniform vec2 tileSize;varying vec2 vUv,vTile;varying float fade;
-    void main(){vec4 sampleColor=texture2D(map,vTile+vUv*tileSize);float a=sampleColor.a;if(a<.1)discard;vec3 rgb=sampleColor.rgb;
-      // Boost saturation before brightness, so red remains red rather than washing to cream.
-      rgb=pow(rgb,vec3(2.2))*1.65;
-      gl_FragColor=vec4(rgb*tint,a*fade);}`});
-  geo.setAttribute('tile',new THREE.InstancedBufferAttribute(origins,2));
-  const sources=new Float32Array(tiles.length*4);geo.setAttribute('sourcePoint',new THREE.InstancedBufferAttribute(sources,4));
-  const mesh=new THREE.InstancedMesh(geo,material,tiles.length),dummy=new THREE.Object3D();
-  tiles.forEach(([x,y],i)=>{origins[i*2]=x/1400;origins[i*2+1]=1-(y+step)/height;dummy.position.set((x-700)/1400*11,(height/2-y)/1400*11,0);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});
-  mesh.frustumCulled=false;mesh.renderOrder=10;
+    fragmentShader:`uniform sampler2D atlas,sceneDepth;
+    uniform vec2 outputSize;
+    uniform vec3 tint;
+    uniform bool occlude;
+    uniform float glyphCount;
+    varying vec2 vUv;
+    varying vec3 vColor;
+    varying float vGlyph,fade;
+    void main(){
+      if(occlude&&gl_FragCoord.z>texture2D(sceneDepth,gl_FragCoord.xy/outputSize).r+.0001)discard;
+      vec4 glyph=texture2D(atlas,vec2((vGlyph+vUv.x)/glyphCount,vUv.y));
+      float ink=pow(glyph.a,.56)*smoothstep(.08,.80,glyph.g);
+      float halo=glyph.a*.67;
+      float opacity=(ink+(1.-ink)*halo)*fade;
+      if(opacity<.012)discard;
+      vec3 color=mix(vColor,min(vec3(1.),vColor*1.2+vec3(.14,.14,.10)),glyph.g);
+      gl_FragColor=vec4(color*tint,opacity);
+    }`});
+  geo.setAttribute('tile',new THREE.InstancedBufferAttribute(coords,2));
+  geo.setAttribute('glyph',new THREE.InstancedBufferAttribute(glyphs,1));
+  geo.setAttribute('glyphColor',new THREE.InstancedBufferAttribute(colors,3));
+  const sources=new Float32Array(cells.length*4);
+  geo.setAttribute('sourcePoint',new THREE.InstancedBufferAttribute(sources,4));
+  const mesh=new THREE.InstancedMesh(geo,material,cells.length),dummy=new THREE.Object3D();
+  cells.forEach(({x,y,rgb,glyph},i)=>{
+    coords.set([x/width,1-y/height],i*2);
+    colors.set(rgb,i*3);
+    glyphs[i]=glyph;
+    dummy.position.set((x-width/2)/width*11,(height/2-y)/width*11,0);
+    dummy.updateMatrix();
+    mesh.setMatrixAt(i,dummy.matrix);
+  });
+  mesh.layers.set(TITLE_LAYER);
+  mesh.frustumCulled=false;
+  mesh.renderOrder=10;
   return {mesh,
     scatter(value){material.uniforms.scatter.value=value;},
-    setSources(sample){for(let i=0;i<tiles.length;i++)sample(i).toArray(sources,i*4);geo.attributes.sourcePoint.needsUpdate=true;material.uniforms.assemblyMode.value=1;},
+    setSources(sample){for(let i=0;i<cells.length;i++)sample(i).toArray(sources,i*4);geo.attributes.sourcePoint.needsUpdate=true;material.uniforms.assemblyMode.value=1;},
     assemble(value,scale){material.uniforms.assemble.value=value;material.uniforms.inverseScale.value=1/scale;},
-    dispose(){geo.dispose();material.dispose();texture.dispose();}};
+    dispose(){geo.dispose();material.dispose();atlas.dispose();}};
 }

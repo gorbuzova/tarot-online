@@ -49,13 +49,13 @@ export function makeOpening(scene,keep,image,small,animateFace){
     frontTexture.needsUpdate=true;
   }
   paintCard(0);
-  const intro=textTiles(small?['Сегодня вам','выпала','карта…']:['Сегодня вам','выпала карта…'],0xff415d);
+  const intro=textTiles(small?['Сегодня вам','выпала','карта…']:['Сегодня вам','выпала карта…'],0xff415d,21.45,small);
   scene.add(intro.mesh);
   intro.mesh.position.z=-.6;
   let lastPaint=-1;
   return {card,faceMat,render(t,narrow,viewWidth){
     intro.mesh.visible=t<6;
-    intro.mesh.scale.setScalar(Math.min(1.25,viewWidth/(narrow?8.8:12)));
+    intro.mesh.scale.setScalar(Math.min(1.25,viewWidth/(narrow?9.6:10.45)));
     const blink=ramp(t,.33,.40)*(1-ramp(t,.54,.62))+ramp(t,1.02,1.09)*(1-ramp(t,1.23,1.31));
     intro.mesh.material.uniforms.tint.value.setRGB(1-.76*blink,1-.76*blink,1-.76*blink).multiplyScalar(1-ramp(t,1.45,2.1)*.24);
     intro.scatter(ramp(t,1.8,5.9));
