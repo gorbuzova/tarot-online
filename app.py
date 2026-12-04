@@ -39,7 +39,7 @@ def create_app(test_config=None):
     @app.get("/magic")
     def magic():
         if g.user is not None:
-            return render_template("tarot/home.html", spreads=tarot.SPREADS, active="spreads", award=daily_cards.latest_award(g.user["id"]), arcana=tarot.ARCANA)
+            return render_template("tarot/home.html", spreads=tarot.SPREADS, active="spreads")
         return render_template("magic.html")
 
     @app.get("/magic/start")

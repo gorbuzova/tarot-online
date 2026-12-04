@@ -2,4 +2,6 @@
 {% block content %}<article class="form-panel"><h1>{{ card.name }}</h1><p>{{ card.short }}</p>
 <img src="{{ url_for('static', filename=card.image) }}" alt="Карта Колесо Фортуны, колода Райдера — Уэйта" width="180" style="display:block;margin:24px auto;border-radius:12px">
 <p>{{ card.interpretation }}</p>
-<div class="actions"><a class="button" href="{{ url_for('magic') }}">К раскладам</a><a class="button secondary" href="{{ url_for('tarot.card_animation', award_id=award['id']) if award else url_for('tarot.wheel_demo') }}">Пересмотреть</a></div></article>{% endblock %}
+<div class="actions"><a class="button" href="{{ url_for('magic') }}">К раскладам</a>
+{% if daily_result %}<a class="button secondary" href="{{ url_for('tarot.setup', spread_type='daily') }}">Выбрать карту заново</a>
+{% else %}<a class="button secondary" href="{{ url_for('tarot.card_animation', award_id=award['id']) if award else url_for('tarot.wheel_demo') }}">Пересмотреть</a>{% endif %}</div></article>{% endblock %}

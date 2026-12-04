@@ -1,10 +1,10 @@
-"""Authenticated navigation and spread configuration; no readings are generated."""
+"""Authenticated navigation, spread configuration and general daily draws."""
 import secrets
 from flask import Blueprint, abort, current_app, flash, g, redirect, render_template, request, session, url_for
 from auth import login_required
 import database
 import daily_cards
-from arcana import ARCANA, ANIMATION_RESOURCES
+from arcana import ARCANA, ANIMATION_RESOURCES, ready_arcana
 
 PERIODS = {'today': 'Сегодня', 'week': 'Неделя', 'month': 'Месяц', 'year': 'Год'}
 TOPICS = {'general': 'Общая картина', 'love': 'Любовь и отношения', 'study': 'Учёба и карьера',
@@ -27,8 +27,44 @@ def history():
 def setup(spread_type):
     if spread_type not in SPREADS:
         abort(404)
+    award = daily_cards.current_award(g.user['id']) if spread_type == 'daily' else None
     return render_template('tarot/setup.html', spread=SPREADS[spread_type], spread_type=spread_type,
-                           periods=PERIODS, topics=TOPICS, active='spreads')
+                           periods=PERIODS, topics=TOPICS, active='spreads', award=award)
+
+
+@tarot.post('/setup/daily/draw')
+@login_required
+def draw_daily():
+    expected = session.get('logout_csrf', '')
+    supplied = request.form.get('csrf_token', '')
+    if not expected or not secrets.compare_digest(expected.encode(), supplied.encode()):
+        abort(400)
+    if request.form.get('topic') != 'general':
+        abort(400)
+    cards = ready_arcana(current_app.static_folder)
+    if not cards:
+        flash('Сейчас нет доступных карт. Попробуй позже.')
+        return redirect(url_for('tarot.setup', spread_type='daily'), code=303)
+    card = secrets.choice(cards)
+    reading_id = database.save_reading(
+        g.user['id'], 'today', 'general', 'daily',
+        [{'card_id': card['number'], 'position': 1, 'is_reversed': False}],
+        interpretation=card['interpretation'],
+    )
+    return redirect(url_for('tarot.daily_result', reading_id=reading_id), code=303)
+
+
+@tarot.get('/setup/daily/result/<int:reading_id>')
+@login_required
+def daily_result(reading_id):
+    reading = database.get_reading(g.user['id'], reading_id)
+    if not reading or reading['spread_type'] != 'daily' or len(reading['cards']) != 1:
+        abort(404)
+    number = reading['cards'][0]['card_id']
+    card = next((item for item in ARCANA.values() if item['number'] == number), None)
+    if not card:
+        abort(404)
+    return render_template('tarot/interpretation.html', card=card, daily_result=True)
 
 @tarot.route('/profile/name', methods=['GET', 'POST'])
 @login_required

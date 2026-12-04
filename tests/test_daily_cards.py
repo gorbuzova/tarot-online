@@ -147,3 +147,25 @@ class DailyCardsTest(unittest.TestCase):
         with self.app.app_context():
             self.assertEqual(len(daily_cards.award_history(self.user['id'])), 1)
             self.assertEqual(database.get_db().execute('SELECT count(*) FROM readings').fetchone()[0], 0)
+
+    def test_daily_setup_offers_saved_card_and_independent_draw(self):
+        award = self.issue(self.now)
+        self.login_session()
+        with patch('daily_cards.now_utc', return_value=self.now):
+            daily = self.client.get('/magic/setup/daily').text
+        self.assertIn('data-saved-daily hidden', daily)
+        self.assertIn(f"/magic/cards/{award['id']}/interpretation", daily)
+        self.assertNotIn('Карта дня уже есть', self.client.get('/magic').text)
+        self.assertNotIn('Карта дня уже есть', self.client.get('/magic/setup/period').text)
+        with patch('daily_cards.now_utc', return_value=self.now + timedelta(hours=24)):
+            self.assertNotIn('Карта дня уже есть', self.client.get('/magic/setup/daily').text)
+        with self.client.session_transaction() as browser_session:
+            csrf = browser_session['logout_csrf']
+        self.assertEqual(self.client.post('/magic/setup/daily/draw', data={'topic': 'general'}).status_code, 400)
+        draw = self.client.post('/magic/setup/daily/draw', data={'topic': 'general', 'csrf_token': csrf})
+        self.assertEqual(draw.status_code, 303)
+        self.assertIn('Колесо Фортуны', self.client.get(draw.location).text)
+        with self.app.app_context():
+            self.assertEqual(dict(daily_cards.latest_award(self.user['id'])), award)
+        self.login_session(self.other)
+        self.assertEqual(self.client.get(draw.location).status_code, 404)

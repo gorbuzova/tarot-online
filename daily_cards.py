@@ -43,6 +43,13 @@ def latest_award(user_id):
                             (user_id,)).fetchone()
 
 
+def current_award(user_id):
+    award = latest_award(user_id)
+    if award and now_utc() < datetime.fromisoformat(award['received_at']) + timedelta(hours=24):
+        return award
+    return None
+
+
 def award_history(user_id):
     return get_db().execute('SELECT * FROM daily_card_awards WHERE user_id = ? ORDER BY id DESC',
                             (user_id,)).fetchall()
