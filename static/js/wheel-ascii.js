@@ -43,16 +43,16 @@ export function asciiPass(renderer) {
       material.uniforms.titleMode.value=mode;
       material.uniforms.grid.value.set(Math.floor(w/(w<650?2.3:4)),Math.floor(h/(w<650?3.2:5)));
     },
-    render(scene3d,camera,raw=false){
-      if(raw){renderer.setRenderTarget(null);renderer.render(scene3d,camera);return;}
-      renderer.setRenderTarget(target);renderer.render(scene3d,camera);renderer.setRenderTarget(null);renderer.render(scene,new THREE.Camera());
+    render(scene3d,camera,raw=false,output=null){
+      if(raw){renderer.setRenderTarget(output);renderer.render(scene3d,camera);return;}
+      renderer.setRenderTarget(target);renderer.render(scene3d,camera);renderer.setRenderTarget(output);renderer.render(scene,new THREE.Camera());
     },
     dispose(){target.dispose();atlas.dispose();material.dispose();quad.geometry.dispose();}
   };
 }
 
 // Each occupied text tile is an independent piece of the letter mask, not a whole-text fade.
-export function textTiles(lines,color) {
+export function textTiles(lines,color,assemblyEnd=21.45) {
   const canvas=bubbleCanvas(lines,color),c=canvas.getContext('2d');
   const height=canvas.height,data=c.getImageData(0,0,1400,height).data, step=5, tiles=[];
   for(let y=0;y<height;y+=step)for(let x=0;x<1400;x+=step){
@@ -61,8 +61,8 @@ export function textTiles(lines,color) {
   const geo=new THREE.PlaneGeometry(11*step/1400,11*step/1400);
   const origins=new Float32Array(tiles.length*2);
   const texture=new THREE.CanvasTexture(canvas);
-  const material=new THREE.ShaderMaterial({transparent:true,depthTest:true,depthWrite:false,uniforms:{map:{value:texture},scatter:{value:0},assemble:{value:1},assemblyMode:{value:0},inverseScale:{value:1},tint:{value:new THREE.Color(0xffffff)},tileSize:{value:new THREE.Vector2(step/1400,step/height)}},
-    vertexShader:`attribute vec2 tile;attribute vec4 sourcePoint;uniform float scatter,assemble,assemblyMode,inverseScale;varying vec2 vUv;varying vec2 vTile;varying float fade;
+  const material=new THREE.ShaderMaterial({transparent:true,depthTest:true,depthWrite:false,uniforms:{map:{value:texture},scatter:{value:0},assemble:{value:1},assemblyMode:{value:0},assemblyEnd:{value:assemblyEnd},inverseScale:{value:1},tint:{value:new THREE.Color(0xffffff)},tileSize:{value:new THREE.Vector2(step/1400,step/height)}},
+    vertexShader:`attribute vec2 tile;attribute vec4 sourcePoint;uniform float scatter,assemble,assemblyMode,assemblyEnd,inverseScale;varying vec2 vUv;varying vec2 vTile;varying float fade;
     float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
     void main(){vUv=uv;vTile=tile;float seed=hash(tile);vec4 p=instanceMatrix*vec4(position,1.);
       float cluster=hash(floor(tile*vec2(16.,7.)));
@@ -72,7 +72,7 @@ export function textTiles(lines,color) {
       fade=1.-smoothstep(.5,1.,flight);
       if(assemblyMode>.5){
         float age=assemble-sourcePoint.w-seed*.38;
-        float q=smoothstep(0.,21.45-sourcePoint.w-seed*.38,age);
+        float q=smoothstep(0.,assemblyEnd-sourcePoint.w-seed*.38,age);
         vec3 start=sourcePoint.xyz*inverseScale;
         p.xyz=mix(start+position,p.xyz,q);
         p.xy+=vec2(sin(seed*30.+q*5.),cos(seed*19.+q*4.))*sin(q*3.14159)*(1.-q)*1.5;
