@@ -1,7 +1,7 @@
 // Story geometry and deterministic timeline. No randomness or tarot state is stored.
 import * as T from '../vendor/three/three.module.min.js';
 import {asciiPass,textTiles} from './wheel-ascii.js';
-import {animatePaper} from './wheel-common.js';
+import {makeOpening,openingCamera} from './wheel-common.js';
 const clamp=x=>Math.min(1,Math.max(0,x));
 const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
 const ramp=(t,a,b)=>smooth((t-a)/(b-a));
@@ -27,21 +27,7 @@ export async function makeStory(host,imageUrl,options={}) {
   function solid(parent,w,h,d,r,material){const m=mesh(new T.ExtrudeGeometry(rounded(w,h,r),{depth:d,bevelEnabled:true,bevelSize:.08,bevelThickness:.08,bevelSegments:3,steps:1}),material,parent);return m;}
   const texture=canvas=>{const tex=keep(new T.CanvasTexture(canvas));tex.colorSpace=T.SRGBColorSpace;return tex;};
 
-  // Segmented paper, both sides deformed identically; normals follow the bend.
-  const card=new T.Group();scene.add(card);
-  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=904;const ctx=canvas.getContext('2d');
-  const frontTexture=texture(canvas);
-  const backCanvas=document.createElement('canvas');backCanvas.width=512;backCanvas.height=904;
-  const bc=backCanvas.getContext('2d');bc.fillStyle='#153786';bc.fillRect(0,0,512,904);bc.strokeStyle='#ffce5b';bc.lineWidth=15;bc.strokeRect(22,22,468,860);bc.lineWidth=4;
-  for(let y=70;y<870;y+=80)for(let x=45;x<500;x+=70){bc.beginPath();bc.moveTo(x,y-20);bc.lineTo(x+20,y);bc.lineTo(x,y+20);bc.lineTo(x-20,y);bc.closePath();bc.stroke();}
-  const backTexture=texture(backCanvas);
-  const paperGeo=keep(new T.PlaneGeometry(3.55,6.27,40,64));const base=paperGeo.attributes.position.array.slice();
-  const faceMat=keep(new T.MeshBasicMaterial({map:frontTexture,side:T.FrontSide}));
-  const backMat=keep(new T.MeshBasicMaterial({map:backTexture,side:T.BackSide}));
-  card.add(new T.Mesh(paperGeo,faceMat),new T.Mesh(paperGeo,backMat));
-  function paintCard(t){
-    ctx.filter="saturate(1.25) contrast(1.08) brightness(1.12)";
-    ctx.drawImage(image,0,0,512,904);
+  const opening=makeOpening(scene,keep,image,small,(ctx,image,t)=>{
     // Rotate only the central wheel disk; retain the figures and the card frame.
     const angle=ramp(t,5.9,7.8)*(t-5.9)*.8;
     if(angle>0){
@@ -52,9 +38,7 @@ export async function makeStory(host,imageUrl,options={}) {
       }
       const cx=383/814*512,cy=720/1437*904,r=225/814*512;
       ctx.save();ctx.translate(cx,cy);ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.clip();ctx.rotate(angle);ctx.drawImage(image,-cx,-cy,512,904);ctx.restore();}
-    frontTexture.needsUpdate=true;
-  }
-  paintCard(0);
+  });
   // Wheel portal carries the expanding illustration into the machine shot.
   const portal=new T.Group();scene.add(portal);
   const diskCanvas=document.createElement('canvas');diskCanvas.width=diskCanvas.height=512;
@@ -126,7 +110,8 @@ export async function makeStory(host,imageUrl,options={}) {
   sparkGeo.setAttribute('position',new T.BufferAttribute(sparkPos,3));
   const sparks=new T.Points(sparkGeo,keep(new T.PointsMaterial({color:0xffd574,size:.055,transparent:true})));scene.add(sparks);
 
-  const intro=textTiles(small?['Сегодня вам','выпала','карта…']:['Сегодня вам','выпала карта…'],0xff415d),ending=textTiles((options.finalPhrase||'Удача любит смелых.').split(/ (?=смелых)/),0xffdf8d);scene.add(intro.mesh,ending.mesh);
+  const ending=textTiles((options.finalPhrase||'Удача любит смелых.').split(/ (?=смелых)/),0xffdf8d);
+  scene.add(ending.mesh);
   const finalePosition=new T.Vector3(0,.65,1);
   const coinPosition=new T.Vector3();
   const releaseCamera=new T.PerspectiveCamera(42,1,.1,100);
@@ -172,7 +157,7 @@ export async function makeStory(host,imageUrl,options={}) {
         point.y-finalePosition.y+Math.sin(angle)*radius,point.z-finalePosition.z,release?.time??14);
     });
   }
-  let w=1,h=1,lastPaint=-1,coarse=false,textMode=null;
+  let w=1,h=1,coarse=false,textMode=null;
   function resize(){
     w=host.clientWidth;h=host.clientHeight;
     const ratio=Math.min(1,1600/w,1000/h);
@@ -184,24 +169,13 @@ export async function makeStory(host,imageUrl,options={}) {
   resize();addEventListener('resize',resize);
   function render(t,raw=false){
     const narrow=camera.aspect<.8;
-    // Authored camera path: card portrait, push through its wheel, then cabinet three-quarter.
-    const camZ=narrow?13.5:10.8;
-    camera.position.set(t>8&&t<17?Math.sin((t-8)*.7)*.45:0,.15,t<7?camZ:camZ-ramp(t,7,8)*2+ramp(t,8,9)*2);
-    camera.lookAt(0,0,0);
-    const viewWidth=2*Math.tan(T.MathUtils.degToRad(21))*camZ*camera.aspect;
-    intro.mesh.visible=t<6;ending.mesh.visible=t>=13.5;
-    intro.mesh.scale.setScalar(Math.min(1.25,viewWidth/(narrow?8.8:12)));ending.mesh.scale.setScalar(Math.min(1.1,viewWidth/(narrow?12:13.6)));
-    const blink=ramp(t,.33,.40)*(1-ramp(t,.54,.62))+ramp(t,1.02,1.09)*(1-ramp(t,1.23,1.31));
-    intro.mesh.material.uniforms.tint.value.setRGB(1-.76*blink,1-.76*blink,1-.76*blink).multiplyScalar(1-ramp(t,1.45,2.1)*.24);
-    intro.scatter(ramp(t,1.8,5.9));
+    const viewWidth=openingCamera(camera,t);
+    opening.render(t,narrow,viewWidth);
+    ending.mesh.visible=t>=13.5;
+    ending.mesh.scale.setScalar(Math.min(1.1,viewWidth/(narrow?12:13.6)));
     ending.assemble(t,ending.mesh.scale.x);
-    intro.mesh.position.z=-.6;ending.mesh.position.copy(finalePosition);
+    ending.mesh.position.copy(finalePosition);
 
-    card.visible=t>=1.9&&t<8.4;
-    if(card.visible){
-      animatePaper(card,paperGeo,base,t,narrow);
-      if(Math.abs(t-lastPaint)>.035){paintCard(t);lastPaint=t;}
-    }
     portal.visible=t>7.1&&t<9;
     portal.scale.setScalar(.2+ramp(t,7.1,8.4)*3.2);portal.position.z=1;disk.rotation.z=(t-7)*1.4;disk.material.opacity=1-ramp(t,8,8.8);
     machine.visible=t>=7.8&&t<17.5;
@@ -256,5 +230,5 @@ export async function makeStory(host,imageUrl,options={}) {
     pass.render(scene,camera,raw);
   }
   renderer.domElement.addEventListener('webglcontextlost',event=>{event.preventDefault();host.dispatchEvent(new CustomEvent('scene-error'));});
-  return {render,resize,reduceQuality(){coarse=true;pass.resize(w,h,true);textMode=null;},dispose(){removeEventListener('resize',resize);resources.forEach(r=>r.dispose());intro.dispose();ending.dispose();pass.dispose();renderer.dispose();host.replaceChildren();}};
+  return {render,resize,reduceQuality(){coarse=true;pass.resize(w,h,true);textMode=null;},dispose(){removeEventListener('resize',resize);resources.forEach(r=>r.dispose());opening.dispose();ending.dispose();pass.dispose();renderer.dispose();host.replaceChildren();}};
 }

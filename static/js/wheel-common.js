@@ -1,3 +1,6 @@
+import * as T from '../vendor/three/three.module.min.js';
+import {textTiles} from './wheel-ascii.js';
+
 // Reusable paper flight/bend for future arcana; the unique wheel story stays separate.
 const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
 const ramp=(t,a,b)=>smooth((t-a)/(b-a));
@@ -11,4 +14,55 @@ export function animatePaper(card,paperGeo,base,t,narrow){
       for(let i=0;i<a.length;i+=3){const x=base[i],y=base[i+1];a[i+2]=Math.sin(x*1.5+t*4)*amp+Math.sin(y*2+t*6)*amp*.25*(Math.abs(x)/1.77);}
       paperGeo.attributes.position.needsUpdate=true;paperGeo.computeVertexNormals();
 
+}
+
+export function openingCamera(camera,t){
+  const camZ=camera.aspect<.8?13.5:10.8;
+  camera.position.set(t>8&&t<17?Math.sin((t-8)*.7)*.45:0,.15,t<7?camZ:camZ-ramp(t,7,8)*2+ramp(t,8,9)*2);
+  camera.lookAt(0,0,0);
+  return 2*Math.tan(T.MathUtils.degToRad(21))*camZ*camera.aspect;
+}
+
+// One shared opening: artwork is the sole substitution; Wheel keeps its own face animation.
+export function makeOpening(scene,keep,image,small,animateFace){
+  const texture=canvas=>{
+    const tex=keep(new T.CanvasTexture(canvas));
+    tex.colorSpace=T.SRGBColorSpace;
+    return tex;
+  };
+  // Segmented paper, both sides deformed identically; normals follow the bend.
+  const card=new T.Group();scene.add(card);
+  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=904;const ctx=canvas.getContext('2d');
+  const frontTexture=texture(canvas);
+  const backCanvas=document.createElement('canvas');backCanvas.width=512;backCanvas.height=904;
+  const bc=backCanvas.getContext('2d');bc.fillStyle='#153786';bc.fillRect(0,0,512,904);bc.strokeStyle='#ffce5b';bc.lineWidth=15;bc.strokeRect(22,22,468,860);bc.lineWidth=4;
+  for(let y=70;y<870;y+=80)for(let x=45;x<500;x+=70){bc.beginPath();bc.moveTo(x,y-20);bc.lineTo(x+20,y);bc.lineTo(x,y+20);bc.lineTo(x-20,y);bc.closePath();bc.stroke();}
+  const backTexture=texture(backCanvas);
+  const paperGeo=keep(new T.PlaneGeometry(3.55,6.27,40,64));const base=paperGeo.attributes.position.array.slice();
+  const faceMat=keep(new T.MeshBasicMaterial({map:frontTexture,side:T.FrontSide}));
+  const backMat=keep(new T.MeshBasicMaterial({map:backTexture,side:T.BackSide}));
+  card.add(new T.Mesh(paperGeo,faceMat),new T.Mesh(paperGeo,backMat));
+  function paintCard(t){
+    ctx.filter="saturate(1.25) contrast(1.08) brightness(1.12)";
+    ctx.drawImage(image,0,0,512,904);
+    animateFace?.(ctx,image,t);
+    frontTexture.needsUpdate=true;
+  }
+  paintCard(0);
+  const intro=textTiles(small?['Сегодня вам','выпала','карта…']:['Сегодня вам','выпала карта…'],0xff415d);
+  scene.add(intro.mesh);
+  intro.mesh.position.z=-.6;
+  let lastPaint=-1;
+  return {card,faceMat,render(t,narrow,viewWidth){
+    intro.mesh.visible=t<6;
+    intro.mesh.scale.setScalar(Math.min(1.25,viewWidth/(narrow?8.8:12)));
+    const blink=ramp(t,.33,.40)*(1-ramp(t,.54,.62))+ramp(t,1.02,1.09)*(1-ramp(t,1.23,1.31));
+    intro.mesh.material.uniforms.tint.value.setRGB(1-.76*blink,1-.76*blink,1-.76*blink).multiplyScalar(1-ramp(t,1.45,2.1)*.24);
+    intro.scatter(ramp(t,1.8,5.9));
+    card.visible=t>=1.9&&t<8.4;
+    if(card.visible){
+      animatePaper(card,paperGeo,base,t,narrow);
+      if(Math.abs(t-lastPaint)>.035){paintCard(t);lastPaint=t;}
+    }
+  },dispose(){intro.dispose();}};
 }
