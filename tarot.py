@@ -1,8 +1,10 @@
 """Authenticated navigation and spread configuration; no readings are generated."""
 import secrets
-from flask import Blueprint, abort, flash, g, redirect, render_template, request, session, url_for
+from flask import Blueprint, abort, current_app, flash, g, redirect, render_template, request, session, url_for
 from auth import login_required
 import database
+import daily_cards
+from arcana import ARCANA
 
 PERIODS = {'today': 'Сегодня', 'week': 'Неделя', 'month': 'Месяц', 'year': 'Год'}
 TOPICS = {'general': 'Общая картина', 'love': 'Любовь и отношения', 'study': 'Учёба и карьера',
@@ -18,7 +20,7 @@ tarot = Blueprint('tarot', __name__, url_prefix='/magic')
 @tarot.get('/history')
 @login_required
 def history():
-    return render_template('tarot/history.html', active='history')
+    return render_template('tarot/history.html', active='history', awards=daily_cards.award_history(g.user['id']), arcana=ARCANA)
 
 @tarot.get('/setup/<spread_type>')
 @login_required
@@ -53,4 +55,34 @@ def edit_name():
 @tarot.get('/wheel-of-fortune-demo')
 @login_required
 def wheel_demo():
-    return render_template('tarot/wheel_demo.html')
+    return render_template('tarot/wheel_demo.html', autoplay=True, allow_debug=True,
+                           card=ARCANA['wheel-of-fortune'], award=None)
+
+
+@tarot.get('/cards/<int:award_id>/animation')
+@login_required
+def card_animation(award_id):
+    award = daily_cards.get_award(g.user['id'], award_id)
+    if award is None or award['arcana_id'] not in ARCANA:
+        abort(404)
+    # Only successful OAuth sets this one-use marker. Refreshes show the settled final.
+    autoplay = session.get('animation_pending') == award_id
+    if autoplay:
+        session.pop('animation_pending', None)
+    return render_template('tarot/wheel_demo.html', award=award, card=ARCANA[award['arcana_id']],
+                           autoplay=autoplay, allow_debug=current_app.config['ANIMATION_DEBUG_ENABLED'])
+
+
+@tarot.get('/cards/<int:award_id>/interpretation')
+@login_required
+def interpretation(award_id):
+    award = daily_cards.get_award(g.user['id'], award_id)
+    if award is None or award['arcana_id'] not in ARCANA:
+        abort(404)
+    return render_template('tarot/interpretation.html', award=award, card=ARCANA[award['arcana_id']])
+
+
+@tarot.get('/wheel-of-fortune-demo/interpretation')
+@login_required
+def demo_interpretation():
+    return render_template('tarot/interpretation.html', award=None, card=ARCANA['wheel-of-fortune'])

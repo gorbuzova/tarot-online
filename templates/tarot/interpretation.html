@@ -1,0 +1,5 @@
+{% extends 'tarot/base.html' %}{% block title %}{{ card.name }} · Толкование{% endblock %}
+{% block content %}<article class="form-panel"><h1>{{ card.name }}</h1><p>{{ card.short }}</p>
+<img src="{{ url_for('static', filename=card.image) }}" alt="Карта Колесо Фортуны, колода Райдера — Уэйта" width="180" style="display:block;margin:24px auto;border-radius:12px">
+<p>{{ card.interpretation }}</p><p class="hint">Для развлечения и размышлений. Сейчас доступна одна готовая анимация, а не случайный выбор из всех 22 арканов.</p>
+<div class="actions"><a class="button" href="{{ url_for('magic') }}">К раскладам</a><a class="button secondary" href="{{ url_for('tarot.card_animation', award_id=award['id']) if award else url_for('tarot.wheel_demo') }}">Пересмотреть</a></div></article>{% endblock %}

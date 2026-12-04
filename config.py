@@ -13,6 +13,7 @@ def load_config(instance_path):
     if not database.is_absolute():
         database = Path(instance_path) / database
     return {
+        "ANIMATION_DEBUG_ENABLED": not production,
         "SECRET_KEY": secret_key or secrets.token_hex(32),
         "OAUTH_STABLE_SECRET": bool(secret_key),
         "YANDEX_REDIRECT_URI": os.environ.get("YANDEX_REDIRECT_URI") or "http://127.0.0.1:5000/auth/yandex/callback",
