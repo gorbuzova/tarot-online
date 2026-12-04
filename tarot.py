@@ -4,7 +4,7 @@ from flask import Blueprint, abort, current_app, flash, g, redirect, render_temp
 from auth import login_required
 import database
 import daily_cards
-from arcana import ARCANA
+from arcana import ARCANA, ANIMATION_RESOURCES
 
 PERIODS = {'today': 'Сегодня', 'week': 'Неделя', 'month': 'Месяц', 'year': 'Год'}
 TOPICS = {'general': 'Общая картина', 'love': 'Любовь и отношения', 'study': 'Учёба и карьера',
@@ -70,7 +70,8 @@ def card_animation(award_id):
     if autoplay:
         session.pop('animation_pending', None)
     return render_template('tarot/wheel_demo.html', award=award, card=ARCANA[award['arcana_id']],
-                           autoplay=autoplay, allow_debug=current_app.config['ANIMATION_DEBUG_ENABLED'])
+                           autoplay=autoplay, allow_debug=current_app.config['ANIMATION_DEBUG_ENABLED'],
+                           animation_script=ANIMATION_RESOURCES[ARCANA[award['arcana_id']]['animation_key']][0])
 
 
 @tarot.get('/cards/<int:award_id>/interpretation')

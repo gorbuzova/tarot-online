@@ -5,7 +5,7 @@ const clamp=x=>Math.min(1,Math.max(0,x));
 const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
 const ramp=(t,a,b)=>smooth((t-a)/(b-a));
 const noise=n=>{const x=Math.sin(n*127.1+4.7)*43758.5453;return x-Math.floor(x);};
-export async function makeStory(host,imageUrl) {
+export async function makeStory(host,imageUrl,options={}) {
   await document.fonts.ready;
   const image=await new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src=imageUrl;});
   const small=innerWidth<650, resources=[];
@@ -109,7 +109,7 @@ export async function makeStory(host,imageUrl) {
   sparkGeo.setAttribute('position',new T.BufferAttribute(sparkPos,3));
   const sparks=new T.Points(sparkGeo,keep(new T.PointsMaterial({color:0xffd574,size:.055,transparent:true})));scene.add(sparks);
 
-  const intro=textTiles(small?['Сегодня вам','выпала','карта…']:['Сегодня вам','выпала карта…'],0xff415d),ending=textTiles(['Удача любит','смелых.'],0xffdf8d);scene.add(intro.mesh,ending.mesh);
+  const intro=textTiles(small?['Сегодня вам','выпала','карта…']:['Сегодня вам','выпала карта…'],0xff415d),ending=textTiles((options.finalPhrase||'Удача любит смелых.').split(/ (?=смелых)/),0xffdf8d);scene.add(intro.mesh,ending.mesh);
   ending.setSources(i=>{
     const n=i%coinCount,tau=16.3-11.65-n/coinCount*1.9;
     const vx=(noise(n+1)-.5)*(small?5.5:11),vy=5+noise(n+9)*5,vz=1+noise(n+18)*1.8;
@@ -130,7 +130,7 @@ export async function makeStory(host,imageUrl) {
     const viewWidth=2*Math.tan(T.MathUtils.degToRad(21))*camZ*camera.aspect;
     intro.mesh.visible=t<6;ending.mesh.visible=t>=16.3;
     intro.mesh.scale.setScalar(Math.min(1.25,viewWidth/(narrow?8.8:12)));ending.mesh.scale.copy(intro.mesh.scale);
-    intro.mesh.material.uniforms.tint.value.set(0xffffff).multiplyScalar(.88+.12*Math.sin(t*7));
+    intro.mesh.material.uniforms.tint.value.set(0xffffff).multiplyScalar((.88+.12*Math.sin(t*7))*(1-ramp(t,1.3,2.1)*.20));
     intro.scatter(ramp(t,1.8,5.9));
     ending.assemble(ramp(t,16.3,21.5),ending.mesh.scale.x);
     intro.mesh.position.z=-1.8;ending.mesh.position.z=1;
