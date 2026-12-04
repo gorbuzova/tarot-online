@@ -95,7 +95,23 @@ export async function makeStory(host,imageUrl,options={}) {
   const coinGeo=keep(new T.CylinderGeometry(.25,.25,.075,24));coinGeo.rotateX(Math.PI/2);
   const rimGeo=keep(new T.TorusGeometry(.20,.022,5,24));rimGeo.translate(0,0,.045);
   const stampGeo=keep(new T.CylinderGeometry(.09,.09,.014,6));stampGeo.rotateX(Math.PI/2);stampGeo.translate(0,0,.05);
-  const coinMeshes=[coinGeo,rimGeo,stampGeo].map(geo=>{const m=new T.InstancedMesh(geo,gold,coinCount);m.frustumCulled=false;scene.add(m);return m;});
+  const coinFade=new T.InstancedBufferAttribute(new Float32Array(coinCount),1);
+  const coinMaterial=keep(gold.clone());
+  coinMaterial.onBeforeCompile=shader=>{
+    shader.vertexShader='attribute float coinFade; varying float vCoinFade;\n'+shader.vertexShader.replace(
+      '#include <begin_vertex>','#include <begin_vertex>\nvCoinFade=coinFade;');
+    shader.fragmentShader='varying float vCoinFade;\n'+shader.fragmentShader.replace(
+      '#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
+      float grain=fract(sin(dot(floor(gl_FragCoord.xy*.45),vec2(12.9898,78.233)))*43758.5453);
+      if(grain<vCoinFade)discard;`);
+  };
+  const coinMeshes=[coinGeo,rimGeo,stampGeo].map(geo=>{
+    geo.setAttribute('coinFade',coinFade);
+    const mesh=new T.InstancedMesh(geo,coinMaterial,coinCount);
+    mesh.frustumCulled=false;
+    scene.add(mesh);
+    return mesh;
+  });
 
   // Four heart-shaped leaflets and a curved stem, merged into one instanced geometry.
   const heart=new T.Shape();heart.moveTo(0,0);heart.bezierCurveTo(-.56,.36,-.46,.92,0,.65);heart.bezierCurveTo(.46,.92,.56,.36,0,0);
@@ -111,24 +127,60 @@ export async function makeStory(host,imageUrl,options={}) {
   const sparks=new T.Points(sparkGeo,keep(new T.PointsMaterial({color:0xffd574,size:.055,transparent:true})));scene.add(sparks);
 
   const intro=textTiles(small?['Сегодня вам','выпала','карта…']:['Сегодня вам','выпала карта…'],0xff415d),ending=textTiles((options.finalPhrase||'Удача любит смелых.').split(/ (?=смелых)/),0xffdf8d);scene.add(intro.mesh,ending.mesh);
-  // Seed the letter tiles from coins actually visible at the start of the transition.
-  const sourceCamera=new T.PerspectiveCamera(42,host.clientWidth/host.clientHeight,.1,100);
-  sourceCamera.position.set(0,.15,small?13.5:10.8);sourceCamera.lookAt(0,0,0);sourceCamera.updateMatrixWorld();
-  const coinSources=[];
-  for(let n=0;n<coinCount;n++){
-    const tau=16.3-11.65-n/coinCount*1.9;
-    const vx=(noise(n+1)-.5)*(small?5.5:11),vy=5+noise(n+9)*5,vz=1+noise(n+18)*1.8;
-    const point=new T.Vector3(vx*tau+Math.sin(tau+n)*tau*.5,-1.7+vy*tau-3.1*tau*tau,1+vz*tau);
-    const screen=point.clone().project(sourceCamera);
-    if(Math.abs(screen.x)<.95&&Math.abs(screen.y)<.95&&screen.z<1)coinSources.push(point);
+  const finalePosition=new T.Vector3(0,.65,1);
+  const coinPosition=new T.Vector3();
+  const releaseCamera=new T.PerspectiveCamera(42,1,.1,100);
+  const projectedCoin=new T.Vector3();
+  let releases=[];
+  function locateCoin(index,time,narrow,out){
+    const age=time-11.65-index/coinCount*1.9;
+    const vx=(noise(index+1)-.5)*(narrow?5.5:11);
+    const vy=5+noise(index+9)*5;
+    const vz=1+noise(index+18)*1.8;
+    const swirl=ramp(time,13,16)*age;
+    return out.set(vx*age+Math.sin(swirl+index)*swirl*.5,
+      -1.7+vy*age-3.1*age*age,1+vz*age);
   }
-  ending.setSources(i=>{
-    const point=coinSources[i%coinSources.length]||new T.Vector3(0,-2,2);
-    const angle=noise(i+73)*Math.PI*2;
-    return point.clone().add(new T.Vector3(Math.cos(angle)*.24,Math.sin(angle)*.24-.65,-1));
-  });
+  function prepareCoinReleases(){
+    // Catch coins at different points on their original trajectories, before they exit the frame.
+    const narrow=camera.aspect<.8;
+    releaseCamera.aspect=camera.aspect;
+    releaseCamera.updateProjectionMatrix();
+    releases=Array.from({length:coinCount},(_,index)=>{
+      const latest=14.9+noise(index+177)*1.4;
+      const born=11.65+index/coinCount*1.9;
+      for(let time=latest;time>=Math.max(13.5,born+.3);time-=.1){
+        locateCoin(index,time,narrow,coinPosition);
+        releaseCamera.position.set(Math.sin((time-8)*.7)*.45,.15,narrow?13.5:10.8);
+        releaseCamera.lookAt(0,0,0);
+        releaseCamera.updateMatrixWorld();
+        projectedCoin.copy(coinPosition).project(releaseCamera);
+        if(Math.abs(projectedCoin.x)<.77&&Math.abs(projectedCoin.y)<.73&&projectedCoin.z<1){
+          return {time,point:coinPosition.clone()};
+        }
+      }
+      return null;
+    });
+    // Each patch of light is released by a different coin, then follows its own path to a letter.
+    const visible=releases.filter(Boolean);
+    ending.setSources(i=>{
+      const release=visible[i%visible.length];
+      const angle=noise(i+73)*Math.PI*2;
+      const radius=.20+.40*noise(i+201);
+      const point=release ? release.point : locateCoin(i%coinCount,14,narrow,coinPosition);
+      return new T.Vector4(point.x-finalePosition.x+Math.cos(angle)*radius,
+        point.y-finalePosition.y+Math.sin(angle)*radius,point.z-finalePosition.z,release?.time??14);
+    });
+  }
   let w=1,h=1,lastPaint=-1,coarse=false,textMode=null;
-  function resize(){w=host.clientWidth;h=host.clientHeight;const ratio=Math.min(1,1600/w,1000/h);renderer.setSize(Math.round(w*ratio),Math.round(h*ratio),false);camera.aspect=w/h;camera.updateProjectionMatrix();pass.resize(w,h,coarse);textMode=null;}
+  function resize(){
+    w=host.clientWidth;h=host.clientHeight;
+    const ratio=Math.min(1,1600/w,1000/h);
+    renderer.setSize(Math.round(w*ratio),Math.round(h*ratio),false);
+    camera.aspect=w/h;camera.updateProjectionMatrix();
+    pass.resize(w,h,coarse);textMode=null;
+    prepareCoinReleases();
+  }
   resize();addEventListener('resize',resize);
   function render(t,raw=false){
     const narrow=camera.aspect<.8;
@@ -137,13 +189,13 @@ export async function makeStory(host,imageUrl,options={}) {
     camera.position.set(t>8&&t<17?Math.sin((t-8)*.7)*.45:0,.15,t<7?camZ:camZ-ramp(t,7,8)*2+ramp(t,8,9)*2);
     camera.lookAt(0,0,0);
     const viewWidth=2*Math.tan(T.MathUtils.degToRad(21))*camZ*camera.aspect;
-    intro.mesh.visible=t<6;ending.mesh.visible=t>=16.3;
+    intro.mesh.visible=t<6;ending.mesh.visible=t>=13.5;
     intro.mesh.scale.setScalar(Math.min(1.25,viewWidth/(narrow?8.8:12)));ending.mesh.scale.setScalar(Math.min(1.1,viewWidth/(narrow?12:13.6)));
-    intro.mesh.material.uniforms.tint.value.set(0xffffff).multiplyScalar((.88+.12*Math.sin(t*7))*(1-ramp(t,1.3,2.1)*.20));
+    const blink=ramp(t,.33,.40)*(1-ramp(t,.54,.62))+ramp(t,1.02,1.09)*(1-ramp(t,1.23,1.31));
+    intro.mesh.material.uniforms.tint.value.setRGB(1-.76*blink,1-.76*blink,1-.76*blink).multiplyScalar(1-ramp(t,1.45,2.1)*.24);
     intro.scatter(ramp(t,1.8,5.9));
-    ending.assemble(ramp(t,16.3,21.5),ending.mesh.scale.x);
-    intro.mesh.position.z=-.6;ending.mesh.position.set(0,.65,1);
-    const pulse=.94+.06*Math.sin(t*7);intro.mesh.scale.multiplyScalar(pulse);
+    ending.assemble(t,ending.mesh.scale.x);
+    intro.mesh.position.z=-.6;ending.mesh.position.copy(finalePosition);
 
     card.visible=t>=1.9&&t<8.4;
     if(card.visible){
@@ -170,13 +222,19 @@ export async function makeStory(host,imageUrl,options={}) {
     for(let n=0;n<coinCount;n++){
       const tau=t-11.65-n/(coinCount)*1.9;
       const live=tau>0&&t<18;
-      const vx=(noise(n+1)-.5)*(narrow?5.5:11),vy=5+noise(n+9)*5,vz=1+noise(n+18)*1.8;
-      const swirl=ramp(t,13,16)*tau;
-      dummy.position.set(vx*tau+Math.sin(swirl+n)*swirl*.5,-1.7+vy*tau-3.1*tau*tau,1+vz*tau);
-      dummy.rotation.set(tau*(3+noise(n)*5),n+tau*4,swirl+n);
-      dummy.scale.setScalar(live?(1-closing)*(.6+noise(n+4)*.9):0);dummy.updateMatrix();
+      const release=releases[n];
+      const travelTime=release&&t>release.time
+        ?release.time+.09*(1-Math.exp(-(t-release.time)/.09))
+        :t;
+      locateCoin(n,travelTime,narrow,dummy.position);
+      dummy.rotation.set(tau*(3+noise(n)*5),n+tau*4,tau+n);
+      const dissolve=release?ramp(t,release.time,release.time+.85):closing;
+      coinFade.setX(n,dissolve);
+      dummy.scale.setScalar(live?(1-.20*dissolve)*(.6+noise(n+4)*.9):0);
+      dummy.updateMatrix();
       coinMeshes.forEach(m=>m.setMatrixAt(n,dummy.matrix));
     }
+    coinFade.needsUpdate=true;
     coinMeshes.forEach(m=>{m.visible=t>11.65&&t<18;m.instanceMatrix.needsUpdate=true;});
     clovers.visible=t>=12&&t<18;
     for(let n=0;n<cloverCount;n++){

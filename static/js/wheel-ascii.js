@@ -22,15 +22,26 @@ export function asciiPass(renderer) {
       float l=dot(rgb,vec3(.2126,.7152,.0722));
       float index=floor(clamp(l*.92+.08,0.,.999)*(glyphCount-1.));
       vec2 local=fract(vUv*grid);
+      if(titleMode>.5){
+        // Sample an inset glyph with dark gaps even at maximum gold brightness.
+        index=6.+mod(cell.x+3.*cell.y,7.);
+        vec2 glyphUv=(local-vec2(.09,.07))/vec2(.82,.86);
+        float ink=texture2D(atlas,vec2((index+clamp(glyphUv.x,.01,.99))/glyphCount,clamp(glyphUv.y,.01,.99))).r;
+        if(any(lessThan(glyphUv,vec2(0.)))||any(greaterThan(glyphUv,vec2(1.))))ink=0.;
+        gl_FragColor=vec4(clamp(rgb*1.35,0.,1.)*(.065+.935*smoothstep(.04,.64,ink)),1.);
+        return;
+      }
       float ink=texture2D(atlas,vec2((index+local.x)/glyphCount,local.y)).r;
-      vec3 result=rgb*(mix(.43,.64,titleMode)+.75*ink);
-      if(titleMode>.5){vec2 d=1./grid;vec3 glow=texture2D(image,uv+vec2(d.x,0.)).rgb+texture2D(image,uv-vec2(d.x,0.)).rgb+texture2D(image,uv+vec2(0.,d.y)).rgb+texture2D(image,uv-vec2(0.,d.y)).rgb;result+=glow*.11;}
+      vec3 result=rgb*(.43+.75*ink);
       gl_FragColor=vec4(result,1.);
     }`});
   const scene=new THREE.Scene();const quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),material);scene.add(quad);
   return {
     resize(w,h,coarse=false){material.uniforms.titleMode.value=0;target.setSize(Math.min(w,1600),Math.min(h,1000));material.uniforms.grid.value.set(Math.floor(w/(coarse?6:4.5)),Math.floor(h/(coarse?8:6)));},
-    textQuality(w,h){material.uniforms.titleMode.value=1;material.uniforms.grid.value.set(Math.floor(w/(w<650?2.3:4)),Math.floor(h/(w<650?3.2:5)));},
+    textQuality(w,h){
+      material.uniforms.titleMode.value=1;
+      material.uniforms.grid.value.set(Math.floor(w/(w<650?3.2:5.7)),Math.floor(h/(w<650?4.4:7.3)));
+    },
     render(scene3d,camera,raw=false){
       if(raw){renderer.setRenderTarget(null);renderer.render(scene3d,camera);return;}
       renderer.setRenderTarget(target);renderer.render(scene3d,camera);renderer.setRenderTarget(null);renderer.render(scene,new THREE.Camera());
@@ -50,7 +61,7 @@ export function textTiles(lines,color) {
   const origins=new Float32Array(tiles.length*2);
   const texture=new THREE.CanvasTexture(canvas);
   const material=new THREE.ShaderMaterial({transparent:true,depthTest:true,depthWrite:false,uniforms:{map:{value:texture},scatter:{value:0},assemble:{value:1},assemblyMode:{value:0},inverseScale:{value:1},tint:{value:new THREE.Color(0xffffff)},tileSize:{value:new THREE.Vector2(step/1400,step/height)}},
-    vertexShader:`attribute vec2 tile;attribute vec3 sourcePoint;uniform float scatter,assemble,assemblyMode,inverseScale;varying vec2 vUv;varying vec2 vTile;varying float fade;
+    vertexShader:`attribute vec2 tile;attribute vec4 sourcePoint;uniform float scatter,assemble,assemblyMode,inverseScale;varying vec2 vUv;varying vec2 vTile;varying float fade;
     float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
     void main(){vUv=uv;vTile=tile;float seed=hash(tile);vec4 p=instanceMatrix*vec4(position,1.);
       float cluster=hash(floor(tile*vec2(16.,7.)));
@@ -59,11 +70,12 @@ export function textTiles(lines,color) {
       p.xyz+=velocity*flight*flight+vec3(sin(seed*17.+flight*6.),cos(seed*31.+flight*5.),sin(seed*9.))*flight;
       fade=1.-smoothstep(.5,1.,flight);
       if(assemblyMode>.5){
-        float q=clamp((assemble-seed*.12)/.88,0.,1.);q=q*q*(3.-2.*q);
-        vec3 start=sourcePoint*inverseScale;
+        float age=assemble-sourcePoint.w-seed*.38;
+        float q=smoothstep(0.,21.45-sourcePoint.w-seed*.38,age);
+        vec3 start=sourcePoint.xyz*inverseScale;
         p.xyz=mix(start+position,p.xyz,q);
         p.xy+=vec2(sin(seed*30.+q*5.),cos(seed*19.+q*4.))*sin(q*3.14159)*(1.-q)*1.5;
-        fade=1.;
+        fade=smoothstep(0.,.48,age)*mix(.48,1.,q);
       }
       gl_Position=projectionMatrix*modelViewMatrix*p;}`,
     fragmentShader:`uniform sampler2D map;uniform vec3 tint;uniform vec2 tileSize;varying vec2 vUv,vTile;varying float fade;
@@ -72,13 +84,13 @@ export function textTiles(lines,color) {
       rgb=pow(rgb,vec3(2.2))*1.65;
       gl_FragColor=vec4(rgb*tint,a*fade);}`});
   geo.setAttribute('tile',new THREE.InstancedBufferAttribute(origins,2));
-  const sources=new Float32Array(tiles.length*3);geo.setAttribute('sourcePoint',new THREE.InstancedBufferAttribute(sources,3));
+  const sources=new Float32Array(tiles.length*4);geo.setAttribute('sourcePoint',new THREE.InstancedBufferAttribute(sources,4));
   const mesh=new THREE.InstancedMesh(geo,material,tiles.length),dummy=new THREE.Object3D();
   tiles.forEach(([x,y],i)=>{origins[i*2]=x/1400;origins[i*2+1]=1-(y+step)/height;dummy.position.set((x-700)/1400*11,(height/2-y)/1400*11,0);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});
   mesh.frustumCulled=false;mesh.renderOrder=10;
   return {mesh,
     scatter(value){material.uniforms.scatter.value=value;},
-    setSources(sample){for(let i=0;i<tiles.length;i++)sample(i).toArray(sources,i*3);geo.attributes.sourcePoint.needsUpdate=true;material.uniforms.assemblyMode.value=1;},
+    setSources(sample){for(let i=0;i<tiles.length;i++)sample(i).toArray(sources,i*4);geo.attributes.sourcePoint.needsUpdate=true;material.uniforms.assemblyMode.value=1;},
     assemble(value,scale){material.uniforms.assemble.value=value;material.uniforms.inverseScale.value=1/scale;},
     dispose(){geo.dispose();material.dispose();texture.dispose();}};
 }

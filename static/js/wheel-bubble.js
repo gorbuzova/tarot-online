@@ -9,7 +9,7 @@ const glyphs={
  'н':['M20 20 L20 100 M82 20 L82 100 M20 58 L82 58'],
  'я':['M80 99 L80 20 L49 20 C6 20 8 65 48 65 L80 65 M48 65 L18 100'],
  'в':['M22 100 L22 18 L52 18 C99 18 94 58 54 58 L23 58 M54 58 C103 58 99 100 54 100 L22 100'],
- 'а':['M80 99 L80 33 C71 7 14 8 17 61 C18 110 67 114 80 82'],
+ 'а':['M76 37 C61 22 17 25 17 64 C17 103 59 111 76 89 M79 18 L79 91 Q79 110 91 110'],
  'м':['M15 100 L15 25 Q15 10 27 26 L51 65 Q54 72 60 60 L83 24 Q95 8 95 27 L95 100'],
  'ы':['M18 20 L18 99 L45 99 C95 99 91 57 45 57 L18 57 M104 20 L104 99'],
  'п':['M20 99 L20 31 Q20 18 34 18 L67 18 Q82 18 82 32 L82 99'],
@@ -25,7 +25,12 @@ const glyphs={
  'х':['M19 20 Q52 50 83 100 M83 20 Q53 58 19 100'],
  'ь':['M22 20 L22 100 L48 100 C102 100 99 57 49 57 L22 57'],
 };
-function width(ch){return ch===' '?55:ch==='.'?36:ch==='ы'||ch==='ю'?125:ch==='м'?113:104;}
+function width(ch){
+ if(ch===' ')return 55;
+ if(ch==='.')return 36;
+ const advance={'ы':137,'ю':139,'м':126,'л':121,'а':117};
+ return advance[ch]||114;
+}
 export function bubbleCanvas(lines,hex){
  lines=lines.map(line=>line.replaceAll('\u2026','...'));
  const c=document.createElement('canvas');c.width=1400;c.height=lines.length>2?900:740;
@@ -34,8 +39,7 @@ export function bubbleCanvas(lines,hex){
  const grad=ctx.createLinearGradient(0,100,0,c.height);
  const red=hex===0xff415d;
  grad.addColorStop(0,red?'#ff8b67':'#ffd34d');grad.addColorStop(.5,red?'#ff343e':'#ffb820');grad.addColorStop(1,red?'#ef1c35':'#ff7c13');
- ctx.lineCap=ctx.lineJoin='round';ctx.strokeStyle=grad;ctx.fillStyle=grad;ctx.lineWidth=32;
- ctx.shadowColor=red?'#ff3a22':'#ffb11b';ctx.shadowBlur=12;
+ ctx.lineCap=ctx.lineJoin='round';ctx.strokeStyle=grad;ctx.fillStyle=grad;ctx.lineWidth=29;
  lines.forEach((text,row)=>{
    const start=(1400-measure(text)*scale)/2;
    const top=lines.length>2?200+row*205:205+row*225;
@@ -44,7 +48,7 @@ export function bubbleCanvas(lines,hex){
    ctx.restore();
  });
  // Delicate arcs and four-point stars are included in the SAME mask/tile system.
- ctx.shadowColor='#ffc53d';ctx.shadowBlur=8;ctx.strokeStyle='#ffcb53';ctx.fillStyle='#ffdc75';ctx.lineWidth=5;
+ ctx.strokeStyle='#ffcb53';ctx.fillStyle='#ffdc75';ctx.lineWidth=6;
  const mid=c.height/2, ry=c.height/2-65;
  for(const a of [[Math.PI*1.17,Math.PI*1.83],[Math.PI*.17,Math.PI*.83]]){ctx.beginPath();ctx.ellipse(700,mid,470,ry,0,...a);ctx.stroke();}
  function star(x,y,r){ctx.beginPath();ctx.moveTo(x,y-r);ctx.quadraticCurveTo(x+2,y-2,x+r,y);ctx.quadraticCurveTo(x+2,y+2,x,y+r);ctx.quadraticCurveTo(x-2,y+2,x-r,y);ctx.quadraticCurveTo(x-2,y-2,x,y-r);ctx.fill();}
