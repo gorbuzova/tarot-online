@@ -1,5 +1,6 @@
 // Dense color ASCII post-process. Shared by every shot, including all large text.
 import * as THREE from '../vendor/three/three.module.min.js';
+import {bubbleCanvas} from './wheel-bubble.js';
 export function asciiPass(renderer) {
   const chars=' .,:;=+ox%#@MW';
   const canvas=document.createElement('canvas');canvas.width=32*chars.length;canvas.height=40;
@@ -28,7 +29,7 @@ export function asciiPass(renderer) {
   const scene=new THREE.Scene();const quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),material);scene.add(quad);
   return {
     resize(w,h,coarse=false){target.setSize(Math.min(w,1600),Math.min(h,1000));material.uniforms.grid.value.set(Math.floor(w/(coarse?6:4.5)),Math.floor(h/(coarse?8:6)));},
-    textQuality(w,h){material.uniforms.grid.value.set(Math.floor(w/2.5),Math.floor(h/3.5));},
+    textQuality(w,h){material.uniforms.grid.value.set(Math.floor(w/(w<650?2.3:4)),Math.floor(h/(w<650?3.2:5)));},
     render(scene3d,camera,raw=false){
       if(raw){renderer.setRenderTarget(null);renderer.render(scene3d,camera);return;}
       renderer.setRenderTarget(target);renderer.render(scene3d,camera);renderer.setRenderTarget(null);renderer.render(scene,new THREE.Camera());
@@ -39,9 +40,7 @@ export function asciiPass(renderer) {
 
 // Each occupied text tile is an independent piece of the letter mask, not a whole-text fade.
 export function textTiles(lines,color) {
-  const canvas=document.createElement('canvas');canvas.width=1400;canvas.height=lines.length>2?700:520;
-  const c=canvas.getContext('2d');c.font='900 126px Manrope, Arial, sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';c.strokeStyle='#fff';c.lineWidth=5;c.lineJoin='round';
-  lines.forEach((text,i)=>{const y=lines.length>2?150+i*185:160+i*165;c.strokeText(text,700,y,1320);c.fillText(text,700,y,1320);});
+  const canvas=bubbleCanvas(lines,color),c=canvas.getContext('2d');
   const height=canvas.height,data=c.getImageData(0,0,1400,height).data, step=5, tiles=[];
   for(let y=0;y<height;y+=step)for(let x=0;x<1400;x+=step){
     if(data[(Math.min(height-1,y+2)*1400+Math.min(1399,x+2))*4+3]>35)tiles.push([x,y]);
@@ -49,7 +48,7 @@ export function textTiles(lines,color) {
   const geo=new THREE.PlaneGeometry(11*step/1400,11*step/1400);
   const origins=new Float32Array(tiles.length*2);
   const texture=new THREE.CanvasTexture(canvas);
-  const material=new THREE.ShaderMaterial({transparent:true,depthTest:false,uniforms:{map:{value:texture},scatter:{value:0},tint:{value:new THREE.Color(color)},tileSize:{value:new THREE.Vector2(step/1400,step/height)}},
+  const material=new THREE.ShaderMaterial({transparent:true,depthTest:false,uniforms:{map:{value:texture},scatter:{value:0},tint:{value:new THREE.Color(0xffffff)},tileSize:{value:new THREE.Vector2(step/1400,step/height)}},
     vertexShader:`attribute vec2 tile;uniform float scatter;varying vec2 vUv;varying vec2 vTile;varying float fade;
     float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
     void main(){vUv=uv;vTile=tile;float seed=hash(tile);vec4 p=instanceMatrix*vec4(position,1.);
@@ -58,7 +57,7 @@ export function textTiles(lines,color) {
       fade=1.-smoothstep(.15+seed*.3,1.,scatter);
       gl_Position=projectionMatrix*modelViewMatrix*p;}`,
     fragmentShader:`uniform sampler2D map;uniform vec3 tint;uniform vec2 tileSize;varying vec2 vUv,vTile;varying float fade;
-    void main(){float a=texture2D(map,vTile+vUv*tileSize).a;if(a<.1)discard;gl_FragColor=vec4(tint,a*fade);}`});
+    void main(){float a=texture2D(map,vTile+vUv*tileSize).a;if(a<.1)discard;gl_FragColor=vec4(texture2D(map,vTile+vUv*tileSize).rgb*tint,a*fade);}`});
   geo.setAttribute('tile',new THREE.InstancedBufferAttribute(origins,2));
   const mesh=new THREE.InstancedMesh(geo,material,tiles.length),dummy=new THREE.Object3D();
   tiles.forEach(([x,y],i)=>{origins[i*2]=x/1400;origins[i*2+1]=1-(y+step)/height;dummy.position.set((x-700)/1400*11,(height/2-y)/1400*11,0);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});

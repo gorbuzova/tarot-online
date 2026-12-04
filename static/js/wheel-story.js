@@ -109,7 +109,7 @@ export async function makeStory(host,imageUrl) {
   sparkGeo.setAttribute('position',new T.BufferAttribute(sparkPos,3));
   const sparks=new T.Points(sparkGeo,keep(new T.PointsMaterial({color:0xffd574,size:.055,transparent:true})));scene.add(sparks);
 
-  const intro=textTiles(small?['Сегодня вам','выпала','карта…']:['Сегодня вам','выпала карта…'],0xff415d),ending=textTiles(['Перемены —','тоже шанс.'],0xffdf8d);scene.add(intro.mesh,ending.mesh);
+  const intro=textTiles(small?['Сегодня вам','выпала','карта…']:['Сегодня вам','выпала карта…'],0xff415d),ending=textTiles(['Удача любит','смелых.'],0xffdf8d);scene.add(intro.mesh,ending.mesh);
   let w=1,h=1,lastPaint=-1,coarse=false,textMode=null;
   function resize(){w=host.clientWidth;h=host.clientHeight;const ratio=Math.min(1,1600/w,1000/h);renderer.setSize(Math.round(w*ratio),Math.round(h*ratio),false);camera.aspect=w/h;camera.updateProjectionMatrix();pass.resize(w,h,coarse);textMode=null;}
   resize();addEventListener('resize',resize);
@@ -122,7 +122,7 @@ export async function makeStory(host,imageUrl) {
     const viewWidth=2*Math.tan(T.MathUtils.degToRad(21))*camZ*camera.aspect;
     intro.mesh.visible=t<2.8;ending.mesh.visible=t>=17;
     intro.mesh.scale.setScalar(Math.min(1.25,viewWidth/(narrow?8.8:12)));ending.mesh.scale.copy(intro.mesh.scale);
-    intro.mesh.material.uniforms.tint.value.set(0xff415d).multiplyScalar(.88+.12*Math.sin(t*7));
+    intro.mesh.material.uniforms.tint.value.set(0xffffff).multiplyScalar(.88+.12*Math.sin(t*7));
     intro.scatter(ramp(t,1.25,2.65));ending.scatter(1-ramp(t,17,18.3));
     intro.mesh.position.z=ending.mesh.position.z=1;
     const pulse=.94+.06*Math.sin(t*7);intro.mesh.scale.multiplyScalar(pulse);
