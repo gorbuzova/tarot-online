@@ -48,19 +48,33 @@ export function textTiles(lines,color) {
   const geo=new THREE.PlaneGeometry(11*step/1400,11*step/1400);
   const origins=new Float32Array(tiles.length*2);
   const texture=new THREE.CanvasTexture(canvas);
-  const material=new THREE.ShaderMaterial({transparent:true,depthTest:false,uniforms:{map:{value:texture},scatter:{value:0},tint:{value:new THREE.Color(0xffffff)},tileSize:{value:new THREE.Vector2(step/1400,step/height)}},
-    vertexShader:`attribute vec2 tile;uniform float scatter;varying vec2 vUv;varying vec2 vTile;varying float fade;
+  const material=new THREE.ShaderMaterial({transparent:true,depthTest:true,depthWrite:false,uniforms:{map:{value:texture},scatter:{value:0},assemble:{value:1},assemblyMode:{value:0},inverseScale:{value:1},tint:{value:new THREE.Color(0xffffff)},tileSize:{value:new THREE.Vector2(step/1400,step/height)}},
+    vertexShader:`attribute vec2 tile;attribute vec3 sourcePoint;uniform float scatter,assemble,assemblyMode,inverseScale;varying vec2 vUv;varying vec2 vTile;varying float fade;
     float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
     void main(){vUv=uv;vTile=tile;float seed=hash(tile);vec4 p=instanceMatrix*vec4(position,1.);
-      p.xyz+=vec3((seed-.5)*17.,sin(seed*93.)*6.+1.,seed*5.)*scatter*scatter;
-      p.xy+=vec2(sin(seed*17.),cos(seed*31.))*scatter;
-      fade=1.-smoothstep(.15+seed*.3,1.,scatter);
+      float cluster=hash(floor(tile*vec2(16.,7.)));
+      float flight=clamp((scatter-cluster*.42)/.58,0.,1.);
+      vec3 velocity=vec3(cos(seed*6.283)*28.,sin(seed*6.283)*16.,(seed-.5)*6.);
+      p.xyz+=velocity*flight*flight+vec3(sin(seed*17.+flight*6.),cos(seed*31.+flight*5.),sin(seed*9.))*flight;
+      fade=1.-smoothstep(.5,1.,flight);
+      if(assemblyMode>.5){
+        float q=clamp((assemble-seed*.12)/.88,0.,1.);q=q*q*(3.-2.*q);
+        vec3 start=sourcePoint*inverseScale;
+        p.xyz=mix(start+position,p.xyz,q);
+        p.xy+=vec2(sin(seed*30.+q*5.),cos(seed*19.+q*4.))*sin(q*3.14159)*(1.-q)*1.5;
+        fade=1.;
+      }
       gl_Position=projectionMatrix*modelViewMatrix*p;}`,
     fragmentShader:`uniform sampler2D map;uniform vec3 tint;uniform vec2 tileSize;varying vec2 vUv,vTile;varying float fade;
     void main(){float a=texture2D(map,vTile+vUv*tileSize).a;if(a<.1)discard;gl_FragColor=vec4(texture2D(map,vTile+vUv*tileSize).rgb*tint,a*fade);}`});
   geo.setAttribute('tile',new THREE.InstancedBufferAttribute(origins,2));
+  const sources=new Float32Array(tiles.length*3);geo.setAttribute('sourcePoint',new THREE.InstancedBufferAttribute(sources,3));
   const mesh=new THREE.InstancedMesh(geo,material,tiles.length),dummy=new THREE.Object3D();
   tiles.forEach(([x,y],i)=>{origins[i*2]=x/1400;origins[i*2+1]=1-(y+step)/height;dummy.position.set((x-700)/1400*11,(height/2-y)/1400*11,0);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});
   mesh.frustumCulled=false;mesh.renderOrder=10;
-  return {mesh,scatter(value){material.uniforms.scatter.value=value;},dispose(){geo.dispose();material.dispose();texture.dispose();}};
+  return {mesh,
+    scatter(value){material.uniforms.scatter.value=value;},
+    setSources(sample){for(let i=0;i<tiles.length;i++)sample(i).toArray(sources,i*3);geo.attributes.sourcePoint.needsUpdate=true;material.uniforms.assemblyMode.value=1;},
+    assemble(value,scale){material.uniforms.assemble.value=value;material.uniforms.inverseScale.value=1/scale;},
+    dispose(){geo.dispose();material.dispose();texture.dispose();}};
 }

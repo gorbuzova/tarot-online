@@ -110,6 +110,14 @@ export async function makeStory(host,imageUrl) {
   const sparks=new T.Points(sparkGeo,keep(new T.PointsMaterial({color:0xffd574,size:.055,transparent:true})));scene.add(sparks);
 
   const intro=textTiles(small?['Сегодня вам','выпала','карта…']:['Сегодня вам','выпала карта…'],0xff415d),ending=textTiles(['Удача любит','смелых.'],0xffdf8d);scene.add(intro.mesh,ending.mesh);
+  ending.setSources(i=>{
+    const n=i%coinCount,tau=16.3-11.65-n/coinCount*1.9;
+    const vx=(noise(n+1)-.5)*(small?5.5:11),vy=5+noise(n+9)*5,vz=1+noise(n+18)*1.8;
+    const swirl=tau, jitter=noise(i+73)*Math.PI*2;
+    return new T.Vector3(vx*tau+Math.sin(swirl+n)*swirl*.5+Math.cos(jitter)*.24,
+      -1.7+vy*tau-3.1*tau*tau+Math.sin(jitter)*.24,
+      vz*tau); // ending group is at z=1; these are relative world coordinates
+  });
   let w=1,h=1,lastPaint=-1,coarse=false,textMode=null;
   function resize(){w=host.clientWidth;h=host.clientHeight;const ratio=Math.min(1,1600/w,1000/h);renderer.setSize(Math.round(w*ratio),Math.round(h*ratio),false);camera.aspect=w/h;camera.updateProjectionMatrix();pass.resize(w,h,coarse);textMode=null;}
   resize();addEventListener('resize',resize);
@@ -120,11 +128,12 @@ export async function makeStory(host,imageUrl) {
     camera.position.set(t>8&&t<17?Math.sin((t-8)*.7)*.45:0,.15,t<7?camZ:camZ-ramp(t,7,8)*2+ramp(t,8,9)*2);
     camera.lookAt(0,0,0);
     const viewWidth=2*Math.tan(T.MathUtils.degToRad(21))*camZ*camera.aspect;
-    intro.mesh.visible=t<2.8;ending.mesh.visible=t>=17;
+    intro.mesh.visible=t<6;ending.mesh.visible=t>=16.3;
     intro.mesh.scale.setScalar(Math.min(1.25,viewWidth/(narrow?8.8:12)));ending.mesh.scale.copy(intro.mesh.scale);
     intro.mesh.material.uniforms.tint.value.set(0xffffff).multiplyScalar(.88+.12*Math.sin(t*7));
-    intro.scatter(ramp(t,1.25,2.65));ending.scatter(1-ramp(t,17,18.3));
-    intro.mesh.position.z=ending.mesh.position.z=1;
+    intro.scatter(ramp(t,1.8,5.9));
+    ending.assemble(ramp(t,16.3,21.5),ending.mesh.scale.x);
+    intro.mesh.position.z=-1.8;ending.mesh.position.z=1;
     const pulse=.94+.06*Math.sin(t*7);intro.mesh.scale.multiplyScalar(pulse);
 
     card.visible=t>=1.9&&t<8.4;
@@ -178,7 +187,7 @@ export async function makeStory(host,imageUrl) {
     sparks.visible=t>11&&t<18;
     for(let n=0;n<sparkCount;n++){const a=n*2.4+t*1.2,r=noise(n+4)*8*ramp(t,11,14);sparkPos[n*3]=Math.sin(a)*r;sparkPos[n*3+1]=Math.cos(a)*r*.7;sparkPos[n*3+2]=noise(n)*6;}
     sparkGeo.attributes.position.needsUpdate=true;sparks.material.opacity=(1-closing)*.8;
-    const useText=t<2.8||t>=17;
+    const useText=t<3||t>=17;
     if(useText!==textMode){if(useText)pass.textQuality(w,h);else pass.resize(w,h,coarse);textMode=useText;}
     pass.render(scene,camera,raw);
   }
