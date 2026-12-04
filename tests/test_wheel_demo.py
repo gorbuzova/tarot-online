@@ -29,7 +29,11 @@ class WheelDemoTest(unittest.TestCase):
         self.assertIn('Перейти к раскладам', response.text)
         self.assertIn('Визуальный прототип одной карты', response.text)
         self.assertIn('fallback-wheel', response.text)
-        for resource in ('js/wheel-demo.js', 'css/wheel-demo.css', 'vendor/three/three.module.min.js', 'vendor/three/LICENSE'):
+        self.assertIn('Перемены — тоже шанс.', response.text)
+        self.assertIn('id="debug-panel"', response.text)
+        self.assertNotIn('Этюд 01', response.text)
+        self.assertNotIn('Поворот цикла', response.text)
+        for resource in ('js/wheel-demo.js', 'js/wheel-story.js', 'js/wheel-ascii.js', 'images/wheel-demo/rws-wheel-1909.jpeg', 'images/wheel-demo/SOURCE.md', 'css/wheel-demo.css', 'vendor/three/three.module.min.js', 'vendor/three/LICENSE'):
             with self.client.get('/static/' + resource) as asset:
                 self.assertEqual(asset.status_code, 200)
                 self.assertTrue(asset.data)
@@ -38,3 +42,8 @@ class WheelDemoTest(unittest.TestCase):
         self.assertNotIn('wheel-demo.js', self.client.get('/magic').text)
         self.assertNotIn('wheel-demo.js', self.client.get('/').text)
         self.assertEqual(self.client.post('/magic/wheel-of-fortune-demo').status_code, 405)
+
+    def test_debug_parameters_never_bypass_authentication(self):
+        response = self.client.get('/magic/wheel-of-fortune-demo?debug=1&t=11.6&raw=1')
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.location, '/magic')
