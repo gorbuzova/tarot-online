@@ -1,0 +1,134 @@
+import secrets
+import tempfile
+import threading
+import unittest
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
+
+from app import create_app
+import database
+import daily_cards
+from arcana import ready_arcana
+
+
+class DailyCardsTest(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.settings = {'TESTING': True, 'DATABASE': str(Path(temporary.name) / 'cards.db'),
+                         'SECRET_KEY': secrets.token_hex(32), 'OAUTH_STABLE_SECRET': True,
+                         'YANDEX_CLIENT_ID': 'test-client', 'YANDEX_CLIENT_SECRET': secrets.token_hex(32),
+                         'YANDEX_REDIRECT_URI': 'http://127.0.0.1:5000/auth/yandex/callback'}
+        self.app = create_app(self.settings)
+        self.client = self.app.test_client()
+        self.now = datetime(2026, 12, 4, 23, 45, tzinfo=timezone.utc)
+        with self.app.app_context():
+            self.user = database.create_user('yandex', '111', '', first_name='Мария')
+            self.other = database.create_user('yandex', '222', '')
+
+    def issue(self, moment, user_id=None):
+        with self.app.app_context(), patch('daily_cards.now_utc', return_value=moment):
+            return dict(daily_cards.get_or_issue_card(user_id or self.user['id']))
+
+    def login_session(self, user=None):
+        with self.client.session_transaction() as browser_session:
+            browser_session['user_id'] = (user or self.user)['id']
+
+    def oauth(self, moment):
+        query = parse_qs(urlsplit(self.client.get('/auth/yandex/login').location).query)
+        with patch('daily_cards.now_utc', return_value=moment), patch('auth.request_json', side_effect=[
+            {'access_token': 'mock-token', 'token_type': 'bearer'},
+            {'client_id': 'test-client', 'id': '111', 'first_name': 'Мария'}]):
+            return self.client.get('/auth/yandex/callback', query_string={'state': query['state'][0], 'code': 'mock-code'})
+
+    def test_sliding_24_hours_and_exact_boundary(self):
+        first = self.issue(self.now)
+        midnight = self.issue(self.now + timedelta(minutes=30))
+        self.assertEqual(first, midnight)
+        self.assertEqual(first, self.issue(self.now + timedelta(hours=24, microseconds=-1)))
+        second = self.issue(self.now + timedelta(hours=24))
+        self.assertNotEqual(first['id'], second['id'])
+        self.assertEqual(first['arcana_id'], second['arcana_id'])  # repeat is allowed; only one ready card
+        self.assertEqual(second['received_at'], (self.now + timedelta(hours=24)).isoformat(timespec='microseconds'))
+        with self.app.app_context():
+            history = daily_cards.award_history(self.user['id'])
+            self.assertEqual(len(history), 2)
+            self.assertEqual(history[1]['received_at'], first['received_at'])
+
+    def test_persistence_and_separate_accounts(self):
+        first = self.issue(self.now)
+        other = self.issue(self.now, self.other['id'])
+        self.assertNotEqual(first['id'], other['id'])
+        fresh = create_app(self.settings)
+        with fresh.app_context(), patch('daily_cards.now_utc', return_value=self.now + timedelta(hours=1)):
+            self.assertEqual(daily_cards.get_or_issue_card(self.user['id'])['id'], first['id'])
+            self.assertIsNone(daily_cards.get_award(self.other['id'], first['id']))
+            database.init_db()
+            self.assertEqual(len(daily_cards.award_history(self.user['id'])), 1)
+
+    def test_parallel_requests_make_one_award_per_interval(self):
+        def parallel(moment):
+            barrier = threading.Barrier(6)
+            def run(_):
+                with self.app.app_context():
+                    barrier.wait(timeout=10)
+                    return daily_cards.get_or_issue_card(self.user['id'])['id']
+            with patch('daily_cards.now_utc', return_value=moment), ThreadPoolExecutor(max_workers=6) as pool:
+                return list(pool.map(run, range(6)))
+        ids = parallel(self.now)
+        self.assertEqual(len(set(ids)), 1)
+        new_ids = parallel(self.now + timedelta(hours=24))
+        self.assertEqual(len(set(new_ids)), 1)
+        self.assertNotEqual(ids[0], new_ids[0])
+        with self.app.app_context(): self.assertEqual(len(daily_cards.award_history(self.user['id'])), 2)
+
+    def test_only_resource_ready_cards_and_atomic_rollback(self):
+        with self.app.app_context():
+            self.assertEqual([x['id'] for x in ready_arcana(self.app.static_folder)], ['wheel-of-fortune'])
+            with patch('daily_cards.ready_arcana', return_value=[]), self.assertRaises(ValueError):
+                daily_cards.get_or_issue_card(self.user['id'])
+            self.assertEqual(len(daily_cards.award_history(self.user['id'])), 0)
+        self.assertTrue(self.issue(self.now)['id'])
+
+    def test_real_callback_flow_autoplay_refresh_and_repeat_login(self):
+        response = self.oauth(self.now)
+        self.assertRegex(response.location, r'^/magic/cards/\d+/animation$')
+        page = self.client.get(response.location).text
+        self.assertIn('data-autoplay="true"', page)
+        self.assertIn('Толкование карты', page)
+        self.assertIn('data-autoplay="false"', self.client.get(response.location).text)
+        self.assertEqual(self.client.get('/magic').status_code, 200)
+        with self.client.session_transaction() as s:self.assertNotIn('animation_pending', s)
+        second = self.oauth(self.now + timedelta(hours=1))
+        self.assertEqual(second.location, response.location)
+        self.assertIn('data-autoplay="true"', self.client.get(second.location).text)
+        expired = self.oauth(self.now + timedelta(hours=24))
+        self.assertNotEqual(expired.location, response.location)
+        with self.app.app_context():
+            records = daily_cards.award_history(self.user['id'])
+            self.assertEqual(len(records), 2)
+            self.assertEqual(records[1]['received_at'], self.now.isoformat(timespec='microseconds'))
+
+    def test_history_buttons_ownership_and_no_get_issuance(self):
+        first = self.issue(self.now)
+        animation = f"/magic/cards/{first['id']}/animation"
+        interpretation = f"/magic/cards/{first['id']}/interpretation"
+        self.assertEqual(self.client.get(animation).location, '/magic')
+        self.assertEqual(self.client.get(interpretation).location, '/magic')
+        self.login_session(self.other)
+        self.assertEqual(self.client.get(animation).status_code, 404)
+        self.assertEqual(self.client.get(interpretation).status_code, 404)
+        self.login_session()
+        for path in (animation, interpretation, '/magic', '/magic/history', '/magic/wheel-of-fortune-demo'):
+            self.assertEqual(self.client.get(path).status_code, 200)
+        self.assertIn('Колесо Фортуны', self.client.get(interpretation).text)
+        self.assertIn(first['received_at'][:19].replace('T', ' '), self.client.get('/magic/history').text)
+        self.assertIn('data-autoplay="false"', self.client.get(animation).text)
+        self.app.config['ANIMATION_DEBUG_ENABLED'] = False
+        self.assertIn('data-debug-enabled="false"', self.client.get(animation + '?debug=1').text)
+        with self.app.app_context():
+            self.assertEqual(len(daily_cards.award_history(self.user['id'])), 1)
+            self.assertEqual(database.get_db().execute('SELECT count(*) FROM readings').fetchone()[0], 0)

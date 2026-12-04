@@ -104,9 +104,9 @@ class OAuthTest(unittest.TestCase):
     def test_success_and_session_rotation(self):
         with self.client.session_transaction() as s:
             s["previous"] = "remove-me"
-        self.assertEqual(self.success().location, "/magic")
+        self.assertRegex(self.success().location, r"^/magic/cards/\d+/animation$")
         with self.client.session_transaction() as s:
-            self.assertEqual(set(s), {"user_id"})
+            self.assertEqual(set(s), {"user_id", "animation_pending"})
             self.assertIs(type(s["user_id"]), int)
         page = self.client.get("/magic").text
         self.assertIn("Добро пожаловать, Мария", page)
