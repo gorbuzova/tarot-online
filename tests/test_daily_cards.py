@@ -112,6 +112,21 @@ class DailyCardsTest(unittest.TestCase):
             self.assertEqual(len(records), 2)
             self.assertEqual(records[1]['received_at'], self.now.isoformat(timespec='microseconds'))
 
+    def test_portfolio_entry_replays_last_card_without_issuing_another(self):
+        self.assertEqual(self.client.get('/magic/start').location, '/magic')
+        self.login_session()
+        self.assertEqual(self.client.get('/magic/start').location, '/magic')
+        award = self.issue(self.now)
+        with patch('daily_cards.now_utc', return_value=self.now + timedelta(days=2)):
+            for _ in range(2):
+                entry = self.client.get('/magic/start')
+                self.assertEqual(entry.location, f"/magic/cards/{award['id']}/animation")
+                self.assertIn('data-autoplay="true"', self.client.get(entry.location).text)
+                self.assertIn('data-autoplay="false"', self.client.get(entry.location).text)
+            self.assertEqual(self.client.get('/magic').status_code, 200)
+        with self.app.app_context():
+            self.assertEqual([dict(row) for row in daily_cards.award_history(self.user['id'])], [award])
+
     def test_history_buttons_ownership_and_no_get_issuance(self):
         first = self.issue(self.now)
         animation = f"/magic/cards/{first['id']}/animation"

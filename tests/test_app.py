@@ -17,7 +17,7 @@ class RoutesTest(unittest.TestCase):
     def test_portfolio_and_magic_navigation(self):
         home = self.client.get("/")
         self.assertEqual(home.status_code, 200)
-        self.assertIn('href="/magic"', home.text)
+        self.assertIn('href="/magic/start"', home.text)
         self.assertIn('id="dark-theme"', home.text)
         self.assertIn('id="contacts"', home.text)
         magic = self.client.get("/magic")

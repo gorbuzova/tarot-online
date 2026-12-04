@@ -1,4 +1,4 @@
-from flask import Flask, g, render_template, session
+from flask import Flask, g, redirect, render_template, session, url_for
 
 from pathlib import Path
 from dotenv import load_dotenv
@@ -41,5 +41,15 @@ def create_app(test_config=None):
         if g.user is not None:
             return render_template("tarot/home.html", spreads=tarot.SPREADS, active="spreads", award=daily_cards.latest_award(g.user["id"]), arcana=tarot.ARCANA)
         return render_template("magic.html")
+
+    @app.get("/magic/start")
+    def magic_start():
+        # The portfolio button explicitly requests the movie. Ordinary tarot navigation doesn't.
+        if g.user is not None:
+            award = daily_cards.latest_award(g.user["id"])
+            if award is not None:
+                session["animation_pending"] = award["id"]
+                return redirect(url_for("tarot.card_animation", award_id=award["id"]))
+        return redirect(url_for("magic"))
 
     return app

@@ -65,7 +65,7 @@ def card_animation(award_id):
     award = daily_cards.get_award(g.user['id'], award_id)
     if award is None or award['arcana_id'] not in ARCANA:
         abort(404)
-    # Only successful OAuth sets this one-use marker. Refreshes show the settled final.
+    # OAuth and the portfolio entry set this one-use marker. Refreshes show the settled final.
     autoplay = session.get('animation_pending') == award_id
     if autoplay:
         session.pop('animation_pending', None)
