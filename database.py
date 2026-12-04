@@ -55,6 +55,15 @@ def init_db():
                 question TEXT,
                 interpretation TEXT
             );
+            CREATE TABLE IF NOT EXISTS daily_card_awards (
+                id INTEGER PRIMARY KEY,
+                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                arcana_id TEXT NOT NULL,
+                received_at TEXT NOT NULL,
+                reading_id INTEGER REFERENCES readings(id) ON DELETE SET NULL,
+                UNIQUE(user_id, received_at)
+            );
+            CREATE INDEX IF NOT EXISTS awards_owner ON daily_card_awards(user_id, id DESC);
             CREATE INDEX IF NOT EXISTS readings_owner ON readings(user_id, created_at);
             CREATE TABLE IF NOT EXISTS reading_cards (
                 reading_id INTEGER NOT NULL REFERENCES readings(id) ON DELETE CASCADE,
