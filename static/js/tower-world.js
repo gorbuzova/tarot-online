@@ -124,8 +124,8 @@ export function makeTowerWorld(scene,keep,small){
   world.add(bolt);
   const plasma=lit(0xffb73c);
   const white=lit(0xfff8d3);
-  const main=[new T.Vector3(7,11,-.8),new T.Vector3(4.2,7.3,.5),new T.Vector3(3.2,8.25,.7),
-    new T.Vector3(2.45,5.75,1.1),new T.Vector3(1.58,6.23,1.4),new T.Vector3(.24,4.05,1.32)];
+  const main=[new T.Vector3(7,9.4,-.8),new T.Vector3(4.2,6.45,.5),new T.Vector3(3.2,7.23,.7),
+    new T.Vector3(2.45,5.25,1.1),new T.Vector3(1.58,5.88,1.4),new T.Vector3(.24,4.05,1.32)];
   lightningPath(main,.12,plasma,bolt);
   lightningPath(main,.062,white,bolt);
   for(let i=1;i<main.length-1;i++){
@@ -156,12 +156,16 @@ export function makeTowerWorld(scene,keep,small){
       const seed=part.seed;
       const speed=.85+noise(seed+8)*2.8;
       const direction=Math.atan2(part.pos.z,part.pos.x)+(noise(seed+1)-.5)*1.8;
-      const drop=part.pos.y+(noise(seed+2)*2.4+.5)*age-2.65*age*age;
-      const reachedGround=drop<floorY+.22;
-      const distance=age*speed/(reachedGround?1+age*.40:1);
-      dummy.position.set(part.pos.x+Math.cos(direction)*distance,Math.max(floorY+.22,drop),
+      const verticalSpeed=noise(seed+2)*2.4+.5;
+      const landingY=floorY+.22;
+      const contact=(verticalSpeed+Math.sqrt(verticalSpeed**2+10.6*(part.pos.y-landingY)))/5.3;
+      const afterContact=Math.max(0,age-contact);
+      const rebound=Math.max(0,afterContact*(1.55-afterContact*4.8));
+      const drop=age<contact?part.pos.y+verticalSpeed*age-2.65*age*age:landingY+rebound;
+      const distance=speed*(Math.min(age,contact)+.38*(1-Math.exp(-afterContact/.38)));
+      dummy.position.set(part.pos.x+Math.cos(direction)*distance,drop,
         part.pos.z+Math.sin(direction)*distance);
-      const spin=reachedGround?Math.min(age,2.25):age;
+      const spin=Math.min(age,contact)+.24*(1-Math.exp(-afterContact/.24));
       dummy.rotation.set(spin*(noise(seed+4)-.5)*5,part.yaw+spin*(noise(seed+5)-.5)*5,spin*(noise(seed+6)-.5)*5);
       dummy.scale.copy(part.scale);
       if(i===heroIndex&&t>=part.fuse)dummy.scale.setScalar(0);

@@ -35,6 +35,7 @@ export async function makeStory(host,imageUrl,options={}) {
   scene.add(sky,side,dawn);
 
   const opening=makeOpening(scene,keep,image,small);
+  for(const sideOfPaper of opening.card.children)sideOfPaper.material.fog=false;
   const tower=makeTowerWorld(scene,keep,small);
   const garden=makeGarden(scene,keep,small,tower.rock);
   const clouds=new T.Group();
@@ -64,6 +65,7 @@ export async function makeStory(host,imageUrl,options={}) {
   const phrase=options.finalPhrase||'Не бойся начать заново.';
   const ending=textTiles(phrase.split(/ (?=начать)/),0xffdf8d,24.45);
   ending.mesh.position.set(0,.60,-10);
+  ending.mesh.material.depthTest=false;
   camera.add(ending.mesh);
   const gardenCamera=new T.PerspectiveCamera(42,1,.1,100);
   const sample=new T.Vector3(),screen=new T.Vector3();
@@ -80,14 +82,16 @@ export async function makeStory(host,imageUrl,options={}) {
     const settle=ease(t,15.48,17.4);
     const approach=ease(t,17.04,20.18);
     const orbit=-.12+rise*.80-collapse*.46;
-    const distance=(narrow?14:10.15)+rise*.85+collapse*.65;
+    const lightningFrame=ease(t,10.64,11.12)*(1-ease(t,11.42,12));
+    const distance=(narrow?14:10.15)+rise*.85+collapse*.65+lightningFrame*.95;
     const stoneX=Math.sin(orbit)*distance;
     const stoneY=-2.9+rise*6.15-collapse*1.35;
     const stoneZ=Math.cos(orbit)*distance;
     target.position.lerp(sample.set(stoneX,stoneY,stoneZ),enter);
-    look.set(0,(-.85+rise*2.95-collapse*1.37)*enter,0);
-    target.position.lerp(sample.set(.42-approach*.55,floorY+2.42-approach*.63,9.15-approach*(narrow?1.52:2.24)),settle);
-    look.lerp(sample.set(.06,floorY+.68+approach*.52,sproutRoot.z),settle);
+    look.set(lightningFrame*.38,(-.85+rise*2.95-collapse*1.37+lightningFrame*.63)*enter,0);
+    const gardenDistance=narrow?9.96:9.15;
+    target.position.lerp(sample.set(.42-approach*.55,floorY+2.42-approach*.46,gardenDistance-approach*1.55),settle);
+    look.lerp(sample.set(.06,floorY+.72+approach*.66,sproutRoot.z),settle);
     const shake=Math.max(0,t-11.15);
     if(shake<.51&&t>=11.15){
       target.position.x+=Math.sin(shake*56)*.19*Math.exp(-shake*8);

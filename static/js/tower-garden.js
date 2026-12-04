@@ -43,6 +43,8 @@ export function makeGarden(scene,keep,small,rock) {
     leaves.push({leafGroup,offset,yaw,roll});
   }
   const soil=keep(new T.MeshStandardMaterial({color:0x78797e,roughness:.97}));
+  const gardenMaterials=[stemColor,leafColor,veinColor,soil];
+  for(const mat of gardenMaterials){mat.transparent=true;mat.depthWrite=false;}
   for(let i=0;i<18;i++){
     const piece=new T.Mesh(rock,soil);
     const angle=i*2.399;
@@ -83,7 +85,9 @@ export function makeGarden(scene,keep,small,rock) {
       sproutRoot.z+Math.sin(angle)*radius*.76);
   }
   function render(t){
-    garden.visible=t>15.9;
+    garden.visible=t>15.9&&t<23.65;
+    const plantFade=1-ease(t,20.55,23.65);
+    for(const mat of gardenMaterials)mat.opacity=plantFade;
     const grow=ease(t,16.75,20.05);
     garden.rotation.y=Math.sin(t*1.2)*.10;
     stemGeo.setDrawRange(0,Math.floor(grow*55)*8*6);
