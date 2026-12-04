@@ -247,8 +247,12 @@ export async function makeStory(host,imageUrl,options={}) {
     sparks.visible=t>11&&t<18;
     for(let n=0;n<sparkCount;n++){const a=n*2.4+t*1.2,r=noise(n+4)*8*ramp(t,11,14);sparkPos[n*3]=Math.sin(a)*r;sparkPos[n*3+1]=Math.cos(a)*r*.7;sparkPos[n*3+2]=noise(n)*6;}
     sparkGeo.attributes.position.needsUpdate=true;sparks.material.opacity=(1-closing)*.8;
-    const useText=t<3||t>=17;
-    if(useText!==textMode){if(useText)pass.textQuality(w,h);else pass.resize(w,h,coarse);textMode=useText;}
+    const renderMode=t<3?1:t>=17?2:0;
+    if(renderMode!==textMode){
+      if(renderMode)pass.textQuality(w,h,renderMode);
+      else pass.resize(w,h,coarse);
+      textMode=renderMode;
+    }
     pass.render(scene,camera,raw);
   }
   renderer.domElement.addEventListener('webglcontextlost',event=>{event.preventDefault();host.dispatchEvent(new CustomEvent('scene-error'));});

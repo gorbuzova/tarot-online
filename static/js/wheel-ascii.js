@@ -22,25 +22,26 @@ export function asciiPass(renderer) {
       float l=dot(rgb,vec3(.2126,.7152,.0722));
       float index=floor(clamp(l*.92+.08,0.,.999)*(glyphCount-1.));
       vec2 local=fract(vUv*grid);
-      if(titleMode>.5){
-        // Sample an inset glyph with dark gaps even at maximum gold brightness.
-        index=6.+mod(cell.x+3.*cell.y,7.);
-        vec2 glyphUv=(local-vec2(.09,.07))/vec2(.82,.86);
-        float ink=texture2D(atlas,vec2((index+clamp(glyphUv.x,.01,.99))/glyphCount,clamp(glyphUv.y,.01,.99))).r;
-        if(any(lessThan(glyphUv,vec2(0.)))||any(greaterThan(glyphUv,vec2(1.))))ink=0.;
-        gl_FragColor=vec4(clamp(rgb*1.35,0.,1.)*(.065+.935*smoothstep(.04,.64,ink)),1.);
-        return;
-      }
       float ink=texture2D(atlas,vec2((index+local.x)/glyphCount,local.y)).r;
-      vec3 result=rgb*(.43+.75*ink);
+      bool title=titleMode>.5;
+      bool finale=titleMode>1.5;
+      // Match the opening's dense grid. Keep the gold below clipping so its ink stays visible.
+      if(finale)rgb*=.78/max(1.,max(rgb.r,max(rgb.g,rgb.b)));
+      vec3 result=rgb*((title?.64:.43)+.75*ink);
+      if(title){
+        vec2 d=1./grid;
+        vec3 glow=texture2D(image,uv+vec2(d.x,0.)).rgb+texture2D(image,uv-vec2(d.x,0.)).rgb
+          +texture2D(image,uv+vec2(0.,d.y)).rgb+texture2D(image,uv-vec2(0.,d.y)).rgb;
+        result+=glow*(finale?.035:.11);
+      }
       gl_FragColor=vec4(result,1.);
     }`});
   const scene=new THREE.Scene();const quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),material);scene.add(quad);
   return {
     resize(w,h,coarse=false){material.uniforms.titleMode.value=0;target.setSize(Math.min(w,1600),Math.min(h,1000));material.uniforms.grid.value.set(Math.floor(w/(coarse?6:4.5)),Math.floor(h/(coarse?8:6)));},
-    textQuality(w,h){
-      material.uniforms.titleMode.value=1;
-      material.uniforms.grid.value.set(Math.floor(w/(w<650?3.2:5.7)),Math.floor(h/(w<650?4.4:7.3)));
+    textQuality(w,h,mode){
+      material.uniforms.titleMode.value=mode;
+      material.uniforms.grid.value.set(Math.floor(w/(w<650?2.3:4)),Math.floor(h/(w<650?3.2:5)));
     },
     render(scene3d,camera,raw=false){
       if(raw){renderer.setRenderTarget(null);renderer.render(scene3d,camera);return;}

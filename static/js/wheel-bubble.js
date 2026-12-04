@@ -25,30 +25,34 @@ const glyphs={
  'х':['M19 20 Q52 50 83 100 M83 20 Q53 58 19 100'],
  'ь':['M22 20 L22 100 L48 100 C102 100 99 57 49 57 L22 57'],
 };
-function width(ch){
+function width(ch,opening){
  if(ch===' ')return 55;
  if(ch==='.')return 36;
+ if(opening)return ch==='ы'||ch==='ю'?125:ch==='м'?113:104;
  const advance={'ы':137,'ю':139,'м':126,'л':121,'а':117};
  return advance[ch]||114;
 }
 export function bubbleCanvas(lines,hex){
  lines=lines.map(line=>line.replaceAll('\u2026','...'));
  const c=document.createElement('canvas');c.width=1400;c.height=lines.length>2?900:740;
- const ctx=c.getContext('2d');const measure=s=>[...s].reduce((n,ch)=>n+width(ch.toLowerCase()),0);
+ const red=hex===0xff415d;
+ const advance=ch=>width(ch,red);
+ const openingA='M80 99 L80 33 C71 7 14 8 17 61 C18 110 67 114 80 82';
+ const ctx=c.getContext('2d');const measure=s=>[...s].reduce((n,ch)=>n+advance(ch.toLowerCase()),0);
  const scale=Math.min(1.35,1200/Math.max(...lines.map(measure)));
  const grad=ctx.createLinearGradient(0,100,0,c.height);
- const red=hex===0xff415d;
  grad.addColorStop(0,red?'#ff8b67':'#ffd34d');grad.addColorStop(.5,red?'#ff343e':'#ffb820');grad.addColorStop(1,red?'#ef1c35':'#ff7c13');
- ctx.lineCap=ctx.lineJoin='round';ctx.strokeStyle=grad;ctx.fillStyle=grad;ctx.lineWidth=29;
+ ctx.lineCap=ctx.lineJoin='round';ctx.strokeStyle=grad;ctx.fillStyle=grad;ctx.lineWidth=red?32:31;
+ ctx.shadowColor=red?'#ff3a22':'#ffb11b';ctx.shadowBlur=red?12:5;
  lines.forEach((text,row)=>{
    const start=(1400-measure(text)*scale)/2;
    const top=lines.length>2?200+row*205:205+row*225;
    ctx.save();ctx.translate(start,top);ctx.scale(scale,scale);
-   for(const letter of text){const ch=letter.toLowerCase();if(glyphs[ch])ctx.stroke(new Path2D(glyphs[ch][0]));else if(ch==='.') {ctx.beginPath();ctx.arc(13,96,12,0,Math.PI*2);ctx.fill();}ctx.translate(width(ch),0);}
+   for(const letter of text){const ch=letter.toLowerCase();if(glyphs[ch])ctx.stroke(new Path2D(red&&ch==='а'?openingA:glyphs[ch][0]));else if(ch==='.') {ctx.beginPath();ctx.arc(13,96,12,0,Math.PI*2);ctx.fill();}ctx.translate(advance(ch),0);}
    ctx.restore();
  });
  // Delicate arcs and four-point stars are included in the SAME mask/tile system.
- ctx.strokeStyle='#ffcb53';ctx.fillStyle='#ffdc75';ctx.lineWidth=6;
+ ctx.shadowColor='#ffc53d';ctx.shadowBlur=red?8:5;ctx.strokeStyle='#ffcb53';ctx.fillStyle='#ffdc75';ctx.lineWidth=red?5:6;
  const mid=c.height/2, ry=c.height/2-65;
  for(const a of [[Math.PI*1.17,Math.PI*1.83],[Math.PI*.17,Math.PI*.83]]){ctx.beginPath();ctx.ellipse(700,mid,470,ry,0,...a);ctx.stroke();}
  function star(x,y,r){ctx.beginPath();ctx.moveTo(x,y-r);ctx.quadraticCurveTo(x+2,y-2,x+r,y);ctx.quadraticCurveTo(x+2,y+2,x,y+r);ctx.quadraticCurveTo(x-2,y+2,x-r,y);ctx.quadraticCurveTo(x-2,y-2,x,y-r);ctx.fill();}
