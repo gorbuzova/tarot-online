@@ -1,7 +1,9 @@
 {% extends 'tarot/base.html' %}{% block title %}{{ card.name }} · Толкование{% endblock %}
-{% block content %}<article class="form-panel"><h1>{{ card.name }}</h1><p>{{ card.short }}</p>
-<img src="{{ url_for('static', filename=card.image) }}" alt="Карта Колесо Фортуны, колода Райдера — Уэйта" width="180" style="display:block;margin:24px auto;border-radius:12px">
-<p>{{ card.interpretation }}</p>
+{% block content %}<article class="form-panel interpretation"><h1>{{ card.roman }}. {{ card.name }}</h1>
+<section aria-labelledby="card-meaning"><h2 id="card-meaning">Смысл карты</h2><p>{{ card.short }}</p></section>
+<img src="{{ url_for('static', filename=card.image) }}" alt="Карта «{{ card.name }}», колода Райдера — Уэйта" width="180" style="display:block;margin:24px auto;border-radius:12px">
+<section aria-labelledby="card-interpretation"><h2 id="card-interpretation">Подробное толкование</h2>
+{% for paragraph in card.interpretation.split('\n\n') %}<p>{{ paragraph }}</p>{% endfor %}</section>
 <div class="actions"><a class="button" href="{{ url_for('magic') }}">К раскладам</a>
 {% if daily_result %}<a class="button secondary" href="{{ url_for('tarot.setup', spread_type='daily') }}">Выбрать карту заново</a>
 {% else %}<a class="button secondary" href="{{ url_for('tarot.card_animation', award_id=award['id']) if award else url_for('tarot.wheel_demo') }}">Пересмотреть</a>{% endif %}</div></article>{% endblock %}
