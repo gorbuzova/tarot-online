@@ -9,7 +9,7 @@
   const debug=canDebug&&params.has('debug');
   panel.hidden=!debug;root.classList.toggle('debugging',debug);
   function staticView(message){cancelAnimationFrame(raf);paused=true;root.classList.remove('playing','graphics-ready','loading');root.classList.remove('debugging');panel.hidden=true;stage.style.display='none';reason.textContent=message;skip.hidden=true;replay.hidden=true;}
-  function complete(focus=true){paused=true;cancelAnimationFrame(raf);root.classList.remove('playing');root.classList.add('settled');skip.hidden=true;reason.textContent='';document.querySelector('#announcement').textContent=root.dataset.finalPhrase;if(focus)final.focus({preventScroll:true});}
+  function complete(focus=true){paused=true;cancelAnimationFrame(raf);root.classList.remove('playing','debugging');panel.hidden=true;root.classList.add('settled');skip.hidden=true;reason.textContent='';document.querySelector('#announcement').textContent=root.dataset.finalPhrase;if(focus)final.focus({preventScroll:true});}
   function draw(){engine?.render(t,raw);scrub.value=t.toFixed(2);document.querySelector('#progress').style.width=`${t/22*100}%`;}
   function tick(now){
     if(paused||disposed)return;

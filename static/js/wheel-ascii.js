@@ -9,9 +9,9 @@ export function asciiPass(renderer) {
   [...chars].forEach((ch,i)=>c.fillText(ch,32*i+16,20,32));
   const atlas=new THREE.CanvasTexture(canvas);atlas.minFilter=THREE.LinearFilter;
   const target=new THREE.WebGLRenderTarget(1,1);
-  const material=new THREE.ShaderMaterial({uniforms:{image:{value:target.texture},atlas:{value:atlas},grid:{value:new THREE.Vector2(180,100)},glyphCount:{value:chars.length}},
+  const material=new THREE.ShaderMaterial({uniforms:{image:{value:target.texture},atlas:{value:atlas},grid:{value:new THREE.Vector2(180,100)},glyphCount:{value:chars.length},titleMode:{value:0}},
     vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
-    fragmentShader:`precision highp float;varying vec2 vUv;uniform sampler2D image,atlas;uniform vec2 grid;uniform float glyphCount;
+    fragmentShader:`precision highp float;varying vec2 vUv;uniform sampler2D image,atlas;uniform vec2 grid;uniform float glyphCount,titleMode;
     void main(){
       vec2 cell=floor(vUv*grid), uv=(cell+.5)/grid;
       vec3 rgb=texture2D(image,uv).rgb;
@@ -23,13 +23,14 @@ export function asciiPass(renderer) {
       float index=floor(clamp(l*.92+.08,0.,.999)*(glyphCount-1.));
       vec2 local=fract(vUv*grid);
       float ink=texture2D(atlas,vec2((index+local.x)/glyphCount,local.y)).r;
-      vec3 result=rgb*(.43+.75*ink);
+      vec3 result=rgb*(mix(.43,.64,titleMode)+.75*ink);
+      if(titleMode>.5){vec2 d=1./grid;vec3 glow=texture2D(image,uv+vec2(d.x,0.)).rgb+texture2D(image,uv-vec2(d.x,0.)).rgb+texture2D(image,uv+vec2(0.,d.y)).rgb+texture2D(image,uv-vec2(0.,d.y)).rgb;result+=glow*.11;}
       gl_FragColor=vec4(result,1.);
     }`});
   const scene=new THREE.Scene();const quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),material);scene.add(quad);
   return {
-    resize(w,h,coarse=false){target.setSize(Math.min(w,1600),Math.min(h,1000));material.uniforms.grid.value.set(Math.floor(w/(coarse?6:4.5)),Math.floor(h/(coarse?8:6)));},
-    textQuality(w,h){material.uniforms.grid.value.set(Math.floor(w/(w<650?2.3:4)),Math.floor(h/(w<650?3.2:5)));},
+    resize(w,h,coarse=false){material.uniforms.titleMode.value=0;target.setSize(Math.min(w,1600),Math.min(h,1000));material.uniforms.grid.value.set(Math.floor(w/(coarse?6:4.5)),Math.floor(h/(coarse?8:6)));},
+    textQuality(w,h){material.uniforms.titleMode.value=1;material.uniforms.grid.value.set(Math.floor(w/(w<650?2.3:4)),Math.floor(h/(w<650?3.2:5)));},
     render(scene3d,camera,raw=false){
       if(raw){renderer.setRenderTarget(null);renderer.render(scene3d,camera);return;}
       renderer.setRenderTarget(target);renderer.render(scene3d,camera);renderer.setRenderTarget(null);renderer.render(scene,new THREE.Camera());
@@ -66,7 +67,10 @@ export function textTiles(lines,color) {
       }
       gl_Position=projectionMatrix*modelViewMatrix*p;}`,
     fragmentShader:`uniform sampler2D map;uniform vec3 tint;uniform vec2 tileSize;varying vec2 vUv,vTile;varying float fade;
-    void main(){float a=texture2D(map,vTile+vUv*tileSize).a;if(a<.1)discard;gl_FragColor=vec4(texture2D(map,vTile+vUv*tileSize).rgb*tint,a*fade);}`});
+    void main(){vec4 sampleColor=texture2D(map,vTile+vUv*tileSize);float a=sampleColor.a;if(a<.1)discard;vec3 rgb=sampleColor.rgb;
+      // Boost saturation before brightness, so red remains red rather than washing to cream.
+      rgb=pow(rgb,vec3(2.2))*1.65;
+      gl_FragColor=vec4(rgb*tint,a*fade);}`});
   geo.setAttribute('tile',new THREE.InstancedBufferAttribute(origins,2));
   const sources=new Float32Array(tiles.length*3);geo.setAttribute('sourcePoint',new THREE.InstancedBufferAttribute(sources,3));
   const mesh=new THREE.InstancedMesh(geo,material,tiles.length),dummy=new THREE.Object3D();

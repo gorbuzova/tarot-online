@@ -14,7 +14,7 @@
   <section id="final" class="final" tabindex="-1" aria-labelledby="final-title">
     <svg class="fallback-wheel" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="48" fill="#d8a52a"/><circle cx="60" cy="60" r="35" fill="none" stroke="#392306" stroke-width="3"/><path d="M60 12v96M12 60h96M26 26l68 68M26 94l68-68" stroke="#392306" stroke-width="3"/><circle cx="60" cy="60" r="8" fill="#392306"/></svg>
     <h1 id="final-title">{{ card.final_phrase }}</h1>
-    <p class="sr-only">Визуальный прототип одной карты. Это демонстрация, а не случайный расклад.</p>
+    <p class="sr-only">{% if award %}Твоя карта на 24 часа. Развлекательное толкование.{% else %}Визуальный прототип одной карты. Это демонстрация, а не случайный расклад.{% endif %}</p>
     <div class="final-actions"><a href="{{ url_for('tarot.interpretation', award_id=award['id']) if award else url_for('tarot.demo_interpretation') }}">Толкование карты</a><a href="{{ url_for('magic') }}">К раскладам</a></div>
     <button id="replay" type="button" hidden>Посмотреть ещё раз</button>
     <p id="fallback-reason" role="status">Статичный просмотр.</p>

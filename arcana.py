@@ -19,7 +19,7 @@ ARCANA = {
         'final_phrase': 'Удача любит смелых.',
     }
 }
-ANIMATION_RESOURCES = {'wheel-of-fortune': ('js/wheel-story.js', 'js/wheel-ascii.js', 'js/wheel-demo.js')}
+ANIMATION_RESOURCES = {'wheel-of-fortune': ('js/wheel-story.js', 'js/wheel-ascii.js', 'js/wheel-demo.js', 'js/wheel-bubble.js', 'js/wheel-common.js', 'css/wheel-demo.css')}
 
 
 def ready_arcana(static_folder):

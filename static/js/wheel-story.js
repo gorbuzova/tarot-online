@@ -1,6 +1,7 @@
 // Story geometry and deterministic timeline. No randomness or tarot state is stored.
 import * as T from '../vendor/three/three.module.min.js';
 import {asciiPass,textTiles} from './wheel-ascii.js';
+import {animatePaper} from './wheel-common.js';
 const clamp=x=>Math.min(1,Math.max(0,x));
 const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
 const ramp=(t,a,b)=>smooth((t-a)/(b-a));
@@ -110,13 +111,21 @@ export async function makeStory(host,imageUrl,options={}) {
   const sparks=new T.Points(sparkGeo,keep(new T.PointsMaterial({color:0xffd574,size:.055,transparent:true})));scene.add(sparks);
 
   const intro=textTiles(small?['Сегодня вам','выпала','карта…']:['Сегодня вам','выпала карта…'],0xff415d),ending=textTiles((options.finalPhrase||'Удача любит смелых.').split(/ (?=смелых)/),0xffdf8d);scene.add(intro.mesh,ending.mesh);
-  ending.setSources(i=>{
-    const n=i%coinCount,tau=16.3-11.65-n/coinCount*1.9;
+  // Seed the letter tiles from coins actually visible at the start of the transition.
+  const sourceCamera=new T.PerspectiveCamera(42,host.clientWidth/host.clientHeight,.1,100);
+  sourceCamera.position.set(0,.15,small?13.5:10.8);sourceCamera.lookAt(0,0,0);sourceCamera.updateMatrixWorld();
+  const coinSources=[];
+  for(let n=0;n<coinCount;n++){
+    const tau=16.3-11.65-n/coinCount*1.9;
     const vx=(noise(n+1)-.5)*(small?5.5:11),vy=5+noise(n+9)*5,vz=1+noise(n+18)*1.8;
-    const swirl=tau, jitter=noise(i+73)*Math.PI*2;
-    return new T.Vector3(vx*tau+Math.sin(swirl+n)*swirl*.5+Math.cos(jitter)*.24,
-      -1.7+vy*tau-3.1*tau*tau+Math.sin(jitter)*.24,
-      vz*tau); // ending group is at z=1; these are relative world coordinates
+    const point=new T.Vector3(vx*tau+Math.sin(tau+n)*tau*.5,-1.7+vy*tau-3.1*tau*tau,1+vz*tau);
+    const screen=point.clone().project(sourceCamera);
+    if(Math.abs(screen.x)<.95&&Math.abs(screen.y)<.95&&screen.z<1)coinSources.push(point);
+  }
+  ending.setSources(i=>{
+    const point=coinSources[i%coinSources.length]||new T.Vector3(0,-2,2);
+    const angle=noise(i+73)*Math.PI*2;
+    return point.clone().add(new T.Vector3(Math.cos(angle)*.24,Math.sin(angle)*.24-.65,-1));
   });
   let w=1,h=1,lastPaint=-1,coarse=false,textMode=null;
   function resize(){w=host.clientWidth;h=host.clientHeight;const ratio=Math.min(1,1600/w,1000/h);renderer.setSize(Math.round(w*ratio),Math.round(h*ratio),false);camera.aspect=w/h;camera.updateProjectionMatrix();pass.resize(w,h,coarse);textMode=null;}
@@ -129,23 +138,16 @@ export async function makeStory(host,imageUrl,options={}) {
     camera.lookAt(0,0,0);
     const viewWidth=2*Math.tan(T.MathUtils.degToRad(21))*camZ*camera.aspect;
     intro.mesh.visible=t<6;ending.mesh.visible=t>=16.3;
-    intro.mesh.scale.setScalar(Math.min(1.25,viewWidth/(narrow?8.8:12)));ending.mesh.scale.copy(intro.mesh.scale);
+    intro.mesh.scale.setScalar(Math.min(1.25,viewWidth/(narrow?8.8:12)));ending.mesh.scale.setScalar(Math.min(1.1,viewWidth/(narrow?12:13.6)));
     intro.mesh.material.uniforms.tint.value.set(0xffffff).multiplyScalar((.88+.12*Math.sin(t*7))*(1-ramp(t,1.3,2.1)*.20));
     intro.scatter(ramp(t,1.8,5.9));
     ending.assemble(ramp(t,16.3,21.5),ending.mesh.scale.x);
-    intro.mesh.position.z=-1.8;ending.mesh.position.z=1;
+    intro.mesh.position.z=-.6;ending.mesh.position.set(0,.65,1);
     const pulse=.94+.06*Math.sin(t*7);intro.mesh.scale.multiplyScalar(pulse);
 
     card.visible=t>=1.9&&t<8.4;
     if(card.visible){
-      const p=ramp(t,2,4.9), flip=ramp(t,5,6.25),zoom=ramp(t,6.2,7.9);
-      card.position.set(-9*(1-p)+Math.sin(p*Math.PI)*1.5,Math.sin(p*Math.PI)*2.1+Math.sin(p*Math.PI*2)*(1-p)*.4,Math.sin(p*Math.PI)*1.3+zoom*1.8);
-      card.rotation.set(Math.sin((1-p)*3)*.65,Math.PI*(1-flip)+Math.sin(p*Math.PI)*.7,-.9*(1-p)+Math.sin(p*Math.PI*2)*.34);
-      card.scale.setScalar((narrow?.95:1.04)*(1+zoom*.28));
-      const amp=(1-p)*.70+.06+Math.sin(flip*Math.PI)*.3;
-      const a=paperGeo.attributes.position.array;
-      for(let i=0;i<a.length;i+=3){const x=base[i],y=base[i+1];a[i+2]=Math.sin(x*1.5+t*4)*amp+Math.sin(y*2+t*6)*amp*.25*(Math.abs(x)/1.77);}
-      paperGeo.attributes.position.needsUpdate=true;paperGeo.computeVertexNormals();
+      animatePaper(card,paperGeo,base,t,narrow);
       if(Math.abs(t-lastPaint)>.035){paintCard(t);lastPaint=t;}
     }
     portal.visible=t>7.1&&t<9;

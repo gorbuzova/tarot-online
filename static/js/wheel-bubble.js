@@ -27,13 +27,14 @@ const glyphs={
 };
 function width(ch){return ch===' '?55:ch==='.'?36:ch==='ы'||ch==='ю'?125:ch==='м'?113:104;}
 export function bubbleCanvas(lines,hex){
+ lines=lines.map(line=>line.replaceAll('\u2026','...'));
  const c=document.createElement('canvas');c.width=1400;c.height=lines.length>2?900:740;
  const ctx=c.getContext('2d');const measure=s=>[...s].reduce((n,ch)=>n+width(ch.toLowerCase()),0);
  const scale=Math.min(1.35,1200/Math.max(...lines.map(measure)));
  const grad=ctx.createLinearGradient(0,100,0,c.height);
  const red=hex===0xff415d;
- grad.addColorStop(0,red?'#ff8b67':'#fff59d');grad.addColorStop(.5,red?'#ff343e':'#ffce30');grad.addColorStop(1,red?'#ef1c35':'#ff922b');
- ctx.lineCap=ctx.lineJoin='round';ctx.strokeStyle=grad;ctx.fillStyle=grad;ctx.lineWidth=28;
+ grad.addColorStop(0,red?'#ff8b67':'#ffd34d');grad.addColorStop(.5,red?'#ff343e':'#ffb820');grad.addColorStop(1,red?'#ef1c35':'#ff7c13');
+ ctx.lineCap=ctx.lineJoin='round';ctx.strokeStyle=grad;ctx.fillStyle=grad;ctx.lineWidth=32;
  ctx.shadowColor=red?'#ff3a22':'#ffb11b';ctx.shadowBlur=12;
  lines.forEach((text,row)=>{
    const start=(1400-measure(text)*scale)/2;
