@@ -190,6 +190,20 @@ class DailyCardsTest(unittest.TestCase):
         self.assertIn('Башня', history)
         self.assertIn('Колесо Фортуны', history)
 
+    def test_replay_link_autoplays_the_owned_card_once(self):
+        award = self.issue(self.now)
+        path = f"/magic/cards/{award['id']}"
+        self.login_session(self.other)
+        self.assertEqual(self.client.get(path + '/replay').status_code, 404)
+        self.login_session()
+        for page in (path + '/interpretation', '/magic/history'):
+            self.assertIn(f'href="{path}/replay"', self.client.get(page).text)
+        playback = self.client.get(path + '/replay', follow_redirects=True)
+        self.assertIn('data-autoplay="true"', playback.text)
+        self.assertIn('data-autoplay="false"', self.client.get(path + '/animation').text)
+        with self.app.app_context():
+            self.assertEqual(dict(daily_cards.latest_award(self.user['id'])), award)
+
     def test_tower_demo_does_not_issue_a_card_and_both_meanings_are_separate(self):
         self.assertEqual(self.client.get('/magic/tower-demo').location, '/magic')
         self.login_session()

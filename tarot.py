@@ -114,13 +114,23 @@ def card_animation(award_id):
     award = daily_cards.get_award(g.user['id'], award_id)
     if award is None or award['arcana_id'] not in ARCANA:
         abort(404)
-    # OAuth and the portfolio entry set this one-use marker. Refreshes show the settled final.
+    # Explicit playback requests set this one-use marker. Refreshes show the settled final.
     autoplay = session.get('animation_pending') == award_id
     if autoplay:
         session.pop('animation_pending', None)
     return render_template('tarot/wheel_demo.html', award=award, card=ARCANA[award['arcana_id']],
                            autoplay=autoplay, allow_debug=current_app.config['ANIMATION_DEBUG_ENABLED'],
                            animation_script=ANIMATION_RESOURCES[ARCANA[award['arcana_id']]['animation_key']][0])
+
+
+@tarot.get('/cards/<int:award_id>/replay')
+@login_required
+def replay_card(award_id):
+    award = daily_cards.get_award(g.user['id'], award_id)
+    if award is None or award['arcana_id'] not in ARCANA:
+        abort(404)
+    session['animation_pending'] = award_id
+    return redirect(url_for('tarot.card_animation', award_id=award_id))
 
 
 @tarot.get('/cards/<int:award_id>/interpretation')
