@@ -73,28 +73,23 @@ export function asciiPass(renderer) {
 // Each occupied cell of the rounded mask gets one character and its own trajectory.
 const titleSymbols='0@0#0@0#0*+';
 function makeTitleAtlas(){
-  const cellWidth=40, cellHeight=48;
+  const cellWidth=76, cellHeight=90;
   const canvas=document.createElement('canvas');
   canvas.width=cellWidth*titleSymbols.length;
   canvas.height=cellHeight;
   const ctx=canvas.getContext('2d');
-  ctx.font='bold 34px monospace';
+  ctx.font='bold 44px monospace';
   ctx.textAlign='center';
   ctx.textBaseline='middle';
+  ctx.fillStyle='#fff';
   titleSymbols.split('').forEach((symbol,index)=>{
     const x=(index+.5)*cellWidth;
     ctx.save();
     ctx.beginPath();
     ctx.rect(index*cellWidth,0,cellWidth,cellHeight);
     ctx.clip();
-    ctx.translate(x,25);
-    ctx.scale(1.16,1);
-    ctx.shadowColor='rgb(255,0,0)';
-    ctx.shadowBlur=12;
-    ctx.fillStyle='rgb(255,0,0)';
-    ctx.fillText(symbol,0,0);
-    ctx.shadowBlur=0;
-    ctx.fillStyle='rgb(255,255,255)';
+    ctx.translate(x,46);
+    ctx.scale(1.26,1.24);
     ctx.fillText(symbol,0,0);
     ctx.restore();
   });
@@ -107,13 +102,13 @@ function makeTitleAtlas(){
 export function textTiles(lines,color,assemblyEnd=21.45,compact=false) {
   const {width,height,cells,stepX,stepY}=bubbleCanvas(lines,color,compact);
   // Let the halo extend beyond a cell while keeping the ink inside its own row.
-  const geo=new THREE.PlaneGeometry(13.9*stepX/width,13.9*stepY/width);
+  const geo=new THREE.PlaneGeometry(35.2*stepX/width,35.2*stepY/width);
   const atlas=makeTitleAtlas();
   const colors=new Float32Array(cells.length*3);
   const glyphs=new Float32Array(cells.length);
   const coords=new Float32Array(cells.length*2);
   const material=new THREE.ShaderMaterial({
-    transparent:true,depthTest:false,depthWrite:false,
+    transparent:true,depthTest:false,depthWrite:false,blending:THREE.AdditiveBlending,
     uniforms:{
       atlas:{value:atlas},sceneDepth:{value:null},outputSize:{value:new THREE.Vector2()},
       occlude:{value:true},glyphCount:{value:titleSymbols.length},scatter:{value:0},
@@ -147,12 +142,17 @@ export function textTiles(lines,color,assemblyEnd=21.45,compact=false) {
     varying float vGlyph,fade;
     void main(){
       if(occlude&&gl_FragCoord.z>texture2D(sceneDepth,gl_FragCoord.xy/outputSize).r+.0001)discard;
-      vec4 glyph=texture2D(atlas,vec2((vGlyph+vUv.x)/glyphCount,vUv.y));
-      float ink=pow(glyph.a,.56)*smoothstep(.08,.80,glyph.g);
-      float halo=glyph.a*.67;
-      float opacity=(ink+(1.-ink)*halo)*fade;
-      if(opacity<.012)discard;
-      vec3 color=mix(vColor,min(vec3(1.),vColor*1.2+vec3(.14,.14,.10)),glyph.g);
+      vec2 glyphUv=(vUv-.5)*(3.2/2.2)+.5;
+      float sampleInk=0.;
+      if(all(greaterThan(glyphUv,vec2(0.)))&&all(lessThan(glyphUv,vec2(1.)))){
+        sampleInk=texture2D(atlas,vec2((vGlyph+glyphUv.x)/glyphCount,glyphUv.y)).a;
+      }
+      float ink=pow(sampleInk,.57);
+      float distanceSquared=dot(vUv-.5,vUv-.5);
+      float halo=.25*exp(-65.*distanceSquared)+.085*exp(-17.*distanceSquared);
+      float opacity=clamp(ink+halo,0.,1.)*fade;
+      if(opacity<.007)discard;
+      vec3 color=mix(vColor,min(vec3(1.),vColor*1.22+vec3(.11,.22,.11)),ink*.82);
       gl_FragColor=vec4(color*tint,opacity);
     }`});
   geo.setAttribute('tile',new THREE.InstancedBufferAttribute(coords,2));
