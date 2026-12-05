@@ -31,9 +31,17 @@ class WheelDemoTest(unittest.TestCase):
         self.assertIn('fallback-wheel', response.text)
         self.assertIn('Удача любит смелых.', response.text)
         self.assertIn('id="debug-panel"', response.text)
+        self.assertIn('data-duration="32.7"', response.text)
+        cues = ['Удар по домино', 'Столкновение костей', 'Кость запускает механизм',
+                'Рычаг автомата', 'Колесо из вихря', 'Сборка фразы']
+        positions = [response.text.index(cue) for cue in cues]
+        self.assertEqual(positions, sorted(positions))
         self.assertNotIn('Этюд 01', response.text)
         self.assertNotIn('Поворот цикла', response.text)
-        for resource in ('js/wheel-demo.js', 'js/wheel-story.js', 'js/wheel-ascii.js', 'images/wheel-demo/rws-wheel-1909.jpeg', 'images/wheel-demo/SOURCE.md', 'css/wheel-demo.css', 'vendor/three/three.module.min.js', 'vendor/three/LICENSE'):
+        for resource in ('js/wheel-demo.js', 'js/wheel-story.js', 'js/wheel-ascii.js',
+                         'js/wheel-mechanism.js', 'js/wheel-luck.js', 'images/wheel-demo/rws-wheel-1909.jpeg',
+                         'images/wheel-demo/SOURCE.md', 'css/wheel-demo.css',
+                         'vendor/three/three.module.min.js', 'vendor/three/LICENSE'):
             with self.client.get('/static/' + resource) as asset:
                 self.assertEqual(asset.status_code, 200)
                 self.assertTrue(asset.data)
