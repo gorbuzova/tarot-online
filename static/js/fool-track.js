@@ -1,7 +1,6 @@
 import * as T from '../vendor/three/three.module.min.js';
 import {ease,makeKit} from './fool-world.js';
 
-const mix=T.MathUtils.lerp;
 const tau=Math.PI*2;
 const vector=p=>new T.Vector3(...p);
 
@@ -66,7 +65,7 @@ export function makeTrack(scene,keep,compact){
   })),count);
   ties.frustumCulled=false;
   group.add(ties);
-  const dummy=new T.Object3D(), tint=new T.Color(), frame=new T.Matrix4(), rot=new T.Quaternion();
+  const dummy=new T.Object3D(), tint=new T.Color(), frame=new T.Matrix4();
   const reversed=new T.Vector3();
   const stations=Array.from({length:count},(_,i)=>{
     const u=i/(count-1), point=curve.getPointAt(u);
@@ -115,9 +114,8 @@ export function makeTrack(scene,keep,compact){
   }
   const rideStart=16.95,rideEnd=24.05;
   const bank=new T.Quaternion();
-  const end=curve.getPointAt(1);
   const endDirection=curve.getTangentAt(1);
-  return {curve,end,endDirection,rideStart,rideEnd,update(t){
+  return {endDirection,rideStart,rideEnd,update(t){
     group.visible=t>14.1&&t<28;
     if(!group.visible)return;
     const morph=ease(t,15.1,18.42);
