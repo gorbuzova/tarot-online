@@ -6,8 +6,8 @@ export const FINAL_TITLE_DISTANCE=10;
 export const FINAL_TITLE_Y=.60;
 
 // Anchor the finale to the frame so every arcana uses the same composition.
-export function makeFinalTitle(camera,phrase,assemblyEnd,compact,occlude=false){
-  const title=textTiles(titleLines(phrase),0xffdf8d,assemblyEnd,compact);
+export function makeFinalTitle(camera,phrase,assemblyEnd,compact,occlude=false,color=0xffdf8d){
+  const title=textTiles(titleLines(phrase),color,assemblyEnd,compact);
   title.mesh.position.set(0,FINAL_TITLE_Y,-FINAL_TITLE_DISTANCE);
   title.mesh.material.uniforms.occlude.value=occlude;
   camera.add(title.mesh);

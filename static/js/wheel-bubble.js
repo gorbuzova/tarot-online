@@ -29,9 +29,11 @@ export function titleLines(phrase){
  return [words.slice(0,split).join(' '),words.slice(split).join(' ')];
 }
 
-function titleColor(red,fraction){
+function titleColor(color,fraction){
  const shade=Math.max(0,Math.min(1,fraction));
- return red ? [1,.12+.24*(1-shade),.105+.32*(1-shade)] : [1,.48+.41*(1-shade),.025+.055*(1-shade)];
+  if(color===0xff415d)return [1,.12+.24*(1-shade),.105+.32*(1-shade)];
+  if(color===0xffdf8d)return [1,.48+.41*(1-shade),.025+.055*(1-shade)];
+  return [16,8,0].map((shift,i)=>((color>>shift)&255)/255*(1-shade*(.31-i*.15)));
 }
 
 export function bubbleCanvas(lines,hex,compact){
@@ -41,7 +43,6 @@ export function bubbleCanvas(lines,hex,compact){
  const canvas=document.createElement('canvas');
  canvas.width=width;canvas.height=height;
  const ctx=canvas.getContext('2d',{willReadFrequently:true});
- const red=hex===0xff415d;
  const normalized=lines.map(line=>line.replaceAll('\u2026','...'));
  ctx.font=titleFont;
  ctx.textBaseline='alphabetic';
@@ -71,13 +72,13 @@ export function bubbleCanvas(lines,hex,compact){
      const line=Math.max(0,Math.round((y-firstTop-58)/linePitch));
      const gradient=(y-firstTop-line*linePitch)/116;
      const glyph=rim&&seed%4===0 ? 9+seed%2 : seed%9;
-     cells.push({x,y,glyph,rgb:titleColor(red,gradient)});
+     cells.push({x,y,glyph,rgb:titleColor(hex,gradient)});
    }
  }
 
  // Dotted arcs and four-point stars use the same individual glyphs as the titles.
- const gold=[1,.72,.04];
- const ornament=(x,y,glyph=10)=>cells.push({x,y,glyph,rgb:gold});
+ const ornamentColor=hex===0xff415d||hex===0xffdf8d?[1,.72,.04]:titleColor(hex,.15);
+ const ornament=(x,y,glyph=10)=>cells.push({x,y,glyph,rgb:ornamentColor});
  const arcWidth=lines.length>2?445:453;
  const inset=lines.length>2?84:105;
  for(const direction of [-1,1]){
