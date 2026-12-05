@@ -101,6 +101,29 @@ ARCANA = {
             (30.37, 'Сборка фразы'), (32.6, 'Финал'),
         ),
     },
+    'lovers': {
+        'id': 'lovers', 'name': 'Влюблённые', 'number': 6, 'roman': 'VI',
+        'image': 'images/lovers/rws-lovers-1909.jpeg',
+        'animation_key': 'lovers', 'animation_ready': True, 'duration': 24.9,
+        'available_for_spreads': True, 'welcome_enabled': True,
+        'short': 'Любовь, притяжение, близость, гармония, осознанный выбор.',
+        'interpretation': (
+            'Влюблённые символизируют эмоциональную близость, взаимное притяжение, гармонию и значимые связи между людьми. '
+            'Однако значение карты не ограничивается только романтическими отношениями.\n\n'
+            'Она также связана с осознанным выбором, верностью собственным ценностям и согласованностью между чувствами и поступками.\n\n'
+            'В отношениях карта предлагает обратить внимание на искренность, взаимность, доверие и уважение к свободе другого человека. '
+            'Настоящая близость не уничтожает индивидуальность, а позволяет сохранить её рядом с другим.\n\n'
+            'В качестве символической карты дня Влюблённые предлагают прислушаться к своим чувствам и выбирать то, '
+            'что действительно соответствует внутренним ценностям.'
+        ),
+        'final_phrase': 'Выбирай сердцем.',
+        'shots': (
+            (9.67, 'Два ядра и красная нить'), (12.52, 'Две спиральные галактики'),
+            (14.63, 'Переплетение рукавов'), (16.71, 'Из звёзд в руки'),
+            (18.28, 'Прикосновение'), (18.94, 'Световая волна'), (20.96, 'Бабочки'),
+            (22.68, 'Сборка фразы'), (24.85, 'Финал'),
+        ),
+    },
 }
 SHARED_ANIMATION = ('js/wheel-ascii.js', 'js/wheel-demo.js', 'js/wheel-bubble.js',
                     'js/wheel-common.js', 'css/wheel-demo.css')
@@ -109,6 +132,7 @@ ANIMATION_RESOURCES = {
     'tower': ('js/tower-story.js', 'js/tower-world.js', 'js/tower-glass.js', 'js/tower-garden.js', *SHARED_ANIMATION),
     'moon': ('js/moon-story.js', 'js/moon-sea.js', 'js/moon-depths.js', 'js/moon-eye.js', *SHARED_ANIMATION),
     'fool': ('js/fool-story.js', 'js/fool-world.js', 'js/fool-track.js', 'js/fool-doors.js', *SHARED_ANIMATION),
+    'lovers': ('js/lovers-story.js', 'js/lovers-cosmos.js', 'js/lovers-hands.js', 'js/lovers-butterflies.js', *SHARED_ANIMATION),
 }
 
 
