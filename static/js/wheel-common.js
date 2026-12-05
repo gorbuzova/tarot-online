@@ -1,5 +1,27 @@
 import * as T from '../vendor/three/three.module.min.js';
 import {textTiles} from './wheel-ascii.js';
+import {titleLines} from './wheel-bubble.js';
+
+export const FINAL_TITLE_DISTANCE=10;
+export const FINAL_TITLE_Y=.60;
+
+// Anchor the finale to the frame so every arcana uses the same composition.
+export function makeFinalTitle(camera,phrase,assemblyEnd,compact,occlude=false){
+  const title=textTiles(titleLines(phrase),0xffdf8d,assemblyEnd,compact);
+  title.mesh.position.set(0,FINAL_TITLE_Y,-FINAL_TITLE_DISTANCE);
+  title.mesh.material.uniforms.occlude.value=occlude;
+  camera.add(title.mesh);
+  return {
+    ...title,
+    render(t,start){
+      title.mesh.visible=t>=start;
+      const width=2*Math.tan(T.MathUtils.degToRad(21))*FINAL_TITLE_DISTANCE*camera.aspect;
+      const scale=Math.min(1.18,width/(camera.aspect<.8?11.8:12.2));
+      title.mesh.scale.setScalar(scale);
+      title.assemble(t,scale);
+    },
+  };
+}
 
 // Reusable paper flight/bend for future arcana; the unique wheel story stays separate.
 const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
@@ -23,7 +45,7 @@ export function openingCamera(camera,t){
   return 2*Math.tan(T.MathUtils.degToRad(21))*camZ*camera.aspect;
 }
 
-// One shared opening: artwork is the sole substitution; Wheel keeps its own face animation.
+// The red title, its timing and the paper flight are shared. Only the artwork can differ.
 export function makeOpening(scene,keep,image,small,animateFace){
   const texture=canvas=>{
     const tex=keep(new T.CanvasTexture(canvas));

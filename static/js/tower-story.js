@@ -1,7 +1,7 @@
 import * as T from '../vendor/three/three.module.min.js';
-import {asciiPass,textTiles} from './wheel-ascii.js';
-import {loadTitleFont,titleLines} from './wheel-bubble.js';
-import {makeOpening,openingCamera} from './wheel-common.js';
+import {asciiPass} from './wheel-ascii.js';
+import {loadTitleFont} from './wheel-bubble.js';
+import {FINAL_TITLE_DISTANCE,FINAL_TITLE_Y,makeFinalTitle,makeOpening,openingCamera} from './wheel-common.js';
 import {makeGlass} from './tower-glass.js';
 import {makeTowerWorld,ease,noise,floorY,glassImpact,sproutRoot} from './tower-world.js';
 import {makeGarden} from './tower-garden.js';
@@ -64,10 +64,7 @@ export async function makeStory(host,imageUrl,options={}) {
   clouds.add(distantLight);
 
   const phrase=options.finalPhrase||'Не бойся начать заново.';
-  const ending=textTiles(titleLines(phrase),0xffdf8d,24.45,small);
-  ending.mesh.position.set(0,.60,-10);
-  ending.mesh.material.uniforms.occlude.value=false;
-  camera.add(ending.mesh);
+  const ending=makeFinalTitle(camera,phrase,24.45,small);
   const gardenCamera=new T.PerspectiveCamera(42,1,.1,100);
   const sample=new T.Vector3(),screen=new T.Vector3();
   const look=new T.Vector3();
@@ -120,10 +117,10 @@ export async function makeStory(host,imageUrl,options={}) {
         garden.pollenAt(i%84,20.38,sample);
       }
       screen.copy(sample).project(gardenCamera);
-      const vertical=Math.tan(T.MathUtils.degToRad(21))*10;
+      const vertical=Math.tan(T.MathUtils.degToRad(21))*FINAL_TITLE_DISTANCE;
       return new T.Vector4(
         T.MathUtils.clamp(screen.x,-.94,.94)*vertical*camera.aspect+(noise(i+90)-.5)*.24,
-        T.MathUtils.clamp(screen.y,-.89,.89)*vertical-.60+(noise(i+58)-.5)*.24,
+        T.MathUtils.clamp(screen.y,-.89,.89)*vertical-FINAL_TITLE_Y+(noise(i+58)-.5)*.24,
         (noise(i+29)-.5)*.58,20.22+noise(i+39)*.58,
       );
     });
@@ -166,10 +163,7 @@ export async function makeStory(host,imageUrl,options={}) {
       tower.render(t,camera);
     }
     garden.render(t);
-    ending.mesh.visible=t>=20.22;
-    const titleWidth=2*Math.tan(T.MathUtils.degToRad(21))*10*camera.aspect;
-    ending.mesh.scale.setScalar(Math.min(1.18,titleWidth/(narrow?11.8:12.2)));
-    ending.assemble(t,ending.mesh.scale.x);
+    ending.render(t,20.22);
 
 
     const shatter=t>=glassImpact&&t<glassImpact+1.85;

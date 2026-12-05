@@ -1,8 +1,8 @@
 // Story geometry and deterministic timeline. No randomness or tarot state is stored.
 import * as T from '../vendor/three/three.module.min.js';
-import {asciiPass,textTiles} from './wheel-ascii.js';
-import {loadTitleFont,titleLines} from './wheel-bubble.js';
-import {makeOpening,openingCamera} from './wheel-common.js';
+import {asciiPass} from './wheel-ascii.js';
+import {loadTitleFont} from './wheel-bubble.js';
+import {FINAL_TITLE_DISTANCE,FINAL_TITLE_Y,makeFinalTitle,makeOpening,openingCamera} from './wheel-common.js';
 const clamp=x=>Math.min(1,Math.max(0,x));
 const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
 const ramp=(t,a,b)=>smooth((t-a)/(b-a));
@@ -16,6 +16,7 @@ export async function makeStory(host,imageUrl,options={}) {
   renderer.setPixelRatio(1);renderer.setClearColor(0x010208);renderer.outputColorSpace=T.SRGBColorSpace;
   host.replaceChildren(renderer.domElement);
   const pass=asciiPass(renderer),scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.1,100);
+  scene.add(camera);
   const ambient=new T.HemisphereLight(0xdce9ff,0x302039,2.4);scene.add(ambient);
   const key=new T.DirectionalLight(0xffe3b2,4.2);key.position.set(-4,6,8);scene.add(key);
   const fill=new T.DirectionalLight(0x8bcaff,2.8);fill.position.set(5,2,4);scene.add(fill);
@@ -111,9 +112,7 @@ export async function makeStory(host,imageUrl,options={}) {
   sparkGeo.setAttribute('position',new T.BufferAttribute(sparkPos,3));
   const sparks=new T.Points(sparkGeo,keep(new T.PointsMaterial({color:0xffd574,size:.055,transparent:true})));scene.add(sparks);
 
-  const ending=textTiles(titleLines(options.finalPhrase||'Удача любит смелых.'),0xffdf8d,21.45,small);
-  scene.add(ending.mesh);
-  const finalePosition=new T.Vector3(0,.65,1);
+  const ending=makeFinalTitle(camera,options.finalPhrase||'Удача любит смелых.',21.45,small,true);
   const coinPosition=new T.Vector3();
   const releaseCamera=new T.PerspectiveCamera(42,1,.1,100);
   const projectedCoin=new T.Vector3();
@@ -142,20 +141,24 @@ export async function makeStory(host,imageUrl,options={}) {
         releaseCamera.updateMatrixWorld();
         projectedCoin.copy(coinPosition).project(releaseCamera);
         if(Math.abs(projectedCoin.x)<.77&&Math.abs(projectedCoin.y)<.73&&projectedCoin.z<1){
-          return {time,point:coinPosition.clone()};
+          return {time,screen:projectedCoin.clone(),
+            depth:-coinPosition.applyMatrix4(releaseCamera.matrixWorldInverse).z};
         }
       }
       return null;
     });
-    // Each patch of light is released by a different coin, then follows its own path to a letter.
+    // Keep each patch of light aligned with its coin when entering the camera-relative title.
     const visible=releases.filter(Boolean);
+    const halfHeight=Math.tan(T.MathUtils.degToRad(21));
     ending.setSources(i=>{
       const release=visible[i%visible.length];
       const angle=noise(i+73)*Math.PI*2;
       const radius=.20+.40*noise(i+201);
-      const point=release ? release.point : locateCoin(i%coinCount,14,narrow,coinPosition);
-      return new T.Vector4(point.x-finalePosition.x+Math.cos(angle)*radius,
-        point.y-finalePosition.y+Math.sin(angle)*radius,point.z-finalePosition.z,release?.time??14);
+      const depth=release?.depth??FINAL_TITLE_DISTANCE;
+      const y=halfHeight*depth;
+      return new T.Vector4((release?.screen.x??0)*y*camera.aspect+Math.cos(angle)*radius,
+        (release?.screen.y??0)*y-FINAL_TITLE_Y+Math.sin(angle)*radius,
+        FINAL_TITLE_DISTANCE-depth,release?.time??14);
     });
   }
   let w=1,h=1,coarse=false;
@@ -172,10 +175,7 @@ export async function makeStory(host,imageUrl,options={}) {
     const narrow=camera.aspect<.8;
     const viewWidth=openingCamera(camera,t);
     opening.render(t,narrow,viewWidth);
-    ending.mesh.visible=t>=13.5;
-    ending.mesh.scale.setScalar(Math.min(1.18,viewWidth/(narrow?11.8:12.65)));
-    ending.assemble(t,ending.mesh.scale.x);
-    ending.mesh.position.copy(finalePosition);
+    ending.render(t,13.5);
 
     portal.visible=t>7.1&&t<9;
     portal.scale.setScalar(.2+ramp(t,7.1,8.4)*3.2);portal.position.z=1;disk.rotation.z=(t-7)*1.4;disk.material.opacity=1-ramp(t,8,8.8);
