@@ -19,6 +19,7 @@ export async function makeStory(host,imageUrl,options={}) {
   host.replaceChildren(renderer.domElement);
   const pass=asciiPass(renderer),scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.1,160);
   scene.add(camera);
+  scene.fog=new T.FogExp2(0x04030e,0);
   const ambient=new T.HemisphereLight(0xdce9ff,0x302039,2.4);scene.add(ambient);
   const key=new T.DirectionalLight(0xffe3b2,4.2);key.position.set(-4,6,8);scene.add(key);
   const fill=new T.DirectionalLight(0x8bcaff,2.8);fill.position.set(5,2,4);scene.add(fill);
@@ -94,7 +95,7 @@ export async function makeStory(host,imageUrl,options={}) {
     renderer.setSize(Math.round(w*ratio),Math.round(h*ratio),false);
     camera.aspect=releaseCamera.aspect=w/h;
     camera.updateProjectionMatrix();releaseCamera.updateProjectionMatrix();
-    pass.resize(w,h,coarse,coarse?.62:.87);
+    pass.resize(w,h,coarse,coarse?.62:1);
     const halfHeight=Math.tan(T.MathUtils.degToRad(21))*FINAL_TITLE_DISTANCE;
     const sources=Array.from({length:luck.coinCount},(_,i)=>{
       const time=luck.releaseTime(i);
@@ -159,7 +160,6 @@ export async function makeStory(host,imageUrl,options={}) {
     cabinet(t);
     luck.update(t,narrow);
     ending.render(t,events.dissolve);
-    scene.fog??=new T.FogExp2(0x04030e,0);
     scene.fog.density=ramp(t,8.22,8.95)*(.018+.26*ramp(t,24.6,26.8));
     key.position.copy(camera.position).add(lightOffset);
     fill.position.set(key.position.x-8,4,key.position.z-4);

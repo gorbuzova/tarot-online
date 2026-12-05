@@ -99,6 +99,7 @@ function makeCloverGeometry(keep){
 
 export function makeLuck(scene,keep,compact,gold,green){
   const coinCount=compact?99:210,cloverCount=compact?43:91;
+  const wheelSteps=2*Math.ceil(coinCount/40)-1;
   const flights=coinFlights(coinCount);
   const dummy=new T.Object3D(), point=new T.Vector3(), tint=new T.Color();
   const coinGeo=keep(new T.CylinderGeometry(.25,.25,.075,24));coinGeo.rotateX(Math.PI/2);
@@ -106,6 +107,8 @@ export function makeLuck(scene,keep,compact,gold,green){
   const stampGeo=keep(new T.CylinderGeometry(.09,.09,.014,6));stampGeo.rotateX(Math.PI/2);stampGeo.translate(0,0,.05);
   const coinFade=new T.InstancedBufferAttribute(new Float32Array(coinCount),1);
   const coinMaterial=keep(gold.clone());
+  coinMaterial.fog=false;
+  coinMaterial.emissive.set(0x99601e);
   coinMaterial.onBeforeCompile=shader=>{
     shader.vertexShader='attribute float coinFade; varying float vCoinFade;\n'+shader.vertexShader.replace(
       '#include <begin_vertex>','#include <begin_vertex>\nvCoinFade=coinFade;');
@@ -122,6 +125,8 @@ export function makeLuck(scene,keep,compact,gold,green){
     return mesh;
   });
   const foliage=keep(green.clone());
+  foliage.fog=false;
+  foliage.emissive.set(0x114316);
   const leaves=new T.InstancedMesh(makeCloverGeometry(keep),foliage,cloverCount);
   leaves.frustumCulled=false;
   scene.add(leaves);
@@ -133,7 +138,7 @@ export function makeLuck(scene,keep,compact,gold,green){
   const glints=new T.BufferAttribute(new Float32Array((compact?155:382)*3),3);
   sparkGeo.setAttribute('position',glints);
   const sparks=new T.Points(sparkGeo,keep(new T.PointsMaterial({color:0xffdd94,size:.087,
-    transparent:true,depthWrite:false,blending:T.AdditiveBlending})));
+    transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false})));
   sparks.frustumCulled=false;
   scene.add(sparks);
 
@@ -149,8 +154,10 @@ export function makeLuck(scene,keep,compact,gold,green){
       angle=Math.floor(i/5)*tau/Math.ceil(coinCount/5)+.047*(i%3);
       r=i%5===0?3.57:i%5===1?3.27:2.65;
     }else{
-      angle=(Math.floor(i/5)%8)*tau/8;
-      r=.37+noise(i+32)*2.85;
+      const step=Math.floor(i/5);
+      angle=(step%8)*tau/8;
+      const station=Math.floor(step/8)*2+i%5-3;
+      r=.45+station*2.60/wheelSteps;
     }
     return circle(angle,t,r,narrow,out);
   }
@@ -182,7 +189,7 @@ export function makeLuck(scene,keep,compact,gold,green){
         const poseTime=Math.min(t,release+.05);
         locateCoin(i,poseTime,narrow,dummy.position);
         dummy.rotation.set(age*(3+noise(i)*5)*(1-form),i*.5+age*4*(1-form),age+i);
-        const size=(age>0?1:0)*(.62+noise(i+4)*.83)*(.75+.25*(1-crumble));
+        const size=(age>0?1:0)*(.62+noise(i+4)*.83)*(1-form*.24)*(.75+.25*(1-crumble));
         dummy.scale.setScalar(size);
         dummy.updateMatrix();
         coinFade.setX(i,crumble);
@@ -199,7 +206,7 @@ export function makeLuck(scene,keep,compact,gold,green){
         const theta=i*tau/cloverCount;
         dummy.position.lerp(circle(theta,t,i%4===0?1.06:3.88,narrow,point),form);
         dummy.rotation.set(Math.sin(t+i)*.79*(1-form),angle*.61*(1-form),angle*.5);
-        const size=q*(1-crumble)*(.35+noise(i+2)*.35);
+        const size=q*(1-crumble)*(.35+noise(i+2)*.35)*(1-form*.32);
         dummy.scale.setScalar(size);dummy.updateMatrix();
         leaves.setMatrixAt(i,dummy.matrix);
       }

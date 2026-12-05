@@ -3,10 +3,11 @@ import * as T from '../vendor/three/three.module.min.js';
 const tau=Math.PI*2;
 const ground=-2.69;
 const radius=2.69;
+const chance=i=>T.MathUtils.euclideanModulo(Math.sin(i*127.1+4.7)*43758.54,1);
 export const wheelEvents={
   impact:10.72, launch:13.33, collide:14.42, socket:15.72, cabinet:19.1,
   spin:19.68, stops:[21.42,22.03,22.59], burst:23.42,
-  wheelForms:26.05, wheelHolds:28.12, dissolve:28.83, title:32.13, end:32.7,
+  wheelForms:26.05, wheelHolds:28.12, dissolve:28.83, title:32.13,
 };
 export const cabinetPosition=new T.Vector3(15.3,.15,-30.5);
 const ease=(t,a,b)=>T.MathUtils.smoothstep(t,a,b);
@@ -251,7 +252,7 @@ export function makeMechanism(scene,keep,small,artwork){
   const cubes=[['#2a9fa9','#093c6b'],['#dc4b70','#63166a']].map((palette,d)=>{
     const materials=[2,5,1,6,3,4].map(number=>keep(new T.MeshStandardMaterial({
       map:diceFace(keep,number,palette,d===0?'#abfff2':'#ffb6d7'),
-      metalness:.26,roughness:.29,
+      emissive:d===0?0x104862:0x792146,emissiveIntensity:.47,metalness:.26,roughness:.29,
     })));
     const die=new T.Mesh(diceGeometry,materials);
     world.add(die);
@@ -313,13 +314,28 @@ export function makeMechanism(scene,keep,small,artwork){
   box(driveArm,.13,1.62,.16,gilt,0,-.74,0);
   mesh(driveArm,new T.SphereGeometry(.22,12,10),copper,0,-1.51,0);
 
+  const contacts=[
+    [wheelEvents.impact,6.12,-.91,-1.06,0xffcb76],
+    [atLaunch,15.25,-1.18,-13.6,0xffdf8f],
+    [wheelEvents.collide,15.3,1.27,-17.55,0xd3c8ff],
+    [atSocket,15.3,-1.45,-23.07,0xffa557],
+  ].map(([time,x,y,z,color])=>{
+    const debris=new T.InstancedMesh(keep(new T.OctahedronGeometry(.045)),
+      keep(new T.MeshBasicMaterial({color,transparent:true,depthWrite:false})),small?13:24);
+    debris.frustumCulled=false;
+    debris.position.set(x,y,z);
+    world.add(debris);
+    return {time,debris};
+  });
+
   const limb=(t,start,end,a,b)=>mix(a,b,ease(t,start,end));
   let latestDomino=-1;
   return {update(t){
     const reveal=ease(t,8.25,9);
     world.visible=t>8.22&&t<26.4;
     if(!world.visible)return;
-    const axle=ease(t,9.33,10.46),hit=ease(t,10.55,11.04),travel=3.63*axle+.20*hit;
+    const axle=clamp((t-9.26)/(wheelEvents.impact-9.26),0,1)**1.85;
+    const hit=ease(t,wheelEvents.impact,11.25),travel=3.71*axle+.18*hit;
     wheel.position.set(travel,.16*Math.sin(axle*Math.PI)+.24*hit,-1.07-.43*hit);
     wheel.rotation.set(.02+hit*.24,-.12+reveal*.15+hit*.65,-1.52*ease(t,8.49,9.36)-travel/radius-hit*.21);
     wheel.scale.setScalar(mix(.84,1,reveal));
@@ -336,7 +352,7 @@ export function makeMechanism(scene,keep,small,artwork){
     const kick=ease(t,atLaunch-.14,atLaunch+.12);
     arm.rotation.x=-kick*.73+(kick>0?Math.sin((t-atLaunch)*19)*.13*Math.exp(-Math.max(0,t-atLaunch)*5)*kick:0);
     for(let d=0;d<cubes.length;d++){
-      const die=cubes[d],sign=d===0?1:-1;
+      const die=cubes[d],sign=d===0?-1:1;
       const impact=wheelEvents.collide;
       const first=clamp((t-atLaunch)/(impact-atLaunch),0,1);
       const second=clamp((t-impact)/(atSocket-impact),0,1);
@@ -356,6 +372,22 @@ export function makeMechanism(scene,keep,small,artwork){
       const spin=first*(5.2+d)+second*(5.1-d*.8);
       die.rotation.set(spin*1.46,spin*sign*.85,spin*.93+d*.20);
       die.scale.setScalar(d===0?1-.87*ease(t,atSocket-.12,atSocket+.16):1);
+    }
+    for(const {time,debris} of contacts){
+      const age=t-time;
+      debris.visible=age>=0&&age<.56;
+      if(!debris.visible)continue;
+      debris.material.opacity=1-ease(age,.13,.56);
+      for(let i=0;i<debris.count;i++){
+        const angle=i*2.399, seed=chance(i+18),reach=(.66+seed*3.4)*age;
+        dummy.position.set(Math.cos(angle)*reach,Math.sin(angle)*reach+.42*age-age*age,
+          (chance(i+53)-.36)*3.9*age);
+        dummy.rotation.set(0,0,angle);
+        dummy.scale.set(1.4+seed*3.3,.51,.73);
+        dummy.updateMatrix();
+        debris.setMatrixAt(i,dummy.matrix);
+      }
+      debris.instanceMatrix.needsUpdate=true;
     }
     dieGate.visible=t>=13.46&&t<20.9;
     const impulse=ease(t,atSocket,atSocket+.24);
@@ -390,7 +422,7 @@ const shots=[
   [15.24, 14.48,.65,-17.15, 15.17,.03,-21.54],
   [15.85, 15.30,.46,-19.67, 15.37,-.46,-25.55],
   [16.61, 13.06,.29,-21.97, 15.31,.45,-26.23],
-  [17.42, 16.23,1.56,-25.46, 18.37,.87,-29.04],
+  [17.42, 16.38,1.87,-24.86, 17.9,1.37,-29.5],
   [18.40, 19.49,2.31,-25.50, 16.66,.81,-30.87],
   [19.25, 20.48,.76,-27.20, 17.10,.35,-30.62],
   [20.40, 17.83,.26,-21.17, 15.19,.37,-29.32],
@@ -400,9 +432,9 @@ const shots=[
   [24.60, 13.38,.73,-20.85, 15.42,.17,-27.83],
   [25.60, 16.51,-.28,-20.40, 15.16,.22,-27.58],
   [26.70, 16.12,.84,-18.80, 15.29,.17,-27.53],
-  [27.95, 15.34,.33,-17.86, 15.30,.28,-27.50],
-  [29.29, 15.30,.33,-17.60, 15.30,.28,-27.50],
-  [32.7, 15.30,.33,-17.60, 15.30,.28,-27.50],
+  [27.95, 15.34,.33,-16.37, 15.30,.28,-27.50],
+  [29.29, 15.30,.33,-16.30, 15.30,.28,-27.50],
+  [32.7, 15.30,.33,-16.30, 15.30,.28,-27.50],
 ];
 const look=new T.Vector3();
 
@@ -419,10 +451,9 @@ export function mechanismCamera(camera,t){
   camera.position.set(sample(1),sample(2),sample(3));
   look.set(sample(4),sample(5),sample(6));
   const narrow=1-T.MathUtils.smoothstep(camera.aspect,.42,.77);
-  if(t>8.4){
-    camera.position.x+=(camera.position.x-look.x)*narrow*.28;
-    camera.position.z+=(camera.position.z-look.z)*narrow*.36;
-  }
+  camera.position.x+=(camera.position.x-look.x)*narrow*.28*ease(t,8.4,9.05);
+  camera.position.z+=(camera.position.z-look.z)*narrow*(.255+.145*ease(t,8.4,9.05))*
+    (1-.36*ease(t,9.02,9.85));
   camera.lookAt(look);
   camera.rotateZ(.086*Math.sin((t-8.4)*2.21)*ease(t,8.4,9.7)*(1-ease(t,26.1,28.22)));
 }
