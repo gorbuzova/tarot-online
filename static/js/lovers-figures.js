@@ -194,25 +194,54 @@ function meshAnatomy(compact,side){
   }};
 }
 
+// The mesh, arriving stars and departing butterflies all use the same pose.
 export const bodyMotionGLSL=`
-  vec3 bodyMotion(vec3 p,float reach,float floatTime){
-    float arm=smoothstep(.33,1.55,p.x)*smoothstep(.15,.80,p.y);
-    float feet=pow(1.-smoothstep(-3.1,-.73,p.y),1.3);
-    p.y-=.53*(1.-reach)*arm;
-    p.x-=.15*(1.-reach)*arm;
-    p.z+=.14*(1.-reach)*arm;
-    p.x+=sin(floatTime+p.z*4.)*.15*feet;
-    p.z+=sin(floatTime*.77+p.y*.9)*.13*feet;
+  vec2 turn(vec2 p,vec2 pivot,float angle){
+    vec2 d=p-pivot;float c=cos(angle),s=sin(angle);
+    return pivot+vec2(c*d.x-s*d.y,s*d.x+c*d.y);
+  }
+  vec3 bodyMotion(vec3 p,float reach,float t,float side){
+    vec3 rest=p;
+    float forearm=smoothstep(.43,.88,rest.x);
+    float arm=smoothstep(.04,.44,rest.x)*smoothstep(.24,.43,rest.z);
+    p.xy=turn(p.xy,vec2(.70,.615),-.53*(1.-reach)*forearm);
+    p.xy=turn(p.xy,vec2(-.02,1.12),(-.83*(1.-reach)+.035*sin(t*2.1)*(1.-reach))*arm);
+    p.z+=.13*sin(3.14159*reach)*arm;
+    float head=smoothstep(1.40,1.92,rest.y);
+    p.xy=turn(p.xy,vec2(.015,1.60),(.095*(1.-reach)-.092*reach+.027*sin(t*2.))*head);
+    p.xz=turn(p.xz,vec2(.06,0.),(.08-.18*reach+.045*sin(t*1.6))*head);
+    float hair=(1.-side)*(1.-smoothstep(-.40,-.22,rest.x))*(1.-smoothstep(1.22,2.25,rest.y));
+    p.x+=hair*(.029+.063*sin(t*2.75+rest.y*3.1));
+    p.z+=hair*.105*sin(t*2.35+rest.y*3.7);
+    float leg=1.-smoothstep(-2.87,-.57,rest.y);
+    float back=1.-2.*smoothstep(-.17,.19,rest.z);
+    p.xy=turn(p.xy,vec2(-.13,-.52),leg*(.032+back*.105*sin(t*1.95))* (1.-.53*reach));
+    p.xy=turn(p.xy,vec2(rest.z>0.?-.045:-.27,rest.z>0.?-2.85:-2.65),
+      (1.-smoothstep(-2.94,-2.61,rest.y))*.115*sin(t*2.55+back));
     return p;
   }
 `;
 
-function deform(p,reach,t){
-  const arm=ease(p.x,.33,1.55)*ease(p.y,.15,.80);
-  const feet=(1-ease(p.y,-3.1,-.73))**1.3;
-  p.y-=.53*(1-reach)*arm;p.x-=.15*(1-reach)*arm;p.z+=.14*(1-reach)*arm;
-  p.x+=Math.sin(t+p.z*4)*.15*feet;
-  p.z+=Math.sin(t*.77+p.y*.9)*.13*feet;
+function turn(p,a,b,u,v,angle){
+  const x=p[a]-u,y=p[b]-v,c=Math.cos(angle),s=Math.sin(angle);
+  p[a]=u+c*x-s*y;p[b]=v+s*x+c*y;
+}
+
+function deform(p,reach,t,side){
+  const {x,y,z}=p;
+  const forearm=ease(x,.43,.88),arm=ease(x,.04,.44)*ease(z,.24,.43);
+  turn(p,'x','y',.70,.615,-.53*(1-reach)*forearm);
+  turn(p,'x','y',-.02,1.12,(-.83+.035*Math.sin(t*2.1))*(1-reach)*arm);
+  p.z+=.13*Math.sin(Math.PI*reach)*arm;
+  const head=ease(y,1.40,1.92);
+  turn(p,'x','y',.015,1.60,(.095*(1-reach)-.092*reach+.027*Math.sin(t*2))*head);
+  turn(p,'x','z',.06,0,(.08-.18*reach+.045*Math.sin(t*1.6))*head);
+  const hair=(1-side)*(1-ease(x,-.40,-.22))*(1-ease(y,1.22,2.25));
+  p.x+=hair*(.029+.063*Math.sin(t*2.75+y*3.1));
+  p.z+=hair*.105*Math.sin(t*2.35+y*3.7);
+  const leg=1-ease(y,-2.87,-.57),back=1-2*ease(z,-.17,.19);
+  turn(p,'x','y',-.13,-.52,leg*(.032+back*.105*Math.sin(t*1.95))*(1-.53*reach));
+  turn(p,'x','y',z>0?-.045:-.27,z>0?-2.85:-2.65,(1-ease(y,-2.94,-2.61))*.115*Math.sin(t*2.55+back));
   return p;
 }
 
@@ -223,14 +252,17 @@ export function makeFigures(scene,keep,compact){
   const time={value:0}, exposure={value:0}, wave={value:-1}, debug={value:0};
   const space=new T.Vector3(),point=new T.Vector3(),scale=new T.Vector3();
   const twist=new T.Quaternion(), euler=new T.Euler(0,0,0,'YXZ');
-  function transform(side,t,reach,result){
+  function transform(side,t,result){
     const s=side===0?1:-1;
-    const meeting=ease(t,16.54,meetingTime), part=ease(t,19.77,21.13);
-    euler.set(s*(side===0?.080:.115),s*(-.34+.20*meeting)+side*.13,s*(.16-.22*meeting+.16*part));
+    const meeting=ease(t,16.48,meetingTime), part=ease(t,19.77,21.13);
+    const drift=(1-meeting)*Math.sin(t*2.9+side*.8);
+    euler.set(s*(.055+.045*drift),s*(-.255+.17*meeting)+side*.065,
+      s*(.09-.155*meeting+.12*part+.025*drift));
+
     twist.setFromEuler(euler);
     scale.set(s*(side===0?1:1.06),side===0?1:1.103,side===0?.96:1.03);
-    deform(point.copy(palm),reach,t+side*2).multiply(scale).applyQuaternion(twist);
-    space.set(-s*(1.08*(1-meeting)+part*.18),.53+s*(1-meeting)*.35,
+    point.copy(palm).multiply(scale).applyQuaternion(twist);
+    space.set(-s*(1.00*(1-meeting)+part*.18),.53+s*(1-meeting)*.24+drift*.066,
       (side===0?.44:-.46)*(1-meeting));
     return result.compose(space.sub(point),twist,scale);
   }
@@ -243,8 +275,16 @@ export function makeFigures(scene,keep,compact){
         ${bodyMotionGLSL}
         varying vec3 local,vNormal,eye; uniform float time,reach,side;
         void main(){
-          local=position;vNormal=normalMatrix*normal;
-          vec4 view=modelViewMatrix*vec4(bodyMotion(position,reach,time+side*2.),1.);
+          local=position;
+          float phase=time+side*2.;
+          vec3 center=bodyMotion(position,reach,phase,side);
+          vec3 axis=abs(normal.y)>.9?vec3(1.,0.,0.):vec3(0.,1.,0.);
+          vec3 tangent=normalize(cross(axis,normal));
+          vec3 bitangent=cross(normal,tangent);
+          vec3 u=bodyMotion(position+.012*tangent,reach,phase,side)-center;
+          vec3 v=bodyMotion(position+.012*bitangent,reach,phase,side)-center;
+          vNormal=normalMatrix*normalize(cross(u,v));
+          vec4 view=modelViewMatrix*vec4(center,1.);
           eye=-view.xyz;gl_Position=projectionMatrix*view;
         }
       `,
@@ -278,11 +318,11 @@ export function makeFigures(scene,keep,compact){
     return mesh;
   });
   const anchor=new T.Matrix4();
-  const reachAt=t=>ease(t,16.33,meetingTime);
+  const reachAt=(t,side)=>ease(t,16.83+side*.25,meetingTime);
   return {matrices,reaches,sample(side,u,v,w,out){return forms[side].sample(u,v,w,out); },
     sampleWorld(side,u,v,w,t,out){
-      const reach=reachAt(t);
-      return deform(forms[side].sample(u,v,w,out),reach,t+side*2).applyMatrix4(transform(side,t,reach,anchor));
+      const reach=reachAt(t,side);
+      return deform(forms[side].sample(u,v,w,out),reach,t+side*2,side).applyMatrix4(transform(side,t,anchor));
     },
     update(t,raw){
       time.value=t;
@@ -290,8 +330,8 @@ export function makeFigures(scene,keep,compact){
       exposure.value=ease(t,15.18,17.00);
       wave.value=t<meetingTime?-1:(t-meetingTime)*.44;
       for(const [i,model] of models.entries()){
-        reaches[i].value=reachAt(t);
-        transform(i,t,reaches[i].value,matrices[i]);
+        reaches[i].value=reachAt(t,i);
+        transform(i,t,matrices[i]);
         model.visible=t>15.18&&t<21.52;
         model.matrix.copy(matrices[i]);model.matrixWorldNeedsUpdate=true;
       }

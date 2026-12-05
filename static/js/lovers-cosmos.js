@@ -188,7 +188,7 @@ export function makeCosmos(scene,keep,compact,figures){
       group.add(disc);
     }
 
-    // The positions that draw the galaxies are also the points that land on the fingers.
+    // The positions that draw the galaxies are also the points that land on the posed figures.
     const dots=compact?3200:5600, pos=[],bodyPos=[],dispersion=[],random=[];
     for(let i=0;i<dots;i++){
       const k=i+side*9001,r=seed(k+21)**.78*4.42;
@@ -220,7 +220,7 @@ export function makeCosmos(scene,keep,compact,figures){
         void main(){
           float approach=smoothstep(14.19+chance*.51,17.04+chance*.26,time);
           vec3 start=(frame*vec4(position,1.)).xyz;
-          vec3 end=(body*vec4(bodyMotion(target,reach,time+side*2.),1.)).xyz;
+          vec3 end=(body*vec4(bodyMotion(target,reach,time+side*2.,side),1.)).xyz;
           vec3 route=mix(start,end,approach);
           route+=sin(approach*3.14159)*vec3(-drift.y*.22,drift.x*.16,drift.z*.44);
           float scar=length(target-vec3(1.98,1.05,.27));
