@@ -332,7 +332,7 @@ export function makeCosmos(scene,keep,compact,figures){
   return {sampleRemnant(i,out){
     const angle=i*2.399,r=1.6+seed(i+215)*2.65;
     return out.set(Math.cos(angle)*r+(i%2===0?-3.3:3.3),Math.sin(angle)*r*.69+.70,-3.9+seed(i+39)*2.0);
-  },update(t,camera,alpha){
+  },update(t,camera,alpha,raw=false){
     time.value=t;
     systems.visible=alpha>0&&t<22.02;
     atmosphere(t,alpha);
@@ -345,7 +345,7 @@ export function makeCosmos(scene,keep,compact,figures){
     reveal.value=.14+grow*.86;
     dustOpacity.value=alpha*grow*(1-.79*ease(t,14.38,17.20))*(1-ease(t,18.80,21.62));
     dissolve.value=ease(t,20.12,21.51);
-    for(const [i,{group,core,halo,direction}] of galaxies.entries()){
+    for(const [i,{group,core,halo,stars,direction}] of galaxies.entries()){
       const angle=(t-11)*.77+Math.PI*i;
       group.position.set((-direction*(4.41-1.89*dance)+Math.cos(angle)*dance*.64)*(1-.36*narrow)
           -direction*turn*1.36,
@@ -358,6 +358,7 @@ export function makeCosmos(scene,keep,compact,figures){
       group.visible=dustOpacity.value>.007;
       group.updateMatrix();galaxyMatrix[i].copy(group.matrix);
       core.visible=halo.visible=glow.value>.009;
+      stars.visible=!(raw&&t>=16.9&&t<19.75);
       core.position.copy(group.position);halo.position.copy(group.position);
       core.rotation.set(.33,t*.72*direction,t*.25);
       core.scale.setScalar(.85+.17*Math.sin(t*7.+i)+grow*.30);

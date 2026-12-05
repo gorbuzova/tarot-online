@@ -16,17 +16,17 @@ function voyage(camera,t,raw=false,inspection=0){
   const spiral=ease(t,10.71,12.46)*(1-ease(t,14.1,16.80));
   const touch=ease(t,15.12,18.10)*(1-ease(t,19.66,21.38));
   const bloom=ease(t,19.68,21.21)*(1-ease(t,22.31,24.32));
-  const anatomy=raw?Math.sin((t-16.7)*1.65)*4.0*ease(t,16.01,17.04)*(1-ease(t,19.28,20.05)):0;
+  const anatomy=raw&&!inspection?Math.sin((t-16.7)*1.65)*4.0*ease(t,16.01,17.04)*(1-ease(t,19.28,20.05)):0;
   const x=.126*(1-reveal)+dive*(-1.33+1.85*ease(t,8.80,10.06))
     +Math.sin((t-10.14)*1.17)*3.38*spiral+.65*touch+.73*bloom+anatomy;
   const y=.15+1.0*dive*Math.sin((t-8.42)*2.25)+.49*reveal
     +(1.70+Math.sin(t*1.46)*1.06)*spiral+.37*touch-.64*bloom;
   const z=T.MathUtils.lerp(9.504+2.7*narrow,15.27+7.82*narrow,reveal)
-    -4.45*dive-2.73*spiral-4.34*touch-2.94*bloom;
+    -4.45*dive-2.73*spiral-4.03*touch-2.94*bloom;
   const angle=raw?inspection*touch:0;
   camera.position.set(x*Math.cos(angle)+z*Math.sin(angle),y,z*Math.cos(angle)-x*Math.sin(angle));
   camera.lookAt(dive*(.26+.84*ease(t,8.72,10.05))+Math.sin(t*.85)*.79*spiral,
-    .14*spiral+.16*bloom-.15*touch+dive*.51*Math.cos((t-8.5)*2.09),dive*1.25);
+    .14*spiral+.16*bloom-.36*touch+dive*.51*Math.cos((t-8.5)*2.09),dive*1.25);
   camera.rotateZ(.16*Math.sin((t-8.6)*2.19)*dive+.073*Math.sin((t-11)*.9)*spiral-.026*touch);
 }
 
@@ -53,7 +53,7 @@ export async function makeStory(host,imageUrl,options={}){
   const sourceCamera=new T.PerspectiveCamera(42,1,.1,100);
   const point=new T.Vector3(),projected=new T.Vector3();
   const viewAngle=new URLSearchParams(location.search).get('figure-view');
-  const inspection=viewAngle==='front'?1.40:viewAngle==='opposite'?-1.40:0;
+  const inspection=viewAngle==='front'?1.08:viewAngle==='opposite'?-1.08:0;
   let w=1,h=1,coarse=false;
 
   function resize(){
@@ -96,7 +96,7 @@ export async function makeStory(host,imageUrl,options={}){
     opening.card.children[0].renderOrder=forward>0?5:0;
     if(t>8.4)voyage(camera,t,raw,inspection);
     figures.update(t,raw);
-    space.update(t,camera,through);
+    space.update(t,camera,through,raw);
     butterflies.update(t,narrow);
     title.render(t,titleStart);
     pass.render(scene,camera,raw);

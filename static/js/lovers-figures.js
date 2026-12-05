@@ -54,7 +54,6 @@ const fingers=[
   [[1.832,1.081,.225,.046],[1.872,1.25,.214,.038],[1.888,1.384,.214,.028]],
   [[1.820,1.041,.167,.041],[1.849,1.204,.155,.034],[1.869,1.308,.155,.024]],
   [[1.746,.959,.204,.063],[1.788,.894,.147,.046],[1.868,.924,.123,.036]],
-  [[-.643,-.755,-.433,.061],[-.590,-.902,-.420,.048],[-.551,-.959,-.416,.038]],
 ];
 function sectionField(sections,zOffset=0){
   const first=sections[0],last=sections.at(-1);
@@ -101,7 +100,7 @@ function anatomyField(side){
       [.70,.615,.57,.118],[1.064,.698,.46,.112],[1.43,.834,.351,.087],[1.72,.954,.282,.076]],
     [[-.12,1.17,-shoulder,upper],[-.35,.822,-.596,upper*.83],[-.44,.37,-.66,.127],
       [-.48,.045,-.679,.112],[-.51,-.47,-.66,.073],[-.48,-.60,-.65,.066]],
-    ...fingers.slice(0,5),
+    ...fingers,
   ];
   const bones=paths.flatMap(path=>path.slice(1).map((end,i)=>{
     const [x,y,z,r]=path[i],ax=end[0]-x,ay=end[1]-y,az=end[2]-z;
@@ -297,7 +296,7 @@ export function makeFigures(scene,keep,compact){
       `,
       fragmentShader:`
         varying vec3 local,vNormal,eye;
-        uniform float time,exposure,wave,debug; uniform vec3 base,mist,light;
+        uniform float time,exposure,wave,debug,side; uniform vec3 base,mist,light;
         float noise(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.54);}
         void main(){
           vec3 n=normalize(vNormal);if(!gl_FrontFacing)n=-n;
@@ -312,11 +311,13 @@ export function makeFigures(scene,keep,compact){
           if(grain>mix(density,1.,debug))discard;
           float key=max(0.,dot(n,normalize(vec3(-.25,.65,.72))));
           float beam=step(0.,wave)*exp(-pow((distanceToPalm-wave*5.7)*1.57,2.));
-          vec3 color=mix(mist,base,.28+gas*.58)*(.50+ .61*key)
+          vec3 color=mix(mist,base,.28+gas*.58)*(.57+.56*key)
             +edge*light*.49+beam*light*.77;
           color+=light*(pow(grain,16.)*.44+pow(gas,14.)*.15);
+          float longHair=(1.-side)*(1.-smoothstep(-.49,-.33,local.x))*smoothstep(.69,1.10,local.y);
+          color=mix(color,color*vec3(.93,.55,1.12),longHair*.45);
           vec3 anatomy=mix(vec3(.29,.27,.39),vec3(.90,.77,.71),key*.82+edge*.13);
-          gl_FragColor=vec4(mix(color,anatomy,debug),1.);
+          gl_FragColor=vec4(mix(color,anatomy*(1.-longHair*.18),debug),1.);
         }
       `,
     }));
