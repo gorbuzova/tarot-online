@@ -104,7 +104,7 @@ ARCANA = {
     'lovers': {
         'id': 'lovers', 'name': 'Влюблённые', 'number': 6, 'roman': 'VI',
         'image': 'images/lovers/rws-lovers-1909.jpeg',
-        'animation_key': 'lovers', 'animation_ready': True, 'duration': 24.9,
+        'animation_key': 'lovers', 'animation_ready': True, 'duration': 24.28,
         'available_for_spreads': True, 'welcome_enabled': True,
         'short': 'Любовь, притяжение, близость, гармония, осознанный выбор.',
         'interpretation': (
@@ -118,10 +118,11 @@ ARCANA = {
         ),
         'final_phrase': 'Выбирай сердцем.',
         'shots': (
-            (9.67, 'Два ядра и красная нить'), (12.52, 'Две спиральные галактики'),
-            (14.63, 'Переплетение рукавов'), (16.71, 'Из звёзд в руки'),
-            (18.28, 'Прикосновение'), (18.94, 'Световая волна'), (20.96, 'Бабочки'),
-            (22.68, 'Сборка фразы'), (24.85, 'Финал'),
+            (9.52, 'Полёт вдоль красной нити'), (12.30, 'Две спиральные галактики'),
+            (13.94, 'Переплетение рукавов'), (15.89, 'Фигуры из звёздной пыли'),
+            (17.43, 'Две фигуры'), (18.47, 'Прикосновение'), (19.15, 'Световая волна'),
+            (20.03, 'Превращение в бабочек'), (21.35, 'Стая бабочек'),
+            (23.17, 'Сборка фразы'), (24.23, 'Финал'),
         ),
     },
 }
@@ -132,7 +133,7 @@ ANIMATION_RESOURCES = {
     'tower': ('js/tower-story.js', 'js/tower-world.js', 'js/tower-glass.js', 'js/tower-garden.js', *SHARED_ANIMATION),
     'moon': ('js/moon-story.js', 'js/moon-sea.js', 'js/moon-depths.js', 'js/moon-eye.js', *SHARED_ANIMATION),
     'fool': ('js/fool-story.js', 'js/fool-world.js', 'js/fool-track.js', 'js/fool-doors.js', *SHARED_ANIMATION),
-    'lovers': ('js/lovers-story.js', 'js/lovers-cosmos.js', 'js/lovers-hands.js', 'js/lovers-butterflies.js', *SHARED_ANIMATION),
+    'lovers': ('js/lovers-story.js', 'js/lovers-cosmos.js', 'js/lovers-figures.js', 'js/lovers-butterflies.js', *SHARED_ANIMATION),
 }
 
 
