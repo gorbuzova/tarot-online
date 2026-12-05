@@ -3,6 +3,7 @@ import {asciiPass} from './wheel-ascii.js';
 import {loadTitleFont} from './wheel-bubble.js';
 import {FINAL_TITLE_DISTANCE,FINAL_TITLE_Y,makeFinalTitle,makeOpening,openingCamera} from './wheel-common.js';
 import {makeFigures} from './lovers-figures.js';
+import {makeStreams} from './lovers-streams.js';
 import {makeCosmos,seed} from './lovers-cosmos.js';
 import {makeButterflies,titleStart} from './lovers-butterflies.js';
 
@@ -48,6 +49,7 @@ export async function makeStory(host,imageUrl,options={}){
   const opening=makeOpening(scene,keep,illustration,compact);
   const figures=makeFigures(scene,keep,compact);
   const space=makeCosmos(scene,keep,compact,figures);
+  const streams=makeStreams(scene,keep,compact,figures);
   const butterflies=makeButterflies(scene,keep,compact,figures,space);
   const title=makeFinalTitle(camera,options.finalPhrase||'Выбирай сердцем.',24.04,false,false,0xff9ec6);
   const sourceCamera=new T.PerspectiveCamera(42,1,.1,100);
@@ -96,6 +98,7 @@ export async function makeStory(host,imageUrl,options={}){
     opening.card.children[0].renderOrder=forward>0?5:0;
     if(t>8.4)voyage(camera,t,raw,inspection);
     figures.update(t,raw);
+    streams.update(t,raw);
     space.update(t,camera,through,raw);
     butterflies.update(t,narrow);
     title.render(t,titleStart);

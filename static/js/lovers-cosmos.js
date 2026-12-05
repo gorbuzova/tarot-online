@@ -1,5 +1,6 @@
 import * as T from '../vendor/three/three.module.min.js';
-import {bodyMotionGLSL,meetingTime} from './lovers-figures.js';
+import {bodyMotionGLSL,meetingHeight,meetingTime} from './lovers-figures.js';
+import {streamMotionGLSL,streamPoint} from './lovers-streams.js';
 
 const tau=Math.PI*2;
 const ease=(t,a,b)=>T.MathUtils.smoothstep(t,a,b);
@@ -189,14 +190,19 @@ export function makeCosmos(scene,keep,compact,figures){
     }
 
     // The positions that draw the galaxies are also the points that land on the posed figures.
-    const dots=compact?3200:5600, pos=[],bodyPos=[],dispersion=[],random=[];
+    const dots=compact?4400:7900, pos=[],bodyPos=[],dispersion=[],random=[],stream=[],extras=[];
     for(let i=0;i<dots;i++){
       const k=i+side*9001,r=seed(k+21)**.78*4.42;
       const arms=side===0?2:3;
       const branch=(i%arms)*tau/arms;
       const angle=branch+r*(side===0?1.00:.78)*direction+(seed(k+47)-.5)*(.29+.29*r)+(i%7===0?seed(k+75)*tau:0);
       pos.push(Math.cos(angle)*r,Math.sin(angle)*r,(seed(k+39)-.5)*(.65+.85*Math.exp(-r*.57)));
-      figures.sample(side,seed(k+89),seed(k+204),seed(k+275),scratch);
+      const family=(i%10)-3;
+      const filament=family>=0;
+      if(filament)streamPoint(.05+seed(k+89)**.78*.95,seed(k+204),seed(k+275),family%3,scratch);
+      else figures.sample(side,seed(k+89),seed(k+204),seed(k+275),scratch);
+      stream.push(filament?1:0);
+      extras.push(i>=(compact?3200:5600)?1:0);
       bodyPos.push(scratch.x,scratch.y,scratch.z);
       dispersion.push((seed(k+498)-.5)*17,(seed(k+63)-.5)*10,seed(k+124)*7-3);
       random.push(seed(k+111));
@@ -205,6 +211,8 @@ export function makeCosmos(scene,keep,compact,figures){
     attributes.setAttribute('position',new T.Float32BufferAttribute(pos,3));
     attributes.setAttribute('target',new T.Float32BufferAttribute(bodyPos,3));
     attributes.setAttribute('drift',new T.Float32BufferAttribute(dispersion,3));
+    attributes.setAttribute('extra',new T.Float32BufferAttribute(extras,1));
+    attributes.setAttribute('stream',new T.Float32BufferAttribute(stream,1));
     attributes.setAttribute('chance',new T.Float32BufferAttribute(random,1));
     const stars=new T.Points(attributes,keep(new T.ShaderMaterial({
       transparent:true,blending:T.AdditiveBlending,depthWrite:false,
@@ -212,25 +220,28 @@ export function makeCosmos(scene,keep,compact,figures){
         reach:figures.reaches[side],side:{value:side},
         coreTint:{value:coreTint},arm:{value:arm},smoke:{value:smoke}},
       vertexShader:`
-        attribute vec3 target,drift; attribute float chance;
+        attribute vec3 target,drift; attribute float chance,stream,extra;
         uniform float time,reveal,dissolve,reach,side;
         uniform mat4 frame,body;
         varying float spark,lum,phase;
         ${bodyMotionGLSL}
+        ${streamMotionGLSL}
         void main(){
-          float approach=smoothstep(14.19+chance*.51,17.04+chance*.26,time);
+          float approach=smoothstep(14.19+chance*.51,17.04+chance*.26+stream*.35,time);
           vec3 start=(frame*vec4(position,1.)).xyz;
-          vec3 end=(body*vec4(bodyMotion(target,reach,time+side*2.,side),1.)).xyz;
+          vec3 origin=stream>.5?streamMotion(target,time,side):bodyMotion(target,reach,time+side*2.,side);
+          origin.z+=sin(time*2.8+chance*53.+target.y)*.055*approach;
+          vec3 end=(body*vec4(origin,1.)).xyz;
           vec3 route=mix(start,end,approach);
           route+=sin(approach*3.14159)*vec3(-drift.y*.22,drift.x*.16,drift.z*.44);
-          float scar=length(target-vec3(1.98,1.05,.27));
-          float scatter=smoothstep(18.87+chance*.34+scar*.19,20.83+chance*.46,time);
+          float scar=length(target-vec3(.55,.84,0.));
+          float scatter=smoothstep(18.87+chance*.34+min(scar,4.5)*.16,20.83+chance*.46,time);
           route+=drift*scatter*scatter;
           vec4 view=modelViewMatrix*vec4(route,1.);
           spark=chance;
           phase=approach;
           float flicker=.53+.47*sin(chance*257.+time*(3.+chance*4.));
-          lum=smoothstep(.05,.46,reveal)*(1.-scatter)*(.51+.49*flicker)*(1.-dissolve);
+          lum=smoothstep(.05,.46,reveal)*(1.-scatter)*(.51+.49*flicker)*(1.-dissolve)*mix(1.,smoothstep(14.55,16.9,time),extra);
           gl_PointSize=clamp(153./-view.z*(.13+.30*pow(chance,2.4))*(.49+.71*reveal),1.,7.);
           gl_Position=projectionMatrix*view;
         }
@@ -293,7 +304,7 @@ export function makeCosmos(scene,keep,compact,figures){
       }
     `,
   })));
-  shell.position.y=.53;
+  shell.position.y=meetingHeight;
   systems.add(shell);
   const backdrop=new T.Group();scene.add(backdrop);
   const backdropPositions=[],tones=[],tint=new T.Color();

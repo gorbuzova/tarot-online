@@ -279,7 +279,7 @@ export function makeFigures(scene,keep,compact){
         void main(){
           vec3 n=normalize(vNormal);if(!gl_FrontFacing)n=-n;
           float facing=max(0.,dot(n,normalize(eye)));
-          float edge=pow(1.-facing,2.1);
+          float edge=pow(1.-facing,1.65);
           float grain=noise(floor(local*58.));
           float gas=sin(local.x*8.+local.y*6.8+local.z*11.+time*.85
             +sin(local.y*3.1-local.z*7.)*1.95)*.5+.5;
@@ -292,7 +292,7 @@ export function makeFigures(scene,keep,compact){
           float key=max(0.,dot(n,normalize(vec3(-.25,.65,.72))));
           float beam=step(0.,wave)*exp(-pow((distanceToPalm-wave*5.7)*1.57,2.));
           vec3 color=mix(mist,base,.10+gas*.62)*(.23+.50*key)
-            +edge*light*.81+beam*light*.59;
+            +edge*light*1.01+beam*light*.59;
           color+=light*(pow(grain,12.)*.48+pow(gas,10.)*.24+strands*(1.-hem)*.34);
           float longHair=(1.-side)*(1.-smoothstep(-.49,-.33,local.x))*smoothstep(.69,1.10,local.y);
           color=mix(color,color*vec3(.93,.55,1.12),longHair*.45);
@@ -307,7 +307,8 @@ export function makeFigures(scene,keep,compact){
   });
   const anchor=new T.Matrix4();
   const reachAt=(t,side)=>ease(t,16.83+side*.25,meetingTime);
-  return {matrices,reaches,sample(side,u,v,w,out){return forms[side].sample(u,v,w,out); },
+  return {matrices,reaches,matrixAt(side,t){return transform(side,t,anchor);},
+    sample(side,u,v,w,out){return forms[side].sample(u,v,w,out); },
     sampleWorld(side,u,v,w,t,out){
       const reach=reachAt(t,side);
       return deform(forms[side].sample(u,v,w,out),reach,t+side*2,side).applyMatrix4(transform(side,t,anchor));

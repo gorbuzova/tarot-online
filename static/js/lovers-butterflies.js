@@ -1,3 +1,5 @@
+import {meetingHeight} from './lovers-figures.js';
+import {moveStream,streamPoint} from './lovers-streams.js';
 import * as T from '../vendor/three/three.module.min.js';
 import {seed} from './lovers-cosmos.js';
 
@@ -99,8 +101,13 @@ export function makeButterflies(scene,keep,compact,figures,space){
   const paths=Array.from({length:count},(_,i)=>{
     const point=new T.Vector3();
     if(i%7===0)space.sampleRemnant(i,point);
+    else if(i%3===0){
+      const side=i%2;
+      streamPoint(.25+seed(i+61)*.62,seed(i+73),seed(i+96),i%4===0?2:side,point);
+      moveStream(point,19.35,side).applyMatrix4(figures.matrixAt(side,19.35));
+    }
     else figures.sampleWorld(i%2,seed(i+85),seed(i+44),seed(i+112),19.35,point);
-    const born=18.98+Math.min(1.48,point.distanceTo(origin.set(0,.53,0))*.25)+seed(i+64)*.29;
+    const born=18.98+Math.min(1.48,point.distanceTo(origin.set(0,meetingHeight,0))*.25)+seed(i+64)*.29;
     const near=i<13;
     const angle=i*2.399,dist=near?1.00+seed(i+7)*1.95:2.6+seed(i+7)*5.45;
     tint.setHex(colors[i%colors.length]);
