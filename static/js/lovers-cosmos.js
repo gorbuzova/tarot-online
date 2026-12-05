@@ -41,6 +41,7 @@ export function makeCosmos(scene,keep,compact,hands){
     const group=new T.Group();systems.add(group);
     const coreTint=new T.Color(coreColor),arm=new T.Color(armColor),smoke=new T.Color(dustColor);
     const core=new T.Mesh(coreGeometry,keep(new T.ShaderMaterial({
+      transparent:true,depthWrite:false,blending:T.AdditiveBlending,
       uniforms:{time,glow,coreTint:{value:coreTint},arm:{value:arm}},
       vertexShader:`
         varying vec3 local,n,view;
@@ -57,7 +58,7 @@ export function makeCosmos(scene,keep,compact,hands){
           float flare=pow(noise(uv*vec2(6.,23.)+vec2(time*.67,-time*.32)),2.);
           vec3 color=mix(arm*1.35,coreTint*1.75,clamp(facing*.73+flare*.55,0.,1.));
           color*=.59+cells*.26+flare*.43;
-          gl_FragColor=vec4(color*glow,1.);
+          gl_FragColor=vec4(color,glow);
         }
       `,
     })));
@@ -95,7 +96,8 @@ export function makeCosmos(scene,keep,compact,hands){
             float a=atan(p.y,p.x);
             float phase=(a-r*direction*4.28+layer*.11)*2.0;
             float wander=.73*noise(p*6.+layer*.24)+.17*noise(p*24.);
-            float armBand=pow(.5+.5*cos(phase+wander),3.7);
+            float armBand=pow(.5+.5*cos(phase+wander),4.6);
+            float luminousEdge=pow(.5+.5*cos(phase+wander+.43),11.);
             float filaments=pow(.5+.5*cos(phase*2.7-wander*4.2),6.);
             float cloud=.40*noise(p*7.+layer*.39)+.32*noise(p*24.-layer*.21)+.28*noise(p*55.);
             float lane=exp(-r*r*2.0)*(1.-smoothstep(.8,1.,r));
@@ -105,7 +107,7 @@ export function makeCosmos(scene,keep,compact,hands){
             float depth=exp(-abs(layer)*(.35+r*.39));
             float width=smoothstep(.017,.20,reveal-r*.70+.08);
             float dusk=1.-smoothstep(.36,1.,layer*.041+r*.14);
-            float alpha=depth*width*lane*(bulge*.46+armBand*(.18+cloud*.48)+filaments*.08)
+            float alpha=depth*width*lane*(bulge*.39+armBand*(.24+cloud*.58)+filaments*.08+luminousEdge*.11)
               *cloud*dustOpacity*dusk;
             gl_FragColor=vec4(tint*1.25,alpha);
           }

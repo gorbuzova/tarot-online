@@ -80,7 +80,7 @@ export function makeButterflies(scene,keep,compact,hands){
         float ring=exp(-pow((dotSize-.107)*25.,2.));
         float iridescence=.45+.55*sin(uvLocal.x*6.4+uvLocal.y*7.1+time*3.);
         vec3 hue=mix(color,vec3(.39,.64,1.)*.87,iridescence*.34+wing.x*.14);
-        hue*=.55+.65*glint;
+        hue*=.65+.78*glint;
         hue*=1.-veins*.64-rim*.47-pupil*.43;
         hue+=rim*.12*vec3(1.,.51,.74)+ring*.58*vec3(1.,.75,.44);
         float freckles=pow(max(0.,sin(uvLocal.x*41.+uvLocal.y*33.)*
@@ -99,13 +99,14 @@ export function makeButterflies(scene,keep,compact,hands){
   const paths=Array.from({length:count},(_,i)=>{
     const born=18.94+seed(i+64)*.99;
     const point=hands.sampleWorld(i%2,seed(i+85),seed(i+44),seed(i+112),19.15,new T.Vector3());
-    const angle=i*2.399,dist=2.6+seed(i+7)*5.45;
+    const near=i<7;
+    const angle=i*2.399,dist=near?1.00+seed(i+7)*1.95:2.6+seed(i+7)*5.45;
     tint.setHex(colors[i%colors.length]);
     wings.setColorAt(i,tint);
     bodies.setColorAt(i,tint.multiplyScalar(.47));
     return {born,point,angle,dist,release:titleStart+seed(i+372)*1.17,
-      phase:seed(i+123)*tau,depth:-2.50+seed(i+142)*10.4,
-      size:.21+seed(i+34)**1.85*.73};
+      phase:seed(i+123)*tau,depth:near?2.45+seed(i+142)*3.49:-2.50+seed(i+142)*10.4,
+      size:near?.44+seed(i+34)*.23:.21+seed(i+34)**1.85*.73};
   });
   function sample(i,t,narrow,target){
     const {born,point,angle,dist,phase,depth}=paths[i];

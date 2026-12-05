@@ -17,9 +17,9 @@ function voyage(camera,t){
   const bloom=ease(t,19.02,21.17)*(1-ease(t,22.17,24.21));
   const x=.14*(1-reveal)+Math.sin((t-10)*1.12)*2.37*spiral-.27*touch+.64*bloom;
   const y=.15+.69*reveal+(1.54+Math.sin(t*1.35)*.87)*spiral-.79*touch-.67*bloom;
-  const z=T.MathUtils.lerp(9.504+2.7*narrow,13.78+10.25*narrow,reveal)-2.15*spiral-1.42*touch-2.22*bloom;
+  const z=T.MathUtils.lerp(9.504+2.7*narrow,13.78+10.25*narrow,reveal)-2.15*spiral-2.81*touch-2.22*bloom;
   camera.position.set(x,y,z);
-  camera.lookAt(Math.sin(t*.85)*.61*spiral,.18*spiral+.16*bloom,0);
+  camera.lookAt(Math.sin(t*.85)*.61*spiral,.18*spiral+.16*bloom-.42*touch,0);
   camera.rotateZ(.09*Math.sin((t-11)*.85)*spiral-.023*touch);
 }
 
