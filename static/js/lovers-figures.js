@@ -14,8 +14,8 @@ const profiles=[
     ],
     head:[
       [1.61,-.145,.20,.155],[1.78,-.19,.25,.165],[1.88,-.25,.408,.178],
-      [1.95,-.30,.42,.208],[2.015,-.34,.392,.237],[2.065,-.36,.453,.241],
-      [2.12,-.38,.428,.253],[2.18,-.38,.502,.257],[2.225,-.375,.443,.27],
+      [1.95,-.30,.42,.208],[2.015,-.34,.392,.237],[2.065,-.36,.391,.241],
+      [2.12,-.38,.428,.253],[2.18,-.38,.401,.257],[2.225,-.375,.389,.27],
       [2.31,-.36,.365,.276],[2.43,-.33,.347,.26],[2.56,-.27,.295,.212],
       [2.665,-.17,.23,.131],[2.715,-.05,.14,.045],
     ],
@@ -36,8 +36,8 @@ const profiles=[
     ],
     head:[
       [1.61,-.19,.23,.192],[1.78,-.23,.29,.20],[1.84,-.26,.396,.207],
-      [1.91,-.30,.423,.244],[1.995,-.34,.405,.261],[2.055,-.36,.453,.267],
-      [2.12,-.38,.435,.275],[2.166,-.38,.529,.277],[2.214,-.385,.479,.278],
+      [1.91,-.30,.423,.244],[1.995,-.34,.405,.261],[2.055,-.36,.405,.267],
+      [2.12,-.38,.435,.275],[2.166,-.38,.414,.277],[2.214,-.385,.416,.278],
       [2.31,-.382,.41,.285],[2.46,-.35,.384,.273],[2.57,-.29,.34,.213],
       [2.65,-.18,.25,.146],[2.687,-.07,.15,.043],
     ],
@@ -84,6 +84,10 @@ function anatomyField(side){
   const {trunk,head,hair,hip,thigh,calf,shoulder,upper,foot}=profiles[side];
   const fields=[sectionField(trunk),sectionField(head),sectionField(hair)];
   const contours=[
+    // Narrow facial volumes leave the profile readable without ridges across the cheeks.
+    [side===0?.391:.415,2.218,0,.068,.103,.071],
+    [side===0?.451:.473,2.169,0,.058,.048,.074],
+    [side===0?.402:.421,2.057,0,.043,.033,.105],
     [.158,-2.945,.29,foot,.111,.134],[-.10,-2.745,-.36,foot,.113,.126],
     [1.829,1.039,.271,.145,.213,.130],[-.46,-.665,-.64,.10,.196,.107],
   ];
@@ -116,7 +120,7 @@ function surface(x,y,z,fields,contours,bones){
   for(const [a,b,c,rx,ry,rz] of contours){
     const px=x-a,py=y-b,pz=z-c;
     const d=(Math.sqrt((px/rx)**2+(py/ry)**2+(pz/rz)**2)-1)*Math.min(rx,ry,rz);
-    distance=softMinimum(distance,d,rx<.2?.045:.073);
+    distance=softMinimum(distance,d,y>1.8?.033:rx<.2?.045:.073);
   }
   for(const bone of bones){
     const dx=x-bone.x,dy=y-bone.y,dz=z-bone.z;
@@ -202,8 +206,9 @@ export const bodyMotionGLSL=`
   }
   vec3 bodyMotion(vec3 p,float reach,float t,float side){
     vec3 rest=p;
-    float forearm=smoothstep(.43,.88,rest.x);
-    float arm=smoothstep(.04,.44,rest.x)*smoothstep(.24,.43,rest.z);
+    float armHeight=smoothstep(.29,.50,rest.y)*(1.-smoothstep(1.43,1.62,rest.y));
+    float forearm=smoothstep(.51,.89,rest.x)*armHeight;
+    float arm=smoothstep(.04,.44,rest.x)*max(smoothstep(.24,.43,rest.z),smoothstep(.54,.84,rest.x))*armHeight;
     p.xy=turn(p.xy,vec2(.70,.615),-.53*(1.-reach)*forearm);
     p.xy=turn(p.xy,vec2(-.02,1.12),(-.83*(1.-reach)+.035*sin(t*2.1)*(1.-reach))*arm);
     p.z+=.13*sin(3.14159*reach)*arm;
@@ -229,7 +234,9 @@ function turn(p,a,b,u,v,angle){
 
 function deform(p,reach,t,side){
   const {x,y,z}=p;
-  const forearm=ease(x,.43,.88),arm=ease(x,.04,.44)*ease(z,.24,.43);
+  const armHeight=ease(y,.29,.50)*(1-ease(y,1.43,1.62));
+  const forearm=ease(x,.51,.89)*armHeight;
+  const arm=ease(x,.04,.44)*Math.max(ease(z,.24,.43),ease(x,.54,.84))*armHeight;
   turn(p,'x','y',.70,.615,-.53*(1-reach)*forearm);
   turn(p,'x','y',-.02,1.12,(-.83+.035*Math.sin(t*2.1))*(1-reach)*arm);
   p.z+=.13*Math.sin(Math.PI*reach)*arm;

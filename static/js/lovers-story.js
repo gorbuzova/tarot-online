@@ -9,7 +9,7 @@ import {makeButterflies,titleStart} from './lovers-butterflies.js';
 const ease=(t,a,b)=>T.MathUtils.smoothstep(t,a,b);
 const clamp=T.MathUtils.clamp;
 
-function voyage(camera,t,raw=false){
+function voyage(camera,t,raw=false,inspection=0){
   const narrow=1-ease(camera.aspect,.43,.85);
   const dive=ease(t,8.4,9.95)*(1-ease(t,10.17,11.5));
   const reveal=ease(t,10.0,12.12);
@@ -23,7 +23,8 @@ function voyage(camera,t,raw=false){
     +(1.70+Math.sin(t*1.46)*1.06)*spiral+.37*touch-.64*bloom;
   const z=T.MathUtils.lerp(9.504+2.7*narrow,15.27+7.82*narrow,reveal)
     -4.45*dive-2.73*spiral-4.34*touch-2.94*bloom;
-  camera.position.set(x,y,z);
+  const angle=raw?inspection*touch:0;
+  camera.position.set(x*Math.cos(angle)+z*Math.sin(angle),y,z*Math.cos(angle)-x*Math.sin(angle));
   camera.lookAt(dive*(.26+.84*ease(t,8.72,10.05))+Math.sin(t*.85)*.79*spiral,
     .14*spiral+.16*bloom-.15*touch+dive*.51*Math.cos((t-8.5)*2.09),dive*1.25);
   camera.rotateZ(.16*Math.sin((t-8.6)*2.19)*dive+.073*Math.sin((t-11)*.9)*spiral-.026*touch);
@@ -51,6 +52,8 @@ export async function makeStory(host,imageUrl,options={}){
   const title=makeFinalTitle(camera,options.finalPhrase||'Выбирай сердцем.',24.04,false,false,0xff9ec6);
   const sourceCamera=new T.PerspectiveCamera(42,1,.1,100);
   const point=new T.Vector3(),projected=new T.Vector3();
+  const viewAngle=new URLSearchParams(location.search).get('figure-view');
+  const inspection=viewAngle==='front'?1.40:viewAngle==='opposite'?-1.40:0;
   let w=1,h=1,coarse=false;
 
   function resize(){
@@ -91,7 +94,7 @@ export async function makeStory(host,imageUrl,options={}){
     opening.faceMat.depthWrite=forward===0;
     opening.faceMat.opacity=1-through;
     opening.card.children[0].renderOrder=forward>0?5:0;
-    if(t>8.4)voyage(camera,t,raw);
+    if(t>8.4)voyage(camera,t,raw,inspection);
     figures.update(t,raw);
     space.update(t,camera,through);
     butterflies.update(t,narrow);
