@@ -196,7 +196,7 @@ export function makeCosmos(scene,keep,compact,figures){
       const branch=(i%arms)*tau/arms;
       const angle=branch+r*(side===0?1.00:.78)*direction+(seed(k+47)-.5)*(.29+.29*r)+(i%7===0?seed(k+75)*tau:0);
       pos.push(Math.cos(angle)*r,Math.sin(angle)*r,(seed(k+39)-.5)*(.65+.85*Math.exp(-r*.57)));
-      figures.sample(seed(k+89),seed(k+204),seed(k+275),scratch);
+      figures.sample(side,seed(k+89),seed(k+204),seed(k+275),scratch);
       bodyPos.push(scratch.x,scratch.y,scratch.z);
       dispersion.push((seed(k+498)-.5)*17,(seed(k+63)-.5)*10,seed(k+124)*7-3);
       random.push(seed(k+111));
