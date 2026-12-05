@@ -45,9 +45,9 @@ function wingGeometry(compact){
   return geometry;
 }
 
-export function makeButterflies(scene,keep,compact,hands){
+export function makeButterflies(scene,keep,compact,figures,space){
   const group=new T.Group();scene.add(group);
-  const count=compact?35:66, time={value:0};
+  const count=compact?43:91, time={value:0};
   const butterflyGeometry=keep(wingGeometry(compact));
   butterflyGeometry.setAttribute('phase',new T.InstancedBufferAttribute(
     Float32Array.from({length:count},(_,i)=>seed(i+381)),1));
@@ -97,15 +97,17 @@ export function makeButterflies(scene,keep,compact,hands){
   const dummy=new T.Object3D(), tint=new T.Color(),origin=new T.Vector3(),delta=new T.Vector3();
   const colors=[0xf28bb8,0xffaf74,0x8968d9,0x6ab8fa,0x68dccc,0xffdf83,0xde84ed];
   const paths=Array.from({length:count},(_,i)=>{
-    const born=18.94+seed(i+64)*.99;
-    const point=hands.sampleWorld(i%2,seed(i+85),seed(i+44),seed(i+112),19.15,new T.Vector3());
-    const near=i<7;
+    const point=new T.Vector3();
+    if(i%7===0)space.sampleRemnant(i,point);
+    else figures.sampleWorld(i%2,seed(i+85),seed(i+44),seed(i+112),19.35,point);
+    const born=18.98+Math.min(1.48,point.distanceTo(origin.set(0,.53,0))*.25)+seed(i+64)*.29;
+    const near=i<13;
     const angle=i*2.399,dist=near?1.00+seed(i+7)*1.95:2.6+seed(i+7)*5.45;
     tint.setHex(colors[i%colors.length]);
     wings.setColorAt(i,tint);
     bodies.setColorAt(i,tint.multiplyScalar(.47));
     return {born,point,angle,dist,release:titleStart+seed(i+372)*1.17,
-      phase:seed(i+123)*tau,depth:near?2.45+seed(i+142)*3.49:-2.50+seed(i+142)*10.4,
+      phase:seed(i+123)*tau,depth:near?2.70+seed(i+142)*6.51:-2.50+seed(i+142)*10.4,
       size:near?.44+seed(i+34)*.23:.21+seed(i+34)**1.85*.73};
   });
   function sample(i,t,narrow,target){

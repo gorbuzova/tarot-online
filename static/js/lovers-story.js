@@ -2,25 +2,31 @@ import * as T from '../vendor/three/three.module.min.js';
 import {asciiPass} from './wheel-ascii.js';
 import {loadTitleFont} from './wheel-bubble.js';
 import {FINAL_TITLE_DISTANCE,FINAL_TITLE_Y,makeFinalTitle,makeOpening,openingCamera} from './wheel-common.js';
-import {makeHands} from './lovers-hands.js';
+import {makeFigures} from './lovers-figures.js';
 import {makeCosmos,seed} from './lovers-cosmos.js';
 import {makeButterflies,titleStart} from './lovers-butterflies.js';
 
 const ease=(t,a,b)=>T.MathUtils.smoothstep(t,a,b);
 const clamp=T.MathUtils.clamp;
 
-function voyage(camera,t){
+function voyage(camera,t,raw=false){
   const narrow=1-ease(camera.aspect,.43,.85);
-  const reveal=ease(t,8.4,10.38);
-  const spiral=ease(t,10.43,12.76)*(1-ease(t,14.31,16.69));
-  const touch=ease(t,15.78,18.55)*(1-ease(t,19.1,21.17));
-  const bloom=ease(t,19.02,21.17)*(1-ease(t,22.17,24.21));
-  const x=.14*(1-reveal)+Math.sin((t-10)*1.12)*2.37*spiral-.27*touch+.64*bloom;
-  const y=.15+.69*reveal+(1.54+Math.sin(t*1.35)*.87)*spiral-.79*touch-.67*bloom;
-  const z=T.MathUtils.lerp(9.504+2.7*narrow,13.78+10.25*narrow,reveal)-2.15*spiral-2.81*touch-2.22*bloom;
+  const dive=ease(t,8.4,9.95)*(1-ease(t,10.17,11.5));
+  const reveal=ease(t,10.0,12.12);
+  const spiral=ease(t,10.71,12.46)*(1-ease(t,14.1,16.80));
+  const touch=ease(t,15.12,18.10)*(1-ease(t,19.66,21.38));
+  const bloom=ease(t,19.68,21.21)*(1-ease(t,22.31,24.32));
+  const anatomy=raw?Math.sin((t-16.7)*1.65)*4.0*ease(t,16.01,17.04)*(1-ease(t,19.28,20.05)):0;
+  const x=.126*(1-reveal)+dive*(-1.33+1.85*ease(t,8.80,10.06))
+    +Math.sin((t-10.14)*1.17)*3.38*spiral+.65*touch+.73*bloom+anatomy;
+  const y=.15+1.0*dive*Math.sin((t-8.42)*2.25)+.49*reveal
+    +(1.70+Math.sin(t*1.46)*1.06)*spiral+.37*touch-.64*bloom;
+  const z=T.MathUtils.lerp(9.504+2.7*narrow,15.27+7.82*narrow,reveal)
+    -4.45*dive-2.73*spiral-4.34*touch-2.94*bloom;
   camera.position.set(x,y,z);
-  camera.lookAt(Math.sin(t*.85)*.61*spiral,.18*spiral+.16*bloom-.42*touch,0);
-  camera.rotateZ(.09*Math.sin((t-11)*.85)*spiral-.023*touch);
+  camera.lookAt(dive*(.26+.84*ease(t,8.72,10.05))+Math.sin(t*.85)*.79*spiral,
+    .14*spiral+.16*bloom-.15*touch+dive*.51*Math.cos((t-8.5)*2.09),dive*1.25);
+  camera.rotateZ(.16*Math.sin((t-8.6)*2.19)*dive+.073*Math.sin((t-11)*.9)*spiral-.026*touch);
 }
 
 export async function makeStory(host,imageUrl,options={}){
@@ -39,10 +45,10 @@ export async function makeStory(host,imageUrl,options={}){
   scene.add(camera);
   const pass=asciiPass(renderer);
   const opening=makeOpening(scene,keep,illustration,compact);
-  const hands=makeHands(scene,keep,compact);
-  const space=makeCosmos(scene,keep,compact,hands);
-  const butterflies=makeButterflies(scene,keep,compact,hands);
-  const title=makeFinalTitle(camera,options.finalPhrase||'Выбирай сердцем.',24.48,false,false,0xff85b0);
+  const figures=makeFigures(scene,keep,compact);
+  const space=makeCosmos(scene,keep,compact,figures);
+  const butterflies=makeButterflies(scene,keep,compact,figures,space);
+  const title=makeFinalTitle(camera,options.finalPhrase||'Выбирай сердцем.',24.04,false,false,0xff9ec6);
   const sourceCamera=new T.PerspectiveCamera(42,1,.1,100);
   const point=new T.Vector3(),projected=new T.Vector3();
   let w=1,h=1,coarse=false;
@@ -85,8 +91,8 @@ export async function makeStory(host,imageUrl,options={}){
     opening.faceMat.depthWrite=forward===0;
     opening.faceMat.opacity=1-through;
     opening.card.children[0].renderOrder=forward>0?5:0;
-    if(t>8.4)voyage(camera,t);
-    hands.update(t);
+    if(t>8.4)voyage(camera,t,raw);
+    figures.update(t,raw);
     space.update(t,camera,through);
     butterflies.update(t,narrow);
     title.render(t,titleStart);
