@@ -1,13 +1,13 @@
 import * as T from '../vendor/three/three.module.min.js';
 import {asciiPass,textTiles} from './wheel-ascii.js';
-import {titleLines} from './wheel-bubble.js';
+import {loadTitleFont,titleLines} from './wheel-bubble.js';
 import {makeOpening,openingCamera} from './wheel-common.js';
 import {makeGlass} from './tower-glass.js';
 import {makeTowerWorld,ease,noise,floorY,glassImpact,sproutRoot} from './tower-world.js';
 import {makeGarden} from './tower-garden.js';
 
 export async function makeStory(host,imageUrl,options={}) {
-  await document.fonts.ready;
+  await Promise.all([document.fonts.ready,loadTitleFont()]);
   const image=await new Promise((resolve,reject)=>{
     const artwork=new Image();
     artwork.onload=()=>resolve(artwork);

@@ -1,14 +1,14 @@
 // Story geometry and deterministic timeline. No randomness or tarot state is stored.
 import * as T from '../vendor/three/three.module.min.js';
 import {asciiPass,textTiles} from './wheel-ascii.js';
-import {titleLines} from './wheel-bubble.js';
+import {loadTitleFont,titleLines} from './wheel-bubble.js';
 import {makeOpening,openingCamera} from './wheel-common.js';
 const clamp=x=>Math.min(1,Math.max(0,x));
 const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
 const ramp=(t,a,b)=>smooth((t-a)/(b-a));
 const noise=n=>{const x=Math.sin(n*127.1+4.7)*43758.5453;return x-Math.floor(x);};
 export async function makeStory(host,imageUrl,options={}) {
-  await document.fonts.ready;
+  await Promise.all([document.fonts.ready,loadTitleFont()]);
   const image=await new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src=imageUrl;});
   const small=innerWidth<650, resources=[];
   const keep=r=>(resources.push(r),r);
