@@ -45,6 +45,11 @@ export function makeEye(parent,keep,compact,lunar){
           iris=mix(iris,vec3(.67,.26,.78),smoothstep(.2,.8,smoothNoise(vec2(a*7.,r*4.)))*.57);
           vec2 moonUV=p/radius*.46+vec2(.55+time*.014,.52);
           iris+=texture2D(lunar,moonUV).rgb*vec3(.46,.51,.63)*smoothstep(.17,.95,pupil+.35);
+          vec2 moonlet=p-vec2(-.66,.70);
+          float moonDisk=1.-smoothstep(.34,.38,length(moonlet));
+          float craters=texture2D(lunar,moonlet*.76+vec2(.60,.54)).r;
+          iris=mix(iris,vec3(.57,.71,.83)*craters*(1.2+moonlet.y),
+            moonDisk*smoothstep(.02,.24,pupil)*(1.-smoothstep(.55,.95,pupil)));
           iris*=.27+.79*(1.-smoothstep(.78,.99,ring));
           iris+=vec3(.56,.64,.97)*exp(-abs(ring-.85)*32.)*.2;
           float well=.42+pupil*1.68;

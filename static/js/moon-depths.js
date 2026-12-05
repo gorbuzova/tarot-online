@@ -19,6 +19,32 @@ const clockVertex=`
     gl_Position=projectionMatrix*view;
   }`;
 
+function mergeTubes(parts){
+  const vertexCount=parts.reduce((sum,part)=>sum+part.attributes.position.count,0);
+  const merged=new T.BufferGeometry();
+  for(const name of ['position','normal','uv']){
+    const stride=parts[0].attributes[name].itemSize;
+    const data=new Float32Array(vertexCount*stride);
+    let offset=0;
+    for(const part of parts){
+      const source=part.attributes[name].array;
+      data.set(source,offset);
+      offset+=source.length;
+    }
+    merged.setAttribute(name,new T.BufferAttribute(data,stride));
+  }
+  const indexCount=parts.reduce((sum,part)=>sum+part.index.count,0);
+  const indices=new Uint16Array(indexCount);
+  let indexOffset=0,vertexOffset=0;
+  for(const part of parts){
+    for(const index of part.index.array)indices[indexOffset++]=index+vertexOffset;
+    vertexOffset+=part.attributes.position.count;
+    part.dispose();
+  }
+  merged.setIndex(new T.BufferAttribute(indices,1));
+  return merged;
+}
+
 export function makeJellyField(parent,keep,compact){
   const field=new T.Group();
   parent.add(field);
@@ -28,21 +54,22 @@ export function makeJellyField(parent,keep,compact){
   ].map(p=>new T.Vector2(...p));
   const bell=keep(new T.LatheGeometry(profile,compact?36:56));
   const tubes=[];
-  for(let i=0;i<20;i++){
+  for(let i=0;i<20;i+=compact?2:1){
     const angle=i*tau/20,len=1.5+random(i)*1.5;
     const points=Array.from({length:11},(_,n)=>{
       const progress=n/10, r=.92+Math.sin(progress*7+i)*.15*progress;
       return new T.Vector3(Math.cos(angle)*r,-.15-progress*len,Math.sin(angle)*r);
     });
-    tubes.push(keep(new T.TubeGeometry(new T.CatmullRomCurve3(points),21,.014+random(i+31)*.009,4,false)));
+    tubes.push(new T.TubeGeometry(new T.CatmullRomCurve3(points),21,.014+random(i+31)*.009,4,false));
   }
   const frills=Array.from({length:4},(_,i)=>{
     const points=Array.from({length:19},(_,n)=>{
       const p=n/18, a=i*tau/4+p*12;
       return new T.Vector3(Math.cos(a)*(.16+p*.22),.23-p*2.05,Math.sin(a)*(.12+p*.27));
     });
-    return keep(new T.TubeGeometry(new T.CatmullRomCurve3(points),28,.052,6,false));
+    return new T.TubeGeometry(new T.CatmullRomCurve3(points),28,.052,6,false);
   });
+  const tendrils=keep(mergeTubes([...tubes,...frills]));
   const colors=[0x6bbaff,0x52e6f4,0xa96cf6,0xe68cce,0x91cfff];
   const heroes=[
     [-1.52,-2.62,-2.3,.96], [1.65,-2.72,-5.0,1.37],[-2.8,-4.18,-8.6,1.42],
@@ -83,8 +110,7 @@ export function makeJellyField(parent,keep,compact){
           gl_FragColor=vec4(tint*(.58+bands*.79)*shine,(1.-vUv.x*.56)*veil);
         }`,
     }));
-    for(let n=0;n<tubes.length;n+=compact?2:1)jelly.add(new T.Mesh(tubes[n],filaments));
-    for(const tube of frills)jelly.add(new T.Mesh(tube,filaments));
+    jelly.add(new T.Mesh(tendrils,filaments));
     return {jelly,uniforms,origin};
   });
   const bubbleGeo=keep(new T.BufferGeometry());
@@ -189,7 +215,7 @@ export function makeMirrors(parent,keep,compact,lunar,water){
     }
   }
   const eyeCenter=new T.Vector3(0,-4.15,-29);
-  return {group,update(t,rise,bend,gather,visibility){
+  return {group,update(t,rise,bend,gather,visibility,eyeScale){
     group.visible=visibility>0;
     if(!group.visible)return;
     for(const {mesh,material,x,y,z,w,h,side,row} of tiles){
@@ -208,7 +234,9 @@ export function makeMirrors(parent,keep,compact,lunar,water){
       mesh.scale.set(w,h,1);
       if(gather>0){
         const theta=(row*4+side)/(rows*4)*tau;
-        spirit.set(eyeCenter.x+Math.cos(theta)*5.1,eyeCenter.y+Math.sin(theta)*1.75,eyeCenter.z+.19);
+        const xEye=Math.cos(theta)*5.1;
+        const yEye=Math.sign(Math.sin(theta))*Math.abs(Math.sin(theta))**1.5*1.35;
+        spirit.set(eyeCenter.x+xEye*eyeScale,eyeCenter.y+yEye*eyeScale,eyeCenter.z+.19);
         mesh.position.lerp(spirit,gather);
         mesh.rotation.x*=1-gather;
         mesh.rotation.y*=1-gather;

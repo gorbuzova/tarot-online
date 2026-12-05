@@ -75,7 +75,7 @@ export async function makeStory(host,imageUrl,options={}){
   const mirrors=makeMirrors(scene,keep,compact,sea.lunar,{value:reflection.texture});
   const eye=makeEye(scene,keep,compact,sea.lunar);
   const vortex=makeVortex(scene,keep,compact,sea.lunar);
-  const finalTitle=makeFinalTitle(camera,options.finalPhrase||'Не всё то, чем кажется.',29.38,compact,false,0xc4e8ff);
+  const finalTitle=makeFinalTitle(camera,options.finalPhrase||'Не всё то, чем кажется.',29.38,false,false,0xc4e8ff);
   const sourceCamera=new T.PerspectiveCamera(42,1,.08,145);
   const sample=new T.Vector3(), inside=new T.Vector3();
   let w=1,h=1,coarse=false,lastReflection=-100,lastFrame=-1;
@@ -153,7 +153,7 @@ export async function makeStory(host,imageUrl,options={}){
     lastFrame=t;
     jellies.update(t,ease(t,11.74,12.39)*(1-ease(t,16.48,18.42)),dream);
     const eyeScale=T.MathUtils.clamp(camera.aspect/.99,.45,1);
-    mirrors.update(t,hall,unwind,form,(1-ease(t,20.72,22.01))*ease(t,15.04,15.82));
+    mirrors.update(t,hall,unwind,form,(1-ease(t,20.72,22.01))*ease(t,15.04,15.82),eyeScale);
     eye.group.scale.setScalar(eyeScale);
     eye.update(t,fill*(1-ease(t,24.20,24.78)),open,dilation);
     vortex.update(t,ease(t,23.47,24.66)*(1-ease(t,27.04,29.24)));
