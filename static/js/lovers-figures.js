@@ -2,12 +2,12 @@ import * as T from '../vendor/three/three.module.min.js';
 
 const ease=T.MathUtils.smoothstep;
 export const meetingTime=18.47;
-const palm=new T.Vector3(1.978,1.049,.276);
+export const meetingHeight=.72;
 // Each horizontal section describes back, front and half-width, in that order.
 const profiles=[
   {
     trunk:[
-      [-.85,-.37,.11,.17],[-.63,-.50,.24,.43],[-.39,-.55,.29,.49],
+      [-3.04,-.94,-.92,.025],[-2.68,-.94,-.74,.085],[-2.23,-.88,-.43,.17],[-1.78,-.75,-.10,.25],[-1.29,-.58,.11,.35],[-.85,-.44,.22,.41],[-.63,-.50,.24,.43],[-.39,-.55,.29,.49],
       [-.10,-.39,.27,.39],[.23,-.33,.25,.325],[.53,-.40,.42,.375],
       [.76,-.44,.50,.414],[.97,-.44,.39,.45],[1.16,-.37,.27,.474],
       [1.32,-.27,.20,.353],[1.43,-.22,.16,.18],
@@ -25,11 +25,11 @@ const profiles=[
       [2.22,-.47,-.15,.317],[2.5,-.36,.10,.291],[2.67,-.22,.245,.17],
       [2.735,-.085,.121,.043],
     ],
-    hip:.245, thigh:.253, calf:.165, shoulder:.444, upper:.191, foot:.23,
+    shoulder:.413, upper:.166,
   },
   {
     trunk:[
-      [-.85,-.35,.17,.17],[-.61,-.48,.232,.37],[-.35,-.49,.27,.42],
+      [-3.08,-1.03,-1.01,.026],[-2.68,-.98,-.73,.085],[-2.23,-.89,-.40,.19],[-1.78,-.73,-.052,.26],[-1.29,-.59,.138,.36],[-.85,-.48,.24,.41],[-.61,-.48,.232,.37],[-.35,-.49,.27,.42],
       [-.05,-.38,.33,.396],[.29,-.39,.38,.43],[.62,-.43,.46,.49],
       [.86,-.47,.54,.532],[1.06,-.465,.48,.54],[1.24,-.39,.33,.552],
       [1.39,-.30,.22,.38],[1.5,-.25,.21,.23],
@@ -45,15 +45,8 @@ const profiles=[
       [2.14,-.393,-.24,.21],[2.32,-.405,-.115,.29],[2.49,-.375,.34,.293],
       [2.61,-.293,.361,.244],[2.69,-.19,.271,.155],[2.72,-.09,.16,.073],
     ],
-    hip:.215, thigh:.285, calf:.185, shoulder:.519, upper:.227, foot:.275,
+    shoulder:.48, upper:.182,
   },
-];
-const fingers=[
-  [[1.822,1.079,.362,.049],[1.852,1.265,.365,.039],[1.863,1.389,.366,.032]],
-  [[1.838,1.109,.295,.052],[1.868,1.30,.297,.040],[1.883,1.443,.305,.032]],
-  [[1.832,1.081,.225,.046],[1.872,1.25,.214,.038],[1.888,1.384,.214,.028]],
-  [[1.820,1.041,.167,.041],[1.849,1.204,.155,.034],[1.869,1.308,.155,.024]],
-  [[1.746,.959,.204,.063],[1.788,.894,.147,.046],[1.868,.924,.123,.036]],
 ];
 function sectionField(sections,zOffset=0){
   const first=sections[0],last=sections.at(-1);
@@ -80,27 +73,20 @@ function sectionField(sections,zOffset=0){
   };
 }
 function anatomyField(side){
-  const {trunk,head,hair,hip,thigh,calf,shoulder,upper,foot}=profiles[side];
+  const {trunk,head,hair,shoulder,upper}=profiles[side];
   const fields=[sectionField(trunk),sectionField(head),sectionField(hair)];
   const contours=[
     // Narrow facial volumes leave the profile readable without ridges across the cheeks.
     [side===0?.391:.415,2.218,0,.068,.103,.071],
     [side===0?.451:.473,2.169,0,.058,.048,.074],
     [side===0?.402:.421,2.057,0,.043,.033,.105],
-    [.158,-2.945,.29,foot,.111,.134],[-.10,-2.745,-.36,foot,.113,.126],
-    [1.829,1.039,.271,.145,.213,.130],[-.46,-.665,-.64,.10,.196,.107],
   ];
   const paths=[
     [[-.04,1.29,0,.224],[-.035,1.56,0,.166],[.023,1.82,0,.181]],
-    [[-.09,-.48,hip,thigh],[-.043,-.93,.273,thigh*.86],[.062,-1.52,.305,.154],
-      [.016,-1.96,.307,calf],[-.038,-2.40,.29,.126],[-.042,-2.86,.289,.083]],
-    [[-.15,-.48,-hip,thigh*.96],[-.24,-.97,-.28,thigh*.81],[-.21,-1.48,-.329,.151],
-      [-.34,-1.88,-.35,calf*.92],[-.38,-2.30,-.366,.122],[-.278,-2.66,-.36,.079]],
-    [[-.115,1.18,shoulder,upper],[.115,1.029,.56,upper*.90],[.473,.689,.602,.143],
-      [.70,.615,.57,.118],[1.064,.698,.46,.112],[1.43,.834,.351,.087],[1.72,.954,.282,.076]],
-    [[-.12,1.17,-shoulder,upper],[-.35,.822,-.596,upper*.83],[-.44,.37,-.66,.127],
-      [-.48,.045,-.679,.112],[-.51,-.47,-.66,.073],[-.48,-.60,-.65,.066]],
-    ...fingers,
+    [[-.13,1.18,shoulder,upper],[-.25,.84,.50,.153],[-.34,.46,.54,.116],
+      [-.49,.12,.58,.103],[-.58,-.26,.55,.069],[-.58,-.43,.52,.082],[-.57,-.56,.50,.033]],
+    [[-.12,1.17,-shoulder,upper],[-.34,.81,-.49,.15],[-.43,.38,-.50,.107],
+      [-.60,-.04,-.49,.091],[-.73,-.44,-.45,.063],[-.80,-.61,-.43,.034]],
   ];
   const bones=paths.flatMap(path=>path.slice(1).map((end,i)=>{
     const [x,y,z,r]=path[i],ax=end[0]-x,ay=end[1]-y,az=end[2]-z;
@@ -133,8 +119,8 @@ function surface(x,y,z,fields,contours,bones){
 // One continuous surface over the muscles and curved limbs, meshed from a signed distance field.
 function meshAnatomy(compact,side){
   const surface=anatomyField(side);
-  const min=[-.89,-3.13,-.88], size=[2.99,5.98,1.76];
-  const [nx,ny,nz]=compact?[52,112,30]:[68,146,36];
+  const min=[-1.16,-3.14,-.82], size=[1.83,6,1.64];
+  const [nx,ny,nz]=compact?[38,105,26]:[49,133,33];
   const spacing=[size[0]/nx,size[1]/ny,size[2]/nz];
   const values=new Float32Array((nx+1)*(ny+1)*(nz+1));
   const index=(x,y,z)=>(z*(ny+1)+y)*(nx+1)+x;
@@ -205,23 +191,19 @@ export const bodyMotionGLSL=`
   }
   vec3 bodyMotion(vec3 p,float reach,float t,float side){
     vec3 rest=p;
-    float armHeight=smoothstep(.29,.50,rest.y)*(1.-smoothstep(1.43,1.62,rest.y));
-    float forearm=smoothstep(.51,.89,rest.x)*armHeight;
-    float arm=smoothstep(.04,.44,rest.x)*max(smoothstep(.24,.43,rest.z),smoothstep(.54,.84,rest.x))*armHeight;
-    p.xy=turn(p.xy,vec2(.70,.615),-.53*(1.-reach)*forearm);
-    p.xy=turn(p.xy,vec2(-.02,1.12),(-.83*(1.-reach)+.035*sin(t*2.1)*(1.-reach))*arm);
-    p.z+=.13*sin(3.14159*reach)*arm;
+    float arm=smoothstep(.30,.57,abs(rest.z))
+      *(1.-smoothstep(.20,1.16,rest.y));
+    p.xy=turn(p.xy,vec2(-.18,.87),arm*(.13*reach+.055*sin(t*2.7)));
+    p.z+=arm*.12*sin(t*1.83);
     float head=smoothstep(1.40,1.92,rest.y);
     p.xy=turn(p.xy,vec2(.015,1.60),(.095*(1.-reach)-.092*reach+.027*sin(t*2.))*head);
     p.xz=turn(p.xz,vec2(.06,0.),(.08-.18*reach+.045*sin(t*1.6))*head);
     float hair=(1.-side)*(1.-smoothstep(-.40,-.22,rest.x))*(1.-smoothstep(1.22,2.25,rest.y));
     p.x+=hair*(.029+.063*sin(t*2.75+rest.y*3.1));
     p.z+=hair*.105*sin(t*2.35+rest.y*3.7);
-    float leg=1.-smoothstep(-2.87,-.57,rest.y);
-    float back=1.-2.*smoothstep(-.17,.19,rest.z);
-    p.xy=turn(p.xy,vec2(-.13,-.52),leg*(.032+back*.105*sin(t*1.95))* (1.-.53*reach));
-    p.xy=turn(p.xy,vec2(rest.z>0.?-.045:-.27,rest.z>0.?-2.85:-2.65),
-      (1.-smoothstep(-2.94,-2.61,rest.y))*.115*sin(t*2.55+back));
+    float hem=1.-smoothstep(-2.95,-.65,rest.y);
+    p.x+=hem*.23*sin(t*1.55+rest.y*1.9);
+    p.z+=hem*.32*sin(t*1.81+rest.y*1.6);
     return p;
   }
 `;
@@ -233,21 +215,18 @@ function turn(p,a,b,u,v,angle){
 
 function deform(p,reach,t,side){
   const {x,y,z}=p;
-  const armHeight=ease(y,.29,.50)*(1-ease(y,1.43,1.62));
-  const forearm=ease(x,.51,.89)*armHeight;
-  const arm=ease(x,.04,.44)*Math.max(ease(z,.24,.43),ease(x,.54,.84))*armHeight;
-  turn(p,'x','y',.70,.615,-.53*(1-reach)*forearm);
-  turn(p,'x','y',-.02,1.12,(-.83+.035*Math.sin(t*2.1))*(1-reach)*arm);
-  p.z+=.13*Math.sin(Math.PI*reach)*arm;
+  const arm=ease(Math.abs(z),.30,.57)*(1-ease(y,.20,1.16));
+  turn(p,'x','y',-.18,.87,arm*(.13*reach+.055*Math.sin(t*2.7)));
+  p.z+=arm*.12*Math.sin(t*1.83);
   const head=ease(y,1.40,1.92);
   turn(p,'x','y',.015,1.60,(.095*(1-reach)-.092*reach+.027*Math.sin(t*2))*head);
   turn(p,'x','z',.06,0,(.08-.18*reach+.045*Math.sin(t*1.6))*head);
   const hair=(1-side)*(1-ease(x,-.40,-.22))*(1-ease(y,1.22,2.25));
   p.x+=hair*(.029+.063*Math.sin(t*2.75+y*3.1));
   p.z+=hair*.105*Math.sin(t*2.35+y*3.7);
-  const leg=1-ease(y,-2.87,-.57),back=1-2*ease(z,-.17,.19);
-  turn(p,'x','y',-.13,-.52,leg*(.032+back*.105*Math.sin(t*1.95))*(1-.53*reach));
-  turn(p,'x','y',z>0?-.045:-.27,z>0?-2.85:-2.65,(1-ease(y,-2.94,-2.61))*.115*Math.sin(t*2.55+back));
+  const hem=1-ease(y,-2.95,-.65);
+  p.x+=hem*.23*Math.sin(t*1.55+y*1.9);
+  p.z+=hem*.32*Math.sin(t*1.81+y*1.6);
   return p;
 }
 
@@ -256,23 +235,22 @@ export function makeFigures(scene,keep,compact){
   forms.forEach(form=>keep(form.geometry));
   const matrices=[new T.Matrix4(),new T.Matrix4()], reaches=[{value:0},{value:0}];
   const time={value:0}, exposure={value:0}, wave={value:-1}, debug={value:0};
-  const space=new T.Vector3(),point=new T.Vector3(),scale=new T.Vector3();
+  const space=new T.Vector3(),scale=new T.Vector3();
   const twist=new T.Quaternion(), euler=new T.Euler(0,0,0,'YXZ');
   function transform(side,t,result){
     const s=side===0?1:-1;
     const meeting=ease(t,16.48,meetingTime), part=ease(t,19.77,21.13);
     const drift=(1-meeting)*Math.sin(t*2.9+side*.8);
-    euler.set(s*(.055+.045*drift),s*(-.255+.17*meeting)+side*.065,
-      s*(.09-.155*meeting+.12*part+.025*drift));
+    euler.set(s*(.055+.045*drift),s*(-.164+.13*meeting)+side*.049,
+      s*(.16-.24*meeting+.12*part+.025*drift));
 
     twist.setFromEuler(euler);
     scale.set(s*(side===0?1:1.06),side===0?1:1.103,side===0?.96:1.03);
-    point.copy(palm).multiply(scale).applyQuaternion(twist);
-    space.set(-s*(1.00*(1-meeting)+part*.18),.53+s*(1-meeting)*.24+drift*.066,
-      (side===0?.44:-.46)*(1-meeting));
-    return result.compose(space.sub(point),twist,scale);
+    space.set(-s*(.96+.96*(1-meeting)+part*.25),-.14+s*(1-meeting)*.18+drift*.066,
+      (side===0?.34:-.46)*(1-meeting)+side*.15);
+    return result.compose(space,twist,scale);
   }
-  const models=[[0xffab7e,0xd53588,0xffd9a1],[0x8fe6fb,0x4058df,0xe8a7ff]].map(([main,mist,light],side)=>{
+  const models=[[0xffbf93,0x972d74,0xffe3ab],[0x8ce9ff,0x304d9e,0xc1f7ff]].map(([main,mist,light],side)=>{
     const material=keep(new T.ShaderMaterial({
       side:T.DoubleSide,
       uniforms:{time,exposure,wave,debug,reach:reaches[side],side:{value:side},
@@ -305,15 +283,17 @@ export function makeFigures(scene,keep,compact){
           float grain=noise(floor(local*58.));
           float gas=sin(local.x*8.+local.y*6.8+local.z*11.+time*.85
             +sin(local.y*3.1-local.z*7.)*1.95)*.5+.5;
-          float distanceToPalm=length((local-vec3(1.98,1.05,.27))*vec3(.80,.96,1.2));
+          float distanceToPalm=length((local-vec3(.55,.84,0.))*vec3(.82,.95,1.1));
           float falloff=smoothstep(.06,1.0,wave*1.65-distanceToPalm*.26);
-          float density=exposure*(1.-falloff)*(.92+edge*.08);
+          float hem=smoothstep(-3.06,-.70,local.y);
+          float strands=.55+.45*sin(local.x*37.+local.y*2.9+local.z*15.+time*2.);
+          float density=exposure*(1.-falloff)*mix(.12*strands,.90+.10*edge,hem);
           if(grain>mix(density,1.,debug))discard;
           float key=max(0.,dot(n,normalize(vec3(-.25,.65,.72))));
           float beam=step(0.,wave)*exp(-pow((distanceToPalm-wave*5.7)*1.57,2.));
-          vec3 color=mix(mist,base,.28+gas*.58)*(.57+.56*key)
-            +edge*light*.49+beam*light*.77;
-          color+=light*(pow(grain,16.)*.44+pow(gas,14.)*.15);
+          vec3 color=mix(mist,base,.10+gas*.62)*(.23+.50*key)
+            +edge*light*.81+beam*light*.59;
+          color+=light*(pow(grain,12.)*.48+pow(gas,10.)*.24+strands*(1.-hem)*.34);
           float longHair=(1.-side)*(1.-smoothstep(-.49,-.33,local.x))*smoothstep(.69,1.10,local.y);
           color=mix(color,color*vec3(.93,.55,1.12),longHair*.45);
           vec3 anatomy=mix(vec3(.29,.27,.39),vec3(.90,.77,.71),key*.82+edge*.13);
