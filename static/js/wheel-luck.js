@@ -144,7 +144,7 @@ export function makeLuck(scene,keep,compact,gold,green){
 
   function circle(i,t,r,narrow,out){
     const theta=i+(t-events.wheelHolds)*-.69;
-    const radius=r*(narrow?.77:1);
+    const radius=r*(narrow?.61:1);
     return out.set(spinCenter.x+Math.cos(theta)*radius,spinCenter.y+Math.sin(theta)*radius,
       spinCenter.z+Math.cos(theta*.7)*.10);
   }

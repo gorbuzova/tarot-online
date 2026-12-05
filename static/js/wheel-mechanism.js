@@ -454,6 +454,8 @@ export function mechanismCamera(camera,t){
   camera.position.x+=(camera.position.x-look.x)*narrow*.28*ease(t,8.4,9.05);
   camera.position.z+=(camera.position.z-look.z)*narrow*(.255+.145*ease(t,8.4,9.05))*
     (1-.36*ease(t,9.02,9.85));
+  camera.position.z+=narrow*(.72*ease(t,13.50,14.05)*(1-ease(t,14.65,15.20))
+    +.82*ease(t,19.86,21.02)*(1-ease(t,23.40,24.22)));
   camera.lookAt(look);
   camera.rotateZ(.086*Math.sin((t-8.4)*2.21)*ease(t,8.4,9.7)*(1-ease(t,26.1,28.22)));
 }
