@@ -135,7 +135,7 @@ export function makeSkylands(scene,keep,compact){
     const along=8-cluster*4.77;
     const cx=(cluster%2?-1:1)*(9+random(cluster+44)*25);
     o.position.set(cx+(i%7-3)*radius*1.03,-6.4+random(cluster+12)*11+(random(i+13)-.5)*2.2,along+(random(i+34)-.5)*3.1);
-    o.scale.set(radius*1.65,radius*.61,radius);
+    o.scale.set(radius*1.65,radius*(.63+random(i+525)*.28),radius);
     c.setHex([0xffdbbe,0xe4c6de,0xffe6d9,0xc0d9fa][i%4]);
   });
 

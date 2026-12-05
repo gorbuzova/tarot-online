@@ -5,6 +5,81 @@ const tau=Math.PI*2;
 const random=i=>T.MathUtils.euclideanModulo(Math.sin(i*139.31+5.73)*43758.54,1);
 export const finalPortal=new T.Vector3(-.84,7.2,-165);
 
+function makeBeyond(parent,keep,compact){
+  const bloom=new T.Group();
+  parent.add(bloom);
+  const mesh=makeKit(keep).mesh;
+  const colors=[0xf08cac,0xffd18c,0x83dbc8,0xa0b9f4,0xc0a1ec];
+  const materials=colors.map(color=>keep(new T.MeshBasicMaterial({
+    color,transparent:true,depthWrite:false,side:T.DoubleSide,fog:false,
+  })));
+  const sunMaterial=keep(new T.ShaderMaterial({
+    uniforms:{fade:{value:0}},transparent:true,depthWrite:false,
+    vertexShader:`varying vec2 tile;void main(){tile=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`
+      varying vec2 tile; uniform float fade;
+      void main(){
+        vec2 p=tile*2.-1.;float r=length(p);
+        float horizon=sin(p.y*33.+sin(p.x*7.)*1.4)*.078;
+        float circle=1.-smoothstep(.53,.56,r);
+        float gold=exp(-r*r*5.)*(1.-smoothstep(.82,1.,r));
+        gl_FragColor=vec4(mix(vec3(.86,.29,.47),vec3(1.,.84,.53),.53+p.y*.41+horizon),
+          (circle*.88+gold*.38)*fade);
+      }`,
+  }));
+  mesh(bloom,new T.PlaneGeometry(34,34),sunMaterial,1.7,12.95,-213.50).renderOrder=-2;
+  const threads=[];
+  for(let i=0;i<11;i++){
+    const vertices=[], uv=[], indices=[];
+    const segments=compact?33:59;
+    for(let n=0;n<=segments;n++){
+      const p=n/segments;
+      const z=-169-p*41;
+      const x=Math.sin(p*8+i*1.58)*(.65+6*p)+(i%2?1:-1)*(2.2+i*.52)*(1+p*.61);
+      const y=7+Math.sin(p*10+i*.91)*(1.12+2.25*p)+(i-5)*.49;
+      const width=(.07+.38*Math.sin(Math.PI*p))*(1+i*.09);
+      for(const side of [-1,1]){
+        vertices.push(x+width*side,y+width*side*Math.cos(p*9+i)*.76,z);
+        uv.push(p,.5+side*.5);
+      }
+      if(n){
+        const k=n*2;
+        indices.push(k-2,k-1,k,k,k-1,k+1);
+      }
+    }
+    const geometry=new T.BufferGeometry();
+    geometry.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+    geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+    geometry.setIndex(indices);
+    const thread=mesh(bloom,geometry,materials[i%materials.length]);
+    thread.frustumCulled=false;threads.push(thread);
+  }
+  const crystals=new T.InstancedMesh(keep(new T.IcosahedronGeometry(1,1)),materials[2],compact?46:96);
+  crystals.frustumCulled=false;
+  const dummy=new T.Object3D(), tint=new T.Color();
+  for(let i=0;i<crystals.count;i++){
+    const theta=i*2.399,r=3.0+random(i+61)*15.8;
+    const w=.08+random(i+27)**2*.56;
+    dummy.position.set(finalPortal.x+Math.cos(theta)*r,finalPortal.y+Math.sin(theta)*r*.49,-169.8-random(i+32)*42);
+    dummy.scale.set(w,w*(.45+random(i+82)*3),w);
+    dummy.rotation.set(i,.48*i,-i*.71);dummy.updateMatrix();
+    crystals.setMatrixAt(i,dummy.matrix);
+    tint.setHex(colors[i%colors.length]);crystals.setColorAt(i,tint);
+  }
+  bloom.add(crystals);
+  return t=>{
+    const brightness=ease(t,28.10,29.03)*(1-ease(t,29.67,31.29));
+    bloom.visible=brightness>0;
+    if(!bloom.visible)return;
+    sunMaterial.uniforms.fade.value=brightness;
+    for(const [i,material] of materials.entries())material.opacity=brightness*(.61+i*.035);
+    threads.forEach((thread,i)=>{
+      thread.position.y=Math.sin(t*1.42+i)*.27;
+      thread.position.x=.38*Math.cos(t*1.22+i*1.97);
+    });
+  };
+}
+
 function framePath(target,w,h,peak){
   if(peak===0){
     target.moveTo(-w,0);target.lineTo(w,0);target.lineTo(w,h);target.lineTo(-w,h);target.closePath();
@@ -159,6 +234,7 @@ export function makeDoors(scene,keep,compact){
   add(finalPortal.x,finalPortal.y-2.85,finalPortal.z,2.18,24,true);
 
   const glimmer=new T.Group();scene.add(glimmer);
+  const animateBeyond=makeBeyond(glimmer,keep,compact);
   const count=compact?95:220;
   const starMat=keep(new T.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false,fog:false}));
   const fragments=new T.InstancedMesh(keep(new T.OctahedronGeometry(.075,0)),starMat,count);
@@ -173,9 +249,10 @@ export function makeDoors(scene,keep,compact){
     const p=Math.max(0,age);
     const angle=i*2.399+p*(.65+random(i+35)*.45);
     const radius=(.08+random(i+98)*.75)+(random(i+57)*3.1+.63)*p;
+    const outward=i%3===0?1:-1;
     return target.set(finalPortal.x+Math.cos(angle)*radius,
       finalPortal.y+Math.sin(angle)*radius*.64+.32*p,
-      finalPortal.z-2.5+p*(5.2+random(i+5)*9.4));
+      finalPortal.z-1.6+p*outward*(7.1+random(i+5)*13.0));
   }
   const pathMat=keep(new T.MeshBasicMaterial({color:0xffe6ae,fog:false,transparent:true,depthWrite:false}));
   const loops=[];
@@ -203,6 +280,7 @@ export function makeDoors(scene,keep,compact){
     }
     glimmer.visible=t>27.11&&t<31.75;
     if(!glimmer.visible)return;
+    animateBeyond(t);
     const fade=1-ease(t,29.24,31.72);
     starMat.opacity=fade;
     pathMat.opacity=ease(t,27.1,28.16)*(1-ease(t,29.41,31.12))*.79;
