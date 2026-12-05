@@ -3,6 +3,8 @@ import * as T from '../vendor/three/three.module.min.js';
 import {asciiPass} from './wheel-ascii.js';
 import {loadTitleFont} from './wheel-bubble.js';
 import {FINAL_TITLE_DISTANCE,FINAL_TITLE_Y,makeFinalTitle,makeOpening,openingCamera} from './wheel-common.js';
+import {cabinetPosition,makeMechanism,mechanismCamera,wheelEvents as events} from './wheel-mechanism.js';
+import {makeLuck} from './wheel-luck.js';
 const clamp=x=>Math.min(1,Math.max(0,x));
 const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
 const ramp=(t,a,b)=>smooth((t-a)/(b-a));
@@ -15,12 +17,13 @@ export async function makeStory(host,imageUrl,options={}) {
   const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
   renderer.setPixelRatio(1);renderer.setClearColor(0x010208);renderer.outputColorSpace=T.SRGBColorSpace;
   host.replaceChildren(renderer.domElement);
-  const pass=asciiPass(renderer),scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.1,100);
+  const pass=asciiPass(renderer),scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.1,160);
   scene.add(camera);
   const ambient=new T.HemisphereLight(0xdce9ff,0x302039,2.4);scene.add(ambient);
   const key=new T.DirectionalLight(0xffe3b2,4.2);key.position.set(-4,6,8);scene.add(key);
   const fill=new T.DirectionalLight(0x8bcaff,2.8);fill.position.set(5,2,4);scene.add(fill);
-  const glow=new T.PointLight(0xffac20,35,22);glow.position.set(0,-1,5);scene.add(glow);
+  const glow=new T.PointLight(0xffac20,42,18);scene.add(glow);
+  const strikeLight=new T.PointLight(0x84e7ee,0,13);scene.add(strikeLight);
   function mat(color,metal=.2,rough=.35){return keep(new T.MeshStandardMaterial({color,metalness:metal,roughness:rough,transparent:true}));}
   const gold=mat(0xffc33e,.72,.23),red=mat(0xb51d53,.4,.3),blue=mat(0x21449b,.4,.28),dark=mat(0x070b1a,.3,.3),cream=mat(0xfff0cc,.15,.3),green=mat(0x39df64,.3,.28);
   function mesh(geo,material,parent){const m=new T.Mesh(keep(geo),material);parent.add(m);return m;}
@@ -41,12 +44,7 @@ export async function makeStory(host,imageUrl,options={}) {
       const cx=383/814*512,cy=720/1437*904,r=225/814*512;
       ctx.save();ctx.translate(cx,cy);ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.clip();ctx.rotate(angle);ctx.drawImage(image,-cx,-cy,512,904);ctx.restore();}
   });
-  // Wheel portal carries the expanding illustration into the machine shot.
-  const portal=new T.Group();scene.add(portal);
-  const diskCanvas=document.createElement('canvas');diskCanvas.width=diskCanvas.height=512;
-  const dc=diskCanvas.getContext('2d');dc.beginPath();dc.arc(256,256,252,0,Math.PI*2);dc.clip();dc.drawImage(image,130,467,505,505,0,0,512,512);
-  const disk=mesh(new T.CircleGeometry(2.5,96),keep(new T.MeshBasicMaterial({map:texture(diskCanvas),transparent:true})),portal);
-
+  const mechanism=makeMechanism(scene,keep,small,image);
   // Large filled retro cabinet, curved gold shell, recessed reels and payout tray.
   const machine=new T.Group();scene.add(machine);
   solid(machine,5.3,5.8,1.3,.55,gold).position.set(0,-.1,-.8);
@@ -76,155 +74,119 @@ export async function makeStory(host,imageUrl,options={}) {
   const handle=mesh(new T.SphereGeometry(.27,24,16),red,machine);handle.position.set(3.15,.96,.2);
   for(const x of [-1.65,1.65])box(machine,.5,.5,1.3,x,-3.15,-.1,dark);
 
-  // Three instanced surfaces per coin: solid edge, front relief ring and reverse ring.
-  const coinCount=small?85:150, dummy=new T.Object3D();
-  const coinGeo=keep(new T.CylinderGeometry(.25,.25,.075,24));coinGeo.rotateX(Math.PI/2);
-  const rimGeo=keep(new T.TorusGeometry(.20,.022,5,24));rimGeo.translate(0,0,.045);
-  const stampGeo=keep(new T.CylinderGeometry(.09,.09,.014,6));stampGeo.rotateX(Math.PI/2);stampGeo.translate(0,0,.05);
-  const coinFade=new T.InstancedBufferAttribute(new Float32Array(coinCount),1);
-  const coinMaterial=keep(gold.clone());
-  coinMaterial.onBeforeCompile=shader=>{
-    shader.vertexShader='attribute float coinFade; varying float vCoinFade;\n'+shader.vertexShader.replace(
-      '#include <begin_vertex>','#include <begin_vertex>\nvCoinFade=coinFade;');
-    shader.fragmentShader='varying float vCoinFade;\n'+shader.fragmentShader.replace(
-      '#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
-      float grain=fract(sin(dot(floor(gl_FragCoord.xy*.45),vec2(12.9898,78.233)))*43758.5453);
-      if(grain<vCoinFade)discard;`);
-  };
-  const coinMeshes=[coinGeo,rimGeo,stampGeo].map(geo=>{
-    geo.setAttribute('coinFade',coinFade);
-    const mesh=new T.InstancedMesh(geo,coinMaterial,coinCount);
-    mesh.frustumCulled=false;
-    scene.add(mesh);
-    return mesh;
-  });
-
-  // Four heart-shaped leaflets and a curved stem, merged into one instanced geometry.
-  const heart=new T.Shape();heart.moveTo(0,0);heart.bezierCurveTo(-.56,.36,-.46,.92,0,.65);heart.bezierCurveTo(.46,.92,.56,.36,0,0);
-  const parts=[];
-  for(let n=0;n<4;n++){let geo=new T.ExtrudeGeometry(heart,{depth:.065,bevelEnabled:true,bevelThickness:.025,bevelSize:.025,bevelSegments:1,steps:1,curveSegments:8});if(geo.index)geo=geo.toNonIndexed();geo.rotateZ(n*Math.PI/2);parts.push(geo);}
-  let stem=new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(0,0,0),new T.Vector3(.08,-.6,0),new T.Vector3(.4,-1,0)]),8,.035,5,false);if(stem.index)stem=stem.toNonIndexed();parts.push(stem);
-  const merged=keep(new T.BufferGeometry());
-  for(const name of ['position','normal','uv']){const length=parts.reduce((sum,g)=>sum+g.attributes[name].array.length,0);const data=new Float32Array(length);let off=0;for(const g of parts){data.set(g.attributes[name].array,off);off+=g.attributes[name].array.length;}merged.setAttribute(name,new T.BufferAttribute(data,parts[0].attributes[name].itemSize));}
-  parts.forEach(g=>g.dispose());
-  const cloverCount=small?38:70,clovers=new T.InstancedMesh(merged,green,cloverCount);clovers.frustumCulled=false;scene.add(clovers);
-  const sparkCount=small?120:260, sparkGeo=keep(new T.BufferGeometry()),sparkPos=new Float32Array(sparkCount*3);
-  sparkGeo.setAttribute('position',new T.BufferAttribute(sparkPos,3));
-  const sparks=new T.Points(sparkGeo,keep(new T.PointsMaterial({color:0xffd574,size:.055,transparent:true})));scene.add(sparks);
-
-  const ending=makeFinalTitle(camera,options.finalPhrase||'Удача любит смелых.',21.45,small,true);
-  const coinPosition=new T.Vector3();
-  const releaseCamera=new T.PerspectiveCamera(42,1,.1,100);
-  const projectedCoin=new T.Vector3();
-  let releases=[];
-  function locateCoin(index,time,narrow,out){
-    const age=time-11.65-index/coinCount*1.9;
-    const vx=(noise(index+1)-.5)*(narrow?5.5:11);
-    const vy=5+noise(index+9)*5;
-    const vz=1+noise(index+18)*1.8;
-    const swirl=ramp(time,13,16)*age;
-    return out.set(vx*age+Math.sin(swirl+index)*swirl*.5,
-      -1.7+vy*age-3.1*age*age,1+vz*age);
+  const reverseCrank=mesh(new T.TorusGeometry(.61,.10,8,32),gold,machine);
+  reverseCrank.position.set(2.48,.46,-.20);
+  reverseCrank.rotation.y=Math.PI/2;
+  for(let n=0;n<16;n++){
+    const theta=n/16*Math.PI*2;
+    box(reverseCrank,.13,.20,.19,blue,Math.cos(theta)*.62,Math.sin(theta)*.62,0).rotation.z=theta;
   }
-  function prepareCoinReleases(){
-    // Catch coins at different points on their original trajectories, before they exit the frame.
-    const narrow=camera.aspect<.8;
-    releaseCamera.aspect=camera.aspect;
-    releaseCamera.updateProjectionMatrix();
-    releases=Array.from({length:coinCount},(_,index)=>{
-      const latest=14.9+noise(index+177)*1.4;
-      const born=11.65+index/coinCount*1.9;
-      for(let time=latest;time>=Math.max(13.5,born+.3);time-=.1){
-        locateCoin(index,time,narrow,coinPosition);
-        releaseCamera.position.set(Math.sin((time-8)*.7)*.45,.15,narrow?13.5:10.8);
-        releaseCamera.lookAt(0,0,0);
-        releaseCamera.updateMatrixWorld();
-        projectedCoin.copy(coinPosition).project(releaseCamera);
-        if(Math.abs(projectedCoin.x)<.77&&Math.abs(projectedCoin.y)<.73&&projectedCoin.z<1){
-          return {time,screen:projectedCoin.clone(),
-            depth:-coinPosition.applyMatrix4(releaseCamera.matrixWorldInverse).z};
-        }
-      }
-      return null;
-    });
-    // Keep each patch of light aligned with its coin when entering the camera-relative title.
-    const visible=releases.filter(Boolean);
-    const halfHeight=Math.tan(T.MathUtils.degToRad(21));
-    ending.setSources(i=>{
-      const release=visible[i%visible.length];
-      const angle=noise(i+73)*Math.PI*2;
-      const radius=.20+.40*noise(i+201);
-      const depth=release?.depth??FINAL_TITLE_DISTANCE;
-      const y=halfHeight*depth;
-      return new T.Vector4((release?.screen.x??0)*y*camera.aspect+Math.cos(angle)*radius,
-        (release?.screen.y??0)*y-FINAL_TITLE_Y+Math.sin(angle)*radius,
-        FINAL_TITLE_DISTANCE-depth,release?.time??14);
-    });
-  }
+  const luck=makeLuck(scene,keep,small,gold,green);
+  const ending=makeFinalTitle(camera,options.finalPhrase||'Удача любит смелых.',events.title,small,true);
+  const releaseCamera=new T.PerspectiveCamera(42,1,.1,160);
+  const coinPosition=new T.Vector3(),projected=new T.Vector3();
+  const coincidence=new T.Vector3(),lightOffset=new T.Vector3(2.3,1.2,2.4);
   let w=1,h=1,coarse=false;
+
   function resize(){
-    w=host.clientWidth;h=host.clientHeight;
-    const ratio=Math.min(1,1600/w,1000/h);
+    w=Math.max(1,host.clientWidth);h=Math.max(1,host.clientHeight);
+    const ratio=Math.min(coarse?.65:1,1600/w,1000/h);
     renderer.setSize(Math.round(w*ratio),Math.round(h*ratio),false);
-    camera.aspect=w/h;camera.updateProjectionMatrix();
-    pass.resize(w,h,coarse);
-    prepareCoinReleases();
+    camera.aspect=releaseCamera.aspect=w/h;
+    camera.updateProjectionMatrix();releaseCamera.updateProjectionMatrix();
+    pass.resize(w,h,coarse,coarse?.62:.87);
+    const halfHeight=Math.tan(T.MathUtils.degToRad(21))*FINAL_TITLE_DISTANCE;
+    const sources=Array.from({length:luck.coinCount},(_,i)=>{
+      const time=luck.releaseTime(i);
+      mechanismCamera(releaseCamera,time);
+      releaseCamera.updateMatrixWorld();
+      luck.locateCoin(i,time,camera.aspect<.8,coinPosition);
+      projected.copy(coinPosition).project(releaseCamera);
+      return {x:T.MathUtils.clamp(projected.x,-.94,.94)*halfHeight*camera.aspect,
+        y:T.MathUtils.clamp(projected.y,-.89,.89)*halfHeight-FINAL_TITLE_Y,time};
+    });
+    // Every glyph starts at the projection of an actual coin in that section of the wheel.
+    ending.setSources(i=>{
+      const source=sources[i%sources.length],r=.16+noise(i+9)*.26,angle=noise(i+64)*Math.PI*2;
+      return new T.Vector4(source.x+Math.cos(angle)*r,source.y+Math.sin(angle)*r,
+        (noise(i+94)-.5)*.51,source.time);
+    });
   }
-  resize();addEventListener('resize',resize);
+
+  function cabinet(t){
+    machine.visible=t>=events.cabinet&&t<27.35;
+    if(!machine.visible)return;
+    const wind=ramp(t,24.71,27.35);
+    const pull=ramp(t,events.cabinet,20.26);
+    const handlePull=ramp(t,events.spin-.16,events.spin+.28)*(1-ramp(t,events.spin+.38,events.spin+.91));
+    machine.position.copy(cabinetPosition).add(coincidence.set(Math.sin(wind*5)*wind*1.72,wind*.64,-(1-pull)*2.22-2.7*wind));
+    machine.scale.setScalar(1-wind*.76);
+    machine.rotation.set(wind*.40,.12*(1-ramp(t,20.4,22.09))+wind*2.7,-wind*.58);
+    shaft.rotation.z=-.24-handlePull*.40;
+    handle.position.set(3.15+handlePull*.39,.96-handlePull*.24,.20);
+    reverseCrank.rotation.x=t*3.1*ramp(t,18.86,events.spin);
+    for(let i=0;i<reels.length;i++){
+      const stop=events.stops[i],age=t-stop,progress=clamp((t-events.spin)/(stop-events.spin));
+      const reel=reels[i];
+      reel.tex.offset.y=.875+(1-progress)**3*21;
+      reel.body.rotation.x=(1-progress)*38;
+      const accent=age>0&&age<.52?Math.sin(age/.52*Math.PI):0;
+      reel.trim.emissive.set(0xffb33e);
+      reel.trim.emissiveIntensity=accent*.96;
+      reel.group.position.y=.35+(age>0&&age<.42?Math.sin(age*20)*.058:0);
+    }
+  }
+
+  resize();
+  addEventListener('resize',resize);
   function render(t,raw=false){
     const narrow=camera.aspect<.8;
     const viewWidth=openingCamera(camera,t);
-    opening.render(t,narrow,viewWidth);
-    ending.render(t,13.5);
+    opening.render(Math.min(t,8.39),narrow,viewWidth);
+    // Raise the paper to enter the centre of its printed wheel before the metal face takes over.
+    const push=ramp(t,8.18,8.94),cross=ramp(t,8.26,9.12);
+    opening.card.visible=opening.card.visible&&cross<1;
+    opening.card.position.z+=push*3.33;
+    opening.card.position.y+=push*.26;
+    opening.card.scale.multiplyScalar(1+push*.43);
+    opening.faceMat.transparent=push>0;
+    opening.faceMat.depthWrite=push===0;
+    opening.faceMat.opacity=1-cross;
+    opening.card.children[0].renderOrder=push>0?5:0;
+    if(t>8.40)mechanismCamera(camera,t);
 
-    portal.visible=t>7.1&&t<9;
-    portal.scale.setScalar(.2+ramp(t,7.1,8.4)*3.2);portal.position.z=1;disk.rotation.z=(t-7)*1.4;disk.material.opacity=1-ramp(t,8,8.8);
-    machine.visible=t>=7.8&&t<17.5;
-    const reveal=ramp(t,7.8,8.8),wind=ramp(t,13,17);
-    machine.scale.setScalar(Math.max(.001,(narrow?.68:.91)*reveal*(1-wind*.72)));
-    machine.position.set(Math.sin(wind*5)*wind*2,-.12+wind*1.5,-wind*4);
-    machine.rotation.set(wind*.4,.26*(1-ramp(t,9,11))+wind*2.7,-wind*.55);
-    for(let j=0;j<3;j++){
-      const stop=10.1+j*.50, p=clamp((t-8)/(stop-8));
-      reels[j].tex.offset.y=.875+Math.pow(1-p,3)*18;
-      reels[j].body.rotation.x=(1-p)*40;
-      const accent=t>stop&&t<stop+.45?Math.sin((t-stop)/.45*Math.PI):0;
-      reels[j].trim.emissive.set(0xffb33e);reels[j].trim.emissiveIntensity=accent*.8;
-      reels[j].group.position.y=.35+(t>stop&&t<stop+.4?Math.sin((t-stop)*20)*.055:0);
-    }
-    const triumph=ramp(t,11.1,11.65);glow.intensity=25+triumph*35;
-    const closing=ramp(t,16.3,18);
-    for(let n=0;n<coinCount;n++){
-      const tau=t-11.65-n/(coinCount)*1.9;
-      const live=tau>0&&t<18;
-      const release=releases[n];
-      const travelTime=release&&t>release.time
-        ?release.time+.09*(1-Math.exp(-(t-release.time)/.09))
-        :t;
-      locateCoin(n,travelTime,narrow,dummy.position);
-      dummy.rotation.set(tau*(3+noise(n)*5),n+tau*4,tau+n);
-      const dissolve=release?ramp(t,release.time,release.time+.85):closing;
-      coinFade.setX(n,dissolve);
-      dummy.scale.setScalar(live?(1-.20*dissolve)*(.6+noise(n+4)*.9):0);
-      dummy.updateMatrix();
-      coinMeshes.forEach(m=>m.setMatrixAt(n,dummy.matrix));
-    }
-    coinFade.needsUpdate=true;
-    coinMeshes.forEach(m=>{m.visible=t>11.65&&t<18;m.instanceMatrix.needsUpdate=true;});
-    clovers.visible=t>=12&&t<18;
-    for(let n=0;n<cloverCount;n++){
-      const q=clamp((t-12-n/cloverCount*.85)/2),angle=n*2.399+t*(1+noise(n)*.8),r=1+noise(n+3)*(narrow?3:6);
-      dummy.position.set(Math.cos(angle)*r*q,Math.sin(angle)*r*.75*q+Math.sin(t+n),noise(n+8)*6-1+(t-13)*.32);
-      dummy.rotation.set(Math.sin(t+n)*.7,angle*.6,angle+.5);
-      dummy.scale.setScalar(q*(1-closing)*(.35+noise(n+2)*.45));dummy.updateMatrix();clovers.setMatrixAt(n,dummy.matrix);
-    }
-    clovers.instanceMatrix.needsUpdate=true;
-    sparks.visible=t>11&&t<18;
-    for(let n=0;n<sparkCount;n++){const a=n*2.4+t*1.2,r=noise(n+4)*8*ramp(t,11,14);sparkPos[n*3]=Math.sin(a)*r;sparkPos[n*3+1]=Math.cos(a)*r*.7;sparkPos[n*3+2]=noise(n)*6;}
-    sparkGeo.attributes.position.needsUpdate=true;sparks.material.opacity=(1-closing)*.8;
-
+    mechanism.update(t);
+    cabinet(t);
+    luck.update(t,narrow);
+    ending.render(t,events.dissolve);
+    scene.fog??=new T.FogExp2(0x04030e,0);
+    scene.fog.density=ramp(t,8.22,8.95)*(.018+.26*ramp(t,24.6,26.8));
+    key.position.copy(camera.position).add(lightOffset);
+    fill.position.set(key.position.x-8,4,key.position.z-4);
+    glow.position.copy(cabinetPosition).add(coincidence.set(0,0,4.0));
+    glow.intensity=26+48*ramp(t,22.5,23.75);
+    const diceHit=Math.max(0,1-Math.abs(t-events.collide)*7);
+    const socketHit=Math.max(0,1-Math.abs(t-events.socket)*4);
+    const tileHit=Math.max(0,1-Math.abs(t-events.impact)*6);
+    strikeLight.position.set(tileHit>0?6.2:15.3,tileHit>0?-1.35:1.04,
+      tileHit>0?-.75:diceHit>0?-16.59:-22.85);
+    strikeLight.intensity=25*tileHit+42*diceHit+38*socketHit;
     pass.render(scene,camera,raw);
   }
-  renderer.domElement.addEventListener('webglcontextlost',event=>{event.preventDefault();host.dispatchEvent(new CustomEvent('scene-error'));});
-  return {render,resize,reduceQuality(){coarse=true;pass.resize(w,h,true);},dispose(){removeEventListener('resize',resize);resources.forEach(r=>r.dispose());opening.dispose();ending.dispose();pass.dispose();renderer.dispose();host.replaceChildren();}};
+
+  renderer.domElement.addEventListener('webglcontextlost',event=>{
+    event.preventDefault();
+    host.dispatchEvent(new CustomEvent('scene-error'));
+  });
+  return {
+    render,
+    reduceQuality(){coarse=true;resize();},
+    dispose(){
+      removeEventListener('resize',resize);
+      opening.dispose();ending.dispose();pass.dispose();
+      resources.forEach(resource=>resource.dispose());
+      renderer.dispose();
+      host.replaceChildren();
+    },
+  };
 }

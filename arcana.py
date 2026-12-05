@@ -5,12 +5,13 @@ ARCANA = {
     'wheel-of-fortune': {
         'id': 'wheel-of-fortune', 'name': 'Колесо Фортуны', 'number': 10,
         'image': 'images/wheel-demo/rws-wheel-1909.jpeg',
-        'animation_key': 'wheel-of-fortune', 'animation_ready': True,
+        'animation_key': 'wheel-of-fortune', 'animation_ready': True, 'duration': 32.7,
         'short': 'Цикличность событий, перемены, неожиданные возможности, поворот обстоятельств.',
         'interpretation': (
             'Колесо Фортуны напоминает о цикличности событий: привычный порядок может измениться, '
             'а обстоятельства — открыть неожиданный путь. Не всё зависит от нашего контроля, '
             'но мы можем выбирать, как реагировать на происходящее. '
+            'Иногда небольшое событие запускает цепочку перемен, которую трудно было предвидеть. '
             'Присмотрись к новым возможностям, будь гибкой или гибким и не торопись считать '
             'временные трудности окончательным результатом. '
             'Эта карта не гарантирует успеха, богатства или выигрыша. Монеты и 777 в мультфильме '
@@ -18,6 +19,15 @@ ARCANA = {
         ),
         'final_phrase': 'Удача любит смелых.',
         'roman': 'X',
+        'shots': (
+            (8.85, 'Из карты в механизм'), (9.63, 'Механическое колесо'),
+            (10.72, 'Удар по домино'), (12.02, 'Цепная реакция'),
+            (13.55, 'Рычаг и подброс костей'), (14.42, 'Столкновение костей'),
+            (15.72, 'Кость запускает механизм'), (17.03, 'Внутри часового механизма'),
+            (19.8, 'Рычаг автомата'), (21.5, 'Первый барабан'),
+            (22.81, '777'), (24.78, 'Вихрь монет и клеверов'),
+            (28.35, 'Колесо из вихря'), (30.55, 'Сборка фразы'), (32.5, 'Финал'),
+        ),
     },
     'tower': {
         'id': 'tower', 'name': 'Башня', 'number': 16, 'roman': 'XVI',
@@ -65,7 +75,7 @@ ARCANA = {
 SHARED_ANIMATION = ('js/wheel-ascii.js', 'js/wheel-demo.js', 'js/wheel-bubble.js',
                     'js/wheel-common.js', 'css/wheel-demo.css')
 ANIMATION_RESOURCES = {
-    'wheel-of-fortune': ('js/wheel-story.js', *SHARED_ANIMATION),
+    'wheel-of-fortune': ('js/wheel-story.js', 'js/wheel-mechanism.js', 'js/wheel-luck.js', *SHARED_ANIMATION),
     'tower': ('js/tower-story.js', 'js/tower-world.js', 'js/tower-glass.js', 'js/tower-garden.js', *SHARED_ANIMATION),
     'moon': ('js/moon-story.js', 'js/moon-sea.js', 'js/moon-depths.js', 'js/moon-eye.js', *SHARED_ANIMATION),
 }
