@@ -6,6 +6,7 @@ ARCANA = {
         'id': 'wheel-of-fortune', 'name': 'Колесо Фортуны', 'number': 10,
         'image': 'images/wheel-demo/rws-wheel-1909.jpeg',
         'animation_key': 'wheel-of-fortune', 'animation_ready': True, 'duration': 32.7,
+        'available_for_spreads': True, 'welcome_enabled': True,
         'short': 'Цикличность событий, перемены, неожиданные возможности, поворот обстоятельств.',
         'interpretation': (
             'Колесо Фортуны напоминает о цикличности событий: привычный порядок может измениться, '
@@ -33,6 +34,7 @@ ARCANA = {
         'id': 'tower', 'name': 'Башня', 'number': 16, 'roman': 'XVI',
         'image': 'images/tower/rws-tower-1909.jpeg',
         'animation_key': 'tower', 'animation_ready': True, 'duration': 25,
+        'available_for_spreads': True, 'welcome_enabled': True,
         'short': 'Внезапные перемены, разрушение старых устоев, освобождение от иллюзий.',
         'interpretation': (
             'Башня символизирует неожиданные перемены, способные нарушить привычный порядок вещей. '
@@ -50,6 +52,7 @@ ARCANA = {
         'id': 'moon', 'name': 'Луна', 'number': 18, 'roman': 'XVIII',
         'image': 'images/moon/rws-moon-1909.jpeg',
         'animation_key': 'moon', 'animation_ready': True, 'duration': 30,
+        'available_for_spreads': True, 'welcome_enabled': True,
         'short': 'Иллюзии, подсознание, страхи, неопределённость и интуиция.',
         'interpretation': (
             'Луна символизирует ситуации, в которых не всё является таким, каким кажется на первый взгляд. '
@@ -71,6 +74,33 @@ ARCANA = {
             (27.8, 'Сборка фразы'), (29.8, 'Финал'),
         ),
     },
+    'fool': {
+        'id': 'fool', 'name': 'Шут', 'number': 0, 'roman': '0',
+        'image': 'images/fool/rws-fool-1909.jpeg',
+        'animation_key': 'fool', 'animation_ready': True, 'duration': 32.65,
+        'available_for_spreads': True, 'welcome_enabled': True,
+        'short': 'Новое начало, свобода, любопытство, спонтанность, открытость неизвестному.',
+        'interpretation': (
+            'Шут символизирует начало нового пути, открытость возможностям и готовность выйти за пределы привычного. '
+            'Он связан с любопытством, свободой, искренностью и желанием исследовать мир, '
+            'даже если результат путешествия пока неизвестен.\n\n'
+            'Эта карта предлагает взглянуть на происходящее свежим взглядом и не позволять страху '
+            'перед неизвестностью полностью ограничивать свои решения.\n\n'
+            'Шут также напоминает о важности сохранять баланс между спонтанностью и ответственностью. '
+            'Открытость новому не означает необходимости действовать необдуманно или игнорировать возможные последствия.\n\n'
+            'В качестве символической карты дня Шут предлагает обратить внимание на новые идеи, возможности '
+            'и занятия, которые раньше оставались за пределами привычного.'
+        ),
+        'final_phrase': 'Всё только начинается.',
+        'shots': (
+            (8.85, 'Из карты в пейзаж'), (9.82, 'Парящий остров'), (11.32, 'За краем острова'),
+            (12.95, 'Перевёрнутый город'), (14.33, 'Планеты и воздушные шары'),
+            (15.36, 'Лестница'), (16.52, 'Ступени превращаются в трассу'), (17.67, 'На рельсах'),
+            (19.16, 'Мёртвая петля'), (22.26, 'Вираж у планеты'), (23.95, 'Конец рельсов'),
+            (25.58, 'Парящие двери'), (27.84, 'Открытая дверь'), (28.79, 'За дверью'),
+            (30.37, 'Сборка фразы'), (32.6, 'Финал'),
+        ),
+    },
 }
 SHARED_ANIMATION = ('js/wheel-ascii.js', 'js/wheel-demo.js', 'js/wheel-bubble.js',
                     'js/wheel-common.js', 'css/wheel-demo.css')
@@ -78,6 +108,7 @@ ANIMATION_RESOURCES = {
     'wheel-of-fortune': ('js/wheel-story.js', 'js/wheel-mechanism.js', 'js/wheel-luck.js', *SHARED_ANIMATION),
     'tower': ('js/tower-story.js', 'js/tower-world.js', 'js/tower-glass.js', 'js/tower-garden.js', *SHARED_ANIMATION),
     'moon': ('js/moon-story.js', 'js/moon-sea.js', 'js/moon-depths.js', 'js/moon-eye.js', *SHARED_ANIMATION),
+    'fool': ('js/fool-story.js', 'js/fool-world.js', 'js/fool-track.js', 'js/fool-doors.js', *SHARED_ANIMATION),
 }
 
 
@@ -87,3 +118,8 @@ def ready_arcana(static_folder):
             and card['animation_key'] in ANIMATION_RESOURCES
             and all((root / resource).is_file() for resource in
                     (card['image'], *ANIMATION_RESOURCES[card['animation_key']]))]
+
+
+def spread_arcana(static_folder):
+    root = Path(static_folder)
+    return [card for card in ARCANA.values() if card['available_for_spreads'] and (root / card['image']).is_file()]

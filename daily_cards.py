@@ -22,7 +22,7 @@ def get_or_issue_card(user_id):
         ).fetchone()
         if latest and now < datetime.fromisoformat(latest['received_at']) + timedelta(hours=24):
             return latest
-        available = ready_arcana(current_app.static_folder)
+        available = [card for card in ready_arcana(current_app.static_folder) if card['welcome_enabled']]
         if not available:
             raise ValueError('No resource-complete animations available')
         card = secrets.choice(available)

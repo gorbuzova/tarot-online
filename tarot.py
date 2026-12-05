@@ -4,7 +4,7 @@ from flask import Blueprint, abort, current_app, flash, g, redirect, render_temp
 from auth import login_required
 import database
 import daily_cards
-from arcana import ARCANA, ANIMATION_RESOURCES, ready_arcana
+from arcana import ARCANA, ANIMATION_RESOURCES, spread_arcana
 
 PERIODS = {'today': 'Сегодня', 'week': 'Неделя', 'month': 'Месяц', 'year': 'Год'}
 TOPICS = {'general': 'Общая картина', 'love': 'Любовь и отношения', 'study': 'Учёба и карьера',
@@ -41,7 +41,7 @@ def draw_daily():
         abort(400)
     if request.form.get('topic') != 'general':
         abort(400)
-    cards = ready_arcana(current_app.static_folder)
+    cards = spread_arcana(current_app.static_folder)
     if not cards:
         flash('Сейчас нет доступных карт. Попробуй позже.')
         return redirect(url_for('tarot.setup', spread_type='daily'), code=303)
