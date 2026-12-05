@@ -87,25 +87,24 @@ def edit_name():
     return render_template('tarot/profile.html', value=value, error=error), 400 if error else 200
 
 
-# Isolated visual prototype: it never selects or saves a reading.
-@tarot.get('/wheel-of-fortune-demo')
+# Demo playback uses the same scene as an awarded card without writing to history.
+@tarot.get('/<arcana_id>-demo')
 @login_required
-def wheel_demo():
+def animation_demo(arcana_id):
+    card = ARCANA.get(arcana_id)
+    if card is None or card['animation_key'] not in ANIMATION_RESOURCES:
+        abort(404)
     return render_template('tarot/wheel_demo.html', autoplay=True, allow_debug=True,
-                           card=ARCANA['wheel-of-fortune'], award=None)
+                           card=card, award=None, animation_script=ANIMATION_RESOURCES[card['animation_key']][0])
 
 
-@tarot.get('/tower-demo')
+@tarot.get('/<arcana_id>-demo/interpretation')
 @login_required
-def tower_demo():
-    return render_template('tarot/wheel_demo.html', autoplay=True, allow_debug=True,
-                           card=ARCANA['tower'], award=None, animation_script=ANIMATION_RESOURCES['tower'][0])
-
-
-@tarot.get('/tower-demo/interpretation')
-@login_required
-def tower_demo_interpretation():
-    return render_template('tarot/interpretation.html', award=None, card=ARCANA['tower'])
+def demo_interpretation(arcana_id):
+    card = ARCANA.get(arcana_id)
+    if card is None or card['animation_key'] not in ANIMATION_RESOURCES:
+        abort(404)
+    return render_template('tarot/interpretation.html', award=None, card=card)
 
 
 @tarot.get('/cards/<int:award_id>/animation')
@@ -140,9 +139,3 @@ def interpretation(award_id):
     if award is None or award['arcana_id'] not in ARCANA:
         abort(404)
     return render_template('tarot/interpretation.html', award=award, card=ARCANA[award['arcana_id']])
-
-
-@tarot.get('/wheel-of-fortune-demo/interpretation')
-@login_required
-def demo_interpretation():
-    return render_template('tarot/interpretation.html', award=None, card=ARCANA['wheel-of-fortune'])

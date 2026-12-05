@@ -11,7 +11,7 @@ from urllib.parse import parse_qs, urlsplit
 from app import create_app
 import database
 import daily_cards
-from arcana import ARCANA, ready_arcana
+from arcana import ANIMATION_RESOURCES, ARCANA, ready_arcana
 
 
 class DailyCardsTest(unittest.TestCase):
@@ -88,7 +88,9 @@ class DailyCardsTest(unittest.TestCase):
 
     def test_only_resource_ready_cards_and_atomic_rollback(self):
         with self.app.app_context():
-            self.assertEqual([x['id'] for x in ready_arcana(self.app.static_folder)], ['wheel-of-fortune', 'tower'])
+            self.assertEqual([x['id'] for x in ready_arcana(self.app.static_folder)], ['wheel-of-fortune', 'tower', 'moon'])
+            with patch.dict(ANIMATION_RESOURCES, {'moon': (*ANIMATION_RESOURCES['moon'], 'js/missing-moon.js')}):
+                self.assertEqual([x['id'] for x in ready_arcana(self.app.static_folder)], ['wheel-of-fortune', 'tower'])
             with patch('daily_cards.ready_arcana', return_value=[]), self.assertRaises(ValueError):
                 daily_cards.get_or_issue_card(self.user['id'])
             self.assertEqual(len(daily_cards.award_history(self.user['id'])), 0)
@@ -179,7 +181,7 @@ class DailyCardsTest(unittest.TestCase):
             self.assertEqual(self.issue(self.now + timedelta(hours=1)), first)
             choose.assert_not_called()
             second = self.issue(self.now + timedelta(hours=24))
-        self.assertEqual([c['id'] for c in choose.call_args.args[0]], ['wheel-of-fortune', 'tower'])
+        self.assertEqual([c['id'] for c in choose.call_args.args[0]], ['wheel-of-fortune', 'tower', 'moon'])
         self.assertEqual(second['arcana_id'], 'tower')
         self.login_session()
         animation = self.client.get(f"/magic/cards/{second['id']}/animation").text
@@ -204,18 +206,46 @@ class DailyCardsTest(unittest.TestCase):
         with self.app.app_context():
             self.assertEqual(dict(daily_cards.latest_award(self.user['id'])), award)
 
-    def test_tower_demo_does_not_issue_a_card_and_both_meanings_are_separate(self):
+    def test_moon_uses_its_own_movie_and_keeps_the_24_hour_window(self):
+        with patch('daily_cards.secrets.choice', return_value=ARCANA['tower']):
+            first = self.issue(self.now)
+        with patch('daily_cards.secrets.choice', return_value=ARCANA['moon']) as choice:
+            self.assertEqual(self.issue(self.now + timedelta(hours=23)), first)
+            choice.assert_not_called()
+            moon = self.issue(self.now + timedelta(hours=24))
+            self.assertEqual(self.issue(self.now + timedelta(hours=25)), moon)
+            choice.assert_called_once()
+        self.assertEqual(moon['arcana_id'], 'moon')
+        self.login_session()
+        path = f"/magic/cards/{moon['id']}"
+        movie = self.client.get(path + '/replay', follow_redirects=True)
+        self.assertIn('data-autoplay="true"', movie.text)
+        self.assertIn('data-duration="30"', movie.text)
+        self.assertIn('/static/js/moon-story.js', movie.text)
+        self.assertIn('Не всё то, чем кажется.', movie.text)
+        self.assertIn(f'href="{path}/interpretation"', movie.text)
+        with self.app.app_context():
+            self.assertEqual([award['arcana_id'] for award in daily_cards.award_history(self.user['id'])], ['moon', 'tower'])
+
+    def test_demos_do_not_issue_cards_and_have_separate_meanings(self):
         self.assertEqual(self.client.get('/magic/tower-demo').location, '/magic')
+        self.assertEqual(self.client.get('/magic/moon-demo').location, '/magic')
         self.login_session()
         demo = self.client.get('/magic/tower-demo').text
         self.assertIn('/magic/tower-demo/interpretation', demo)
         self.assertIn('data-autoplay="true"', demo)
-        for path, key in [('tower-demo/interpretation', 'tower'),
-                          ('wheel-of-fortune-demo/interpretation', 'wheel-of-fortune')]:
-            page = self.client.get('/magic/' + path).text
+        moon = self.client.get('/magic/moon-demo')
+        self.assertIn('/magic/moon-demo/interpretation', moon.text)
+        self.assertIn('/static/js/moon-story.js', moon.text)
+        self.assertIn('Космическая воронка', moon.text)
+        self.assertEqual(self.client.get('/magic/unknown-demo').status_code, 404)
+        for key in ('tower', 'wheel-of-fortune', 'moon'):
+            path = f'/magic/{key}-demo'
+            page = self.client.get(path + '/interpretation').text
             card = ARCANA[key]
             self.assertIn(f"{card['roman']}. {card['name']}", page)
             self.assertIn(card['short'], page)
+            self.assertIn(f'href="{path}"', page)
             self.assertLess(page.index('Смысл карты'), page.index('Подробное толкование'))
         with self.app.app_context():
             self.assertEqual(daily_cards.award_history(self.user['id']), [])
