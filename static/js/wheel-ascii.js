@@ -32,8 +32,9 @@ export function asciiPass(renderer) {
     }`});
   const scene=new THREE.Scene();const quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),material);scene.add(quad);
   return {
-    resize(w,h,coarse=false){
-      target.setSize(Math.min(w,1600),Math.min(h,1000));
+    resize(w,h,coarse=false,renderScale=1){
+      target.setSize(Math.max(1,Math.floor(Math.min(w,1600)*renderScale)),
+        Math.max(1,Math.floor(Math.min(h,1000)*renderScale)));
       material.uniforms.grid.value.set(Math.floor(w/(coarse?6:4.5)),Math.floor(h/(coarse?8:6)));
     },
     render(scene3d,camera,raw=false,output=null){

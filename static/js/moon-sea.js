@@ -80,6 +80,8 @@ export function makeSea(scene,keep,compact){
         vec3 water=vec3(.008,.025,.060)+pow(max(0.,ray.y+.32),3.)*
           (vec3(.065,.24,.31)+rays*vec3(.15,.43,.48));
         water+=fbm(st*23.+time*.15)*vec3(.015,.05,.083);
+        float waterline=4.*submerged*(1.-submerged);
+        water+=waterline*(rays*.52+clouds*.38)*vec3(.05,.29,.43);
         water=mix(water,sky*1.12+vec3(.027,.009,.056),surreal);
         gl_FragColor=vec4(mix(sky,water,submerged)*night,1.);
       }`,

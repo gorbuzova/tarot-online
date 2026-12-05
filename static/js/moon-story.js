@@ -82,11 +82,11 @@ export async function makeStory(host,imageUrl,options={}){
 
   function resize(){
     w=Math.max(1,host.clientWidth); h=Math.max(1,host.clientHeight);
-    const ratio=Math.min(1,1600/w,1000/h);
+    const ratio=Math.min(coarse?.60:1,1600/w,1000/h);
     renderer.setSize(Math.round(w*ratio),Math.round(h*ratio),false);
     camera.aspect=sourceCamera.aspect=w/h;
     camera.updateProjectionMatrix(); sourceCamera.updateProjectionMatrix();
-    pass.resize(w,h,coarse);
+    pass.resize(w,h,coarse,coarse?.60:.85);
     const plane=Math.tan(T.MathUtils.degToRad(21))*FINAL_TITLE_DISTANCE;
     finalTitle.setSources(i=>{
       const release=25.73+noise(i+55)*1.45;
@@ -129,7 +129,8 @@ export async function makeStory(host,imageUrl,options={}){
     const enter=ease(t,8.23,9.27), push=ease(t,8.11,9.18);
     opening.card.visible=opening.card.visible&&enter<1;
     opening.card.position.z+=push*4.06;
-    opening.card.position.y-=push*1.24;
+    // Keep the illustrated moon at the centre of the push-in as the paper grows.
+    opening.card.position.y-=push*(narrow?3.29:3.58);
     opening.card.scale.multiplyScalar(1+push*.78);
     opening.faceMat.transparent=push>0;
     opening.faceMat.depthWrite=push===0;
@@ -151,7 +152,7 @@ export async function makeStory(host,imageUrl,options={}){
       reflectionView(t);
     }
     lastFrame=t;
-    jellies.update(t,ease(t,11.74,12.39)*(1-ease(t,16.48,18.42)),dream);
+    jellies.update(t,ease(t,11.38,12.39)*(1-ease(t,16.48,18.42)),dream);
     const eyeScale=T.MathUtils.clamp(camera.aspect/.99,.45,1);
     mirrors.update(t,hall,unwind,form,(1-ease(t,20.72,22.01))*ease(t,15.04,15.82),eyeScale);
     eye.group.scale.setScalar(eyeScale);
@@ -170,7 +171,7 @@ export async function makeStory(host,imageUrl,options={}){
     reduceQuality(){
       coarse=true;
       reflection.setSize(160,108);
-      pass.resize(w,h,true);
+      resize();
     },
     dispose(){
       removeEventListener('resize',resize);
