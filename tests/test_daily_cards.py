@@ -11,7 +11,7 @@ from urllib.parse import parse_qs, urlsplit
 from app import create_app
 import database
 import daily_cards
-from arcana import ANIMATION_RESOURCES, ARCANA, ready_arcana
+from arcana import ANIMATION_RESOURCES, ARCANA, ready_arcana, spread_arcana
 
 
 class DailyCardsTest(unittest.TestCase):
@@ -88,9 +88,9 @@ class DailyCardsTest(unittest.TestCase):
 
     def test_only_resource_ready_cards_and_atomic_rollback(self):
         with self.app.app_context():
-            self.assertEqual([x['id'] for x in ready_arcana(self.app.static_folder)], ['wheel-of-fortune', 'tower', 'moon'])
+            self.assertEqual([x['id'] for x in ready_arcana(self.app.static_folder)], ['wheel-of-fortune', 'tower', 'moon', 'fool'])
             with patch.dict(ANIMATION_RESOURCES, {'moon': (*ANIMATION_RESOURCES['moon'], 'js/missing-moon.js')}):
-                self.assertEqual([x['id'] for x in ready_arcana(self.app.static_folder)], ['wheel-of-fortune', 'tower'])
+                self.assertEqual([x['id'] for x in ready_arcana(self.app.static_folder)], ['wheel-of-fortune', 'tower', 'fool'])
             with patch('daily_cards.ready_arcana', return_value=[]), self.assertRaises(ValueError):
                 daily_cards.get_or_issue_card(self.user['id'])
             self.assertEqual(len(daily_cards.award_history(self.user['id'])), 0)
@@ -181,7 +181,7 @@ class DailyCardsTest(unittest.TestCase):
             self.assertEqual(self.issue(self.now + timedelta(hours=1)), first)
             choose.assert_not_called()
             second = self.issue(self.now + timedelta(hours=24))
-        self.assertEqual([c['id'] for c in choose.call_args.args[0]], ['wheel-of-fortune', 'tower', 'moon'])
+        self.assertEqual([c['id'] for c in choose.call_args.args[0]], ['wheel-of-fortune', 'tower', 'moon', 'fool'])
         self.assertEqual(second['arcana_id'], 'tower')
         self.login_session()
         animation = self.client.get(f"/magic/cards/{second['id']}/animation").text
@@ -230,6 +230,7 @@ class DailyCardsTest(unittest.TestCase):
     def test_demos_do_not_issue_cards_and_have_separate_meanings(self):
         self.assertEqual(self.client.get('/magic/tower-demo').location, '/magic')
         self.assertEqual(self.client.get('/magic/moon-demo').location, '/magic')
+        self.assertEqual(self.client.get('/magic/fool-demo').location, '/magic')
         self.login_session()
         demo = self.client.get('/magic/tower-demo').text
         self.assertIn('/magic/tower-demo/interpretation', demo)
@@ -239,7 +240,12 @@ class DailyCardsTest(unittest.TestCase):
         self.assertIn('/static/js/moon-story.js', moon.text)
         self.assertIn('Космическая воронка', moon.text)
         self.assertEqual(self.client.get('/magic/unknown-demo').status_code, 404)
-        for key in ('tower', 'wheel-of-fortune', 'moon'):
+        fool = self.client.get('/magic/fool-demo')
+        self.assertIn('/static/js/fool-story.js', fool.text)
+        self.assertIn('/magic/fool-demo/interpretation', fool.text)
+        self.assertIn('Мёртвая петля', fool.text)
+        self.assertIn('Всё только начинается.', fool.text)
+        for key in ('tower', 'wheel-of-fortune', 'moon', 'fool'):
             path = f'/magic/{key}-demo'
             page = self.client.get(path + '/interpretation').text
             card = ARCANA[key]
@@ -249,3 +255,44 @@ class DailyCardsTest(unittest.TestCase):
             self.assertLess(page.index('Смысл карты'), page.index('Подробное толкование'))
         with self.app.app_context():
             self.assertEqual(daily_cards.award_history(self.user['id']), [])
+
+    def test_fool_can_be_the_next_welcome_card_after_expiry(self):
+        with patch('daily_cards.secrets.choice', return_value=ARCANA['moon']):
+            first = self.issue(self.now)
+        with patch('daily_cards.secrets.choice', side_effect=lambda candidates: candidates[-1]) as choose:
+            self.assertEqual(self.issue(self.now + timedelta(hours=23)), first)
+            choose.assert_not_called()
+            callback = self.oauth(self.now + timedelta(hours=24))
+        self.assertEqual([card['id'] for card in choose.call_args.args[0]],
+                         ['wheel-of-fortune', 'tower', 'moon', 'fool'])
+        film = self.client.get(callback.location)
+        self.assertIn('/static/js/fool-story.js', film.text)
+        self.assertIn('data-autoplay="true"', film.text)
+        with self.app.app_context():
+            saved = daily_cards.award_history(self.user['id'])
+            self.assertEqual([card['arcana_id'] for card in saved], ['fool', 'moon'])
+            self.assertEqual(dict(saved[1]), first)
+
+    def test_welcome_readiness_and_spread_eligibility_are_independent(self):
+        self.login_session()
+        self.client.get('/magic/setup/daily')
+        with self.client.session_transaction() as browser_session:
+            csrf = browser_session['logout_csrf']
+        with patch.dict(ARCANA['fool'], {'welcome_enabled': False}):
+            with patch('daily_cards.secrets.choice', side_effect=lambda options: options[0]) as choose:
+                self.issue(self.now)
+            self.assertNotIn(ARCANA['fool'], choose.call_args.args[0])
+            self.assertIn(ARCANA['fool'], ready_arcana(self.app.static_folder))
+        with patch.dict(ARCANA['fool'], {'animation_ready': False, 'welcome_enabled': False}):
+            self.assertNotIn(ARCANA['fool'], ready_arcana(self.app.static_folder))
+            self.assertIn(ARCANA['fool'], spread_arcana(self.app.static_folder))
+            with patch('tarot.secrets.choice', side_effect=lambda options: options[-1]):
+                draw = self.client.post('/magic/setup/daily/draw', data={'topic': 'general', 'csrf_token': csrf})
+            self.assertEqual(draw.status_code, 303)
+            self.assertIn('0. Шут', self.client.get(draw.location).text)
+            with self.app.app_context():
+                saved = database.get_db().execute('SELECT card_id FROM reading_cards').fetchone()
+                self.assertEqual(saved['card_id'], 0)
+        with patch.dict(ARCANA['fool'], {'available_for_spreads': False}):
+            self.assertNotIn(ARCANA['fool'], spread_arcana(self.app.static_folder))
+            self.assertIn(ARCANA['fool'], ready_arcana(self.app.static_folder))
