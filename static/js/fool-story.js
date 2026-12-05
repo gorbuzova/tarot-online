@@ -72,7 +72,7 @@ export async function makeStory(host,imageUrl,options={}){
   const landscape=makeSkylands(scene,keep,compact);
   const track=makeTrack(scene,keep,compact);
   const doors=makeDoors(scene,keep,compact);
-  const title=makeFinalTitle(camera,options.finalPhrase||'Всё только начинается.',finaleEnd,false,false,0xffbdc9);
+  const title=makeFinalTitle(camera,options.finalPhrase||'Всё только начинается.',finaleEnd,false,false,0xff92bf);
   const sourceCamera=new T.PerspectiveCamera(42,1,.1,255);
   const blendCamera=new T.PerspectiveCamera(42,1,.1,255);
   const particle=new T.Vector3(), screen=new T.Vector3();
@@ -123,6 +123,9 @@ export async function makeStory(host,imageUrl,options={}){
   addEventListener('resize',resize);
   function render(t,raw=false){
     const narrow=camera.aspect<.8;
+    const coaster=ease(t,15.92,16.98)*(1-ease(t,23.96,25.39));
+    const fov=42+(narrow?13*coaster:0);
+    if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix();}
     camera.up.set(0,1,0);
     const width=openingCamera(camera,t);
     opening.render(Math.min(t,8.39),narrow,width);
@@ -141,7 +144,7 @@ export async function makeStory(host,imageUrl,options={}){
     scene.fog.density=.012+.014*ease(t,12.3,16.5)+.16*ease(t,28.8,30.45);
     landscape.update(t,camera,entry);
     track.update(t);
-    doors.update(t);
+    doors.update(t,narrow);
     title.render(t,finaleBegin);
     pass.render(scene,camera,raw);
   }

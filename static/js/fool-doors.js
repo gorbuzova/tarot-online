@@ -262,14 +262,14 @@ export function makeDoors(scene,keep,compact){
       pathMat,finalPortal.x,finalPortal.y,finalPortal.z-1-i*2.27);
     loop.rotation.y=.27*Math.sin(i);loops.push(loop);
   }
-  return {count,sample,update(t){
+  return {count,sample,update(t,narrow){
     group.visible=t>=22.3&&t<29.96;
     if(group.visible)for(const {root,leafPivot,room,hero,x,y,z,scale,i,reveal,openAt} of doors){
       const enter=ease(t,reveal,reveal+.53);
       root.visible=enter>0;
       if(!root.visible)continue;
       const wave=hero?0:Math.sin(t*.62+i)*.23;
-      root.position.set(x+wave,y+(hero?0:.36*Math.cos(t*.62+i))-(1-enter)*2.1,z);
+      root.position.set(x*(narrow&&!hero?.68:1)+wave,y+(hero?0:.36*Math.cos(t*.62+i))-(1-enter)*2.1,z);
       root.scale.setScalar(scale*enter);
       root.rotation.set(hero?0:.14*Math.sin(i+t*.42),hero?0:.46*Math.sin(i*1.46+t*.52),
         hero?0:.29*Math.cos(i*.83+t*.48));
