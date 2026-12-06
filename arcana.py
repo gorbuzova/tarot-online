@@ -148,6 +148,32 @@ ARCANA = {
             (22.54, 'Сборка фразы'), (24.38, 'Финал'),
         ),
     },
+    'star': {
+        'id': 'star', 'name': 'Звезда', 'number': 17, 'roman': 'XVII',
+        'image': 'images/star/rws-star-1909.jpeg',
+        'animation_key': 'star', 'animation_ready': True, 'duration': 24.44,
+        'available_for_spreads': True, 'welcome_enabled': True,
+        'short': 'Надежда, вдохновение, восстановление, внутреннее спокойствие, вера в будущее.',
+        'interpretation': (
+            'Звезда символизирует надежду, вдохновение и постепенное восстановление внутреннего равновесия. '
+            'Она связана со способностью находить свет даже в непростых обстоятельствах и сохранять открытость будущему.\n\n'
+            'Эта карта напоминает о том, что после сложных периодов может появиться пространство для отдыха, '
+            'переосмысления происходящего и новых возможностей.\n\n'
+            'Звезда также связана с искренностью, творчеством, мечтами и доверием к собственным способностям. '
+            'Она предлагает не требовать от себя мгновенных результатов, замечать небольшие положительные изменения '
+            'и постепенно двигаться к тому, что действительно вдохновляет.\n\n'
+            'В качестве символической карты дня Звезда предлагает обратить внимание на источники внутренней силы, '
+            'позволить себе восстановиться и не отказываться от значимых целей только из-за временных трудностей.'
+        ),
+        'final_phrase': 'Даже в темноте есть свет.', 'final_accent': '#bbe8ff',
+        'shots': (
+            (8.95, 'Из карты к ночному озеру'), (10.56, 'Восьмиконечная звезда'), (12.39, 'Падение'),
+            (13.58, 'Корона всплеска'), (14.40, 'Зависшие капли'), (14.93, 'Звезда в капле'),
+            (16.37, 'Звёзды над озером'), (18.35, 'Свет достигает берега'),
+            (19.92, 'Светящийся лес'), (21.72, 'Панорама озера и леса'),
+            (22.52, 'Сборка фразы'), (24.39, 'Финал'),
+        ),
+    },
 }
 SHARED_ANIMATION = ('js/wheel-ascii.js', 'js/wheel-demo.js', 'js/wheel-bubble.js',
                     'js/wheel-common.js', 'css/wheel-demo.css')
@@ -156,6 +182,8 @@ ANIMATION_RESOURCES = {
     'tower': ('js/tower-story.js', 'js/tower-world.js', 'js/tower-glass.js', 'js/tower-garden.js', *SHARED_ANIMATION),
     'moon': ('js/moon-story.js', 'js/moon-sea.js', 'js/moon-depths.js', 'js/moon-eye.js', *SHARED_ANIMATION),
     'fool': ('js/fool-story.js', 'js/fool-world.js', 'js/fool-track.js', 'js/fool-doors.js', *SHARED_ANIMATION),
+    'star': ('js/star-story.js', 'js/star-world.js', 'js/star-lake.js', 'js/star-impact.js',
+             'js/star-forest.js', *SHARED_ANIMATION),
     'sun': ('js/sun-story.js', 'js/sun-world.js', 'js/sun-light.js', *SHARED_ANIMATION),
     'lovers': ('js/lovers-story.js', 'js/lovers-cosmos.js', 'js/lovers-figures.js', 'js/lovers-butterflies.js', *SHARED_ANIMATION),
 }
