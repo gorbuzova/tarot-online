@@ -24,8 +24,8 @@ export function makeFinalTitle(camera,phrase,assemblyEnd,compact,occlude=false,c
         frameAspect=camera.aspect;
         const worldHeight=2*Math.tan(T.MathUtils.degToRad(camera.fov/2))*FINAL_TITLE_DISTANCE;
         const unitsPerPixel=worldHeight/Math.max(1,height);
-        // Reserve space for two lines of meaning, both actions and replay.
-        const reserve=200;
+        // Reserve space for wrapped meaning, both actions and replay.
+        const reserve=camera.aspect<.8?250:230;
         const minCaptionTop=height*.5;
         const maxCaptionTop=Math.max(68,height-reserve);
         const ornamentExtent=2.15;

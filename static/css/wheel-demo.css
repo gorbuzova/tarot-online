@@ -5,18 +5,18 @@
   display: none;
 }
 
-.final-card { max-width: 64ch; }
+.final-card { max-width: min(100%, 700px); }
 .final-card-name {
   margin: 0;
   color: var(--arcana-accent, #ffdf8d);
-  font-size: clamp(18px, 2.5vw, 25px);
+  font-size: clamp(24px, 3.2vw, 36px);
   font-weight: 600;
   line-height: 1.25;
 }
 .final-card-meaning {
   margin: 6px 0 0;
-  color: #d7d0dc;
-  font-size: clamp(13px, 1.8vw, 15px);
+  color: #e2dce6;
+  font-size: clamp(17px, 2.1vw, 21px);
   line-height: 1.45;
   text-wrap: pretty;
 }
