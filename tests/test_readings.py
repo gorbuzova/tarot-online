@@ -122,6 +122,8 @@ class ReadingTest(unittest.TestCase):
         self.assertIn('Любовь и отношения', variant)
         self.assertIn('Как поговорить?', variant)
         self.assertIn('взаимность, границы', variant)
+        self.assertIn('Локальное толкование по значениям карт.', variant)
+        self.assertIn('<h3>Вопрос для размышления</h3>', variant)
         self.assertIn(data['cards'][0]['image'], variant)
         original = self.client.get(url).text
         self.assertIn('Общее толкование', original)
