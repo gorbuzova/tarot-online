@@ -74,6 +74,36 @@ def init_db():
                 UNIQUE(reading_id, card_id)
             );
         """)
+        connection.execute("""CREATE TABLE IF NOT EXISTS reading_deals (
+            token TEXT PRIMARY KEY,
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            settings TEXT NOT NULL,
+            expires_at TEXT NOT NULL,
+            reading_id INTEGER UNIQUE REFERENCES readings(id) ON DELETE CASCADE
+        )""")
+        connection.execute("""CREATE INDEX IF NOT EXISTS pending_deals_expiry
+                              ON reading_deals(expires_at) WHERE reading_id IS NULL""")
+        connection.execute("""CREATE TABLE IF NOT EXISTS reading_deal_cards (
+            token TEXT NOT NULL REFERENCES reading_deals(token) ON DELETE CASCADE,
+            slot INTEGER NOT NULL CHECK(slot BETWEEN 1 AND 12),
+            card_id INTEGER NOT NULL CHECK(card_id BETWEEN 0 AND 77),
+            is_reversed INTEGER NOT NULL CHECK(is_reversed IN (0, 1)),
+            PRIMARY KEY(token, slot),
+            UNIQUE(token, card_id)
+        )""")
+        connection.execute("""CREATE TABLE IF NOT EXISTS reading_interpretations (
+            id INTEGER PRIMARY KEY,
+            reading_id INTEGER NOT NULL REFERENCES readings(id) ON DELETE CASCADE,
+            topic TEXT NOT NULL,
+            question TEXT NOT NULL,
+            status TEXT NOT NULL,
+            interpretation TEXT NOT NULL,
+            UNIQUE(reading_id, topic, question)
+        )""")
+        columns = {row['name'] for row in connection.execute('PRAGMA table_info(readings)')}
+        if 'interpretation_status' not in columns:
+            connection.execute("ALTER TABLE readings ADD COLUMN interpretation_status TEXT NOT NULL DEFAULT 'pending'")
+            connection.execute("UPDATE readings SET interpretation_status='saved' WHERE interpretation IS NOT NULL")
         # Additive migration: preserve every existing account and reading.
         columns = {row['name'] for row in connection.execute('PRAGMA table_info(users)')}
         for column in ('first_name', 'preferred_name'):
@@ -156,20 +186,26 @@ def update_user(user_id, display_name, avatar_url=None):
 
 
 def save_reading(user_id, period, topic, spread_type, cards, question=None, interpretation=None):
+    with get_db() as connection:
+        return insert_reading(connection, user_id, period, topic, spread_type, cards, question,
+                              interpretation, 'saved' if interpretation else 'pending')
+
+
+def insert_reading(connection, user_id, period, topic, spread_type, cards, question, interpretation, status):
     if not cards:
         raise ValueError("A reading must contain at least one card.")
-    with get_db() as connection:
-        reading_id = connection.execute("""
-            INSERT INTO readings (user_id, created_at, period, topic, spread_type, question, interpretation)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
-        """, (user_id, utc_now(), period, topic, spread_type, question, interpretation)).lastrowid
-        for card in cards:
-            if not isinstance(card["is_reversed"], bool):
-                raise ValueError("is_reversed must be a boolean.")
-            connection.execute("""
-                INSERT INTO reading_cards (reading_id, card_id, position, is_reversed)
-                VALUES (?, ?, ?, ?)
-            """, (reading_id, card["card_id"], card["position"], int(card["is_reversed"])))
+    for card in cards:
+        if not isinstance(card["is_reversed"], bool):
+            raise ValueError("is_reversed must be a boolean.")
+    reading_id = connection.execute("""
+        INSERT INTO readings (user_id, created_at, period, topic, spread_type, question,
+                              interpretation, interpretation_status)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    """, (user_id, utc_now(), period, topic, spread_type, question, interpretation, status)).lastrowid
+    connection.executemany("""
+        INSERT INTO reading_cards (reading_id, card_id, position, is_reversed)
+        VALUES (?, ?, ?, ?)
+    """, [(reading_id, card["card_id"], card["position"], int(card["is_reversed"])) for card in cards])
     return reading_id
 
 
