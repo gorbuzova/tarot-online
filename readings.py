@@ -129,7 +129,7 @@ def confirm_deal(user_id, token, positions):
         reading_id = insert_reading(connection, user_id, settings['period'], settings['topic'],
                                     settings['spread_type'], cards, settings['question'],
                                     interpretation.text, interpretation.status)
-        connection.execute('UPDATE reading_deals SET reading_id = ?, settings = '{}' WHERE token = ?', (reading_id, token))
+        connection.execute('UPDATE reading_deals SET reading_id = ?, settings = ? WHERE token = ?', (reading_id, '{}', token))
         connection.execute('DELETE FROM reading_deal_cards WHERE token = ?', (token,))
     return reading_id
 
