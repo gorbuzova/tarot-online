@@ -1,5 +1,5 @@
 import * as T from '../vendor/three/three.module.min.js';
-import {ease,impact,landHeight,noiseGLSL,random,strike,tau} from './star-world.js';
+import {ease,landHeight,noiseGLSL,random,strike,tau} from './star-world.js';
 
 const worldVertex=`
   varying vec3 world,n;void main(){
@@ -44,7 +44,7 @@ export function makeLake(scene,renderer,keep,compact){
     vertexShader:`varying vec3 tint;uniform float time;
       void main(){tint=color*(.72+.28*sin(position.x*1.72+position.z+time*1.7));
       vec4 p=modelViewMatrix*vec4(position,1.);
-      gl_PointSize=clamp(170./-p.z*max(.48,max(color.r,color.b)*1.58),1.6,5.);gl_Position=projectionMatrix*p;}`,
+      gl_PointSize=clamp(239./-p.z*max(.67,max(color.r,color.b)*1.81),2.3,7.);gl_Position=projectionMatrix*p;}`,
     fragmentShader:`varying vec3 tint;uniform float opacity;void main(){
       vec2 uv=gl_PointCoord-.5;float q=length(uv);
       gl_FragColor=vec4(tint,opacity*(1.-smoothstep(.06,.5,q)));
@@ -77,7 +77,7 @@ export function makeLake(scene,renderer,keep,compact){
         vec3 c=mix(vec3(.047,.063,.098),vec3(.073,.135,.119),moss)*(.64+.37*light);
         c=mix(c,vec3(.093,.137,.171),shore*.64);
         c+=awake*mix(vec3(.008,.028,.022),vec3(.054,.128,.093),moss)*light;
-        c=mix(c,vec3(.087,.114,.189),distanceFade*.77);
+        c=mix(c,vec3(.120,.145,.238),distanceFade*.77);
         gl_FragColor=vec4(c,opacity);
       }`,
   })));
@@ -86,7 +86,7 @@ export function makeLake(scene,renderer,keep,compact){
   const reflected=keep(new T.WebGLRenderTarget(1,1,{depthBuffer:true}));
   const mirror=new T.PerspectiveCamera();
   const reflectionMatrix=new T.Matrix4(),direction=new T.Vector3(),up=new T.Vector3();
-  let coarse=false,width=1,height=1;
+
   const waves=`
     float wave(vec2 p){
       vec2 d=p-vec2(0.,-12.);float r=length(d),age=max(0.,time-${strike.toFixed(2)});
@@ -126,18 +126,17 @@ export function makeLake(scene,renderer,keep,compact){
         float sparkle=pow(.5+.5*sin(radius*4.35-age*21.3),7.)*exp(-abs(front)*.72)
           *exp(-age*.31)*smoothstep(0.,.23,age);
         float light=exp(-radius*.22)*exp(-age*.38)*smoothstep(0.,.22,age);
-        vec3 c=vec3(.024,.068,.115)+mirrorColor*(.5+.52*fresnel);
-        c+=vec3(.23,.72,.84)*sparkle*.77+vec3(.20,.42,.76)*light*.81;
+        vec3 c=vec3(.024,.068,.115)+mirrorColor*(.56+.61*fresnel);
+        c+=vec3(.23,.72,.84)*sparkle*.93+vec3(.20,.42,.76)*light*.81;
         c+=vec3(.09,.17,.22)*max(0.,dot(n,normalize(vec3(.14,.81,.45))))*awake*.36;
         gl_FragColor=vec4(c,opacity);
       }`,
   })));
   water.renderOrder=2;group.add(water);
-  return {group,opacity,awake,update(t,alpha){
+  return {group,opacity,reflection:reflected.texture,update(t,alpha){
     time.value=t;opacity.value=alpha;awake.value=ease(t,13.07,21.08);group.visible=alpha>.002;
   },resize(w,h,low){
-    width=w;height=h;coarse=low;
-    const scale=Math.min(coarse?.26:compact?.32:.44,680/w,460/h);
+    const scale=Math.min(low?.26:compact?.32:.41,640/w,425/h);
     reflected.setSize(Math.max(1,Math.round(w*scale)),Math.max(1,Math.round(h*scale)));
   },reflect(camera){
     if(!group.visible)return;

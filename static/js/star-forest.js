@@ -80,7 +80,7 @@ function treeShape(variant,compact){
       const root=bend.clone().lerp(tip,v);
       const twig=root.clone().add(new T.Vector3(Math.cos(heading)*(1.12-v*.35),.66+random(k+j)*.58,Math.sin(heading)*(1.23-v*.40)));
       branch(wood,[root,root.clone().lerp(twig,.52).add(new T.Vector3(0,-.13,0)),twig],.072,.013,bark,5);
-      for(let m=0;m<(compact?9:15);m++){
+      for(let m=0;m<(compact?8:11);m++){
         const f=.24+m*.042,n=k*71+j*53+m;
         const leaf= root.clone().lerp(twig,Math.min(f,1));
         const direction=new T.Vector3(Math.cos(heading+m*2.399),.1+random(n+1)*.52,Math.sin(heading+m*2.399));
@@ -141,9 +141,9 @@ export function makeForest(group,keep,compact,opacity){
           float fiber=pow(.5+.5*cos(local.x*35.+local.z*15.+local.y*2.1),5.);
           float rim=pow(1.-abs(dot(normalize(n),normalize(cameraPosition-world))),2.);
           float sparkle=pow(.5+.5*sin(world.x*3.+world.z*3.5+time*2.9),8.);
-          vec3 shaded=color*(.18+.36*detail);
+          vec3 shaded=color*(.10+.25*detail);
           vec3 lit=mix(vec3(.39,.75,.66),color,leaves*.72+flower*.22);
-          vec3 illumination=wake*lit*(leaves*(.44+.38*rim+.30*sparkle)
+          vec3 illumination=wake*lit*(leaves*(.51+.43*rim+.30*sparkle)
             +(1.-leaves)*(.21*fiber+.055)+flower*.33);
           vec3 c=mix(shaded+illumination,vec3(.049,.10,.16),fog*.76);
           gl_FragColor=vec4(c,opacity);
@@ -151,7 +151,28 @@ export function makeForest(group,keep,compact,opacity){
       `,
     }));
   }
-  const pose=new T.Object3D(),color=new T.Color();
+  const pulseGeo=keep(new T.BufferGeometry()),pulseData=[],pulseColors=[];
+  const streamCount=compact?520:960;
+  const pulsePositions=new T.Float32BufferAttribute(new Float32Array(streamCount*3),3);
+  pulseGeo.setAttribute('position',pulsePositions);
+  const color=new T.Color();
+  for(let i=0;i<streamCount;i++){
+    const lane=i%5;
+    pulseData.push({seed:random(i+23),lane,phase:i*2.399,delay:random(i+122)*1.31});
+    color.setHex(leafShades[lane]);pulseColors.push(color.r,color.g,color.b);
+  }
+  pulseGeo.setAttribute('color',new T.Float32BufferAttribute(pulseColors,3));
+  const streams=new T.Points(pulseGeo,keep(new T.ShaderMaterial({
+    uniforms:{opacity},transparent:true,depthWrite:false,vertexColors:true,blending:T.AdditiveBlending,
+    vertexShader:`varying vec3 tint;void main(){tint=color;
+      vec4 p=modelViewMatrix*vec4(position,1.);gl_PointSize=clamp(69./-p.z,1.8,11.);
+      gl_Position=projectionMatrix*p;}`,
+    fragmentShader:`varying vec3 tint;uniform float opacity;void main(){
+      float r=length(gl_PointCoord-.5)*2.;
+      gl_FragColor=vec4(tint*1.26,opacity*pow(max(0.,1.-r),1.4));}`,
+  })));
+  streams.frustumCulled=false;group.add(streams);
+  const pose=new T.Object3D();
   const locations=[];
   for(let side of [-1,1]){
     for(let j=0;j<(compact?15:21);j++){
@@ -166,6 +187,7 @@ export function makeForest(group,keep,compact,opacity){
   }
   locations.push({x:12.48,z:-7.9,scale:1.04},{x:17.65,z:-5.65,scale:.99},
     {x:18.7,z:-12.85,scale:1.07},{x:11.55,z:-15.25,scale:.88});
+  locations.sort((a,b)=>Math.abs(a.z+9)-Math.abs(b.z+9));
   const woody=material(0,0),leafy=material(1,0);
   const trees=[];
   for(let variant=0;variant<3;variant++){
@@ -196,14 +218,30 @@ export function makeForest(group,keep,compact,opacity){
     buds.setColorAt(i,color.setHex(flowers[i%flowers.length]));
   }
   group.add(buds);
-  return {update(t){time.value=t;},reduce(){
+  function update(t){
+    time.value=t;
+    streams.visible=t>16.42&&t<20.96;
+    if(!streams.visible)return;
+    for(let i=0;i<pulseData.length;i++){
+      const {seed,lane,phase,delay}=pulseData[i];
+      const travel=ease(t,16.28+delay,18.69+delay+lane*.17);
+      const bow=Math.sin(travel*Math.PI);
+      const x=travel*(12.2+lane*2.75)+Math.cos(phase+t*2.1)*(.09+.52*bow);
+      const z=-12.1+travel*(5.8-lane*1.88)+Math.sin(phase+t*2.3)*(.10+.75*bow);
+      const y=.26+bow*(1.13+lane*.48)+seed*.45+Math.max(0,landHeight(x,z));
+      const active=travel>.01&&travel<.997;
+      pulsePositions.setXYZ(i,x,active?y:-50,z);
+    }
+    pulsePositions.needsUpdate=true;
+  }
+  return {update,reduce(){
     for(const item of trees)item.count=Math.max(1,Math.floor(item.count*.80));
     buds.count=Math.floor(blossomCount*.65);
   }};
 }
 
 export function makeCanopyFlight(group,keep,compact){
-  const count=compact?132:260,leafData=meshData(),white=new T.Color(0xffffff);
+  const count=compact?132:225,leafData=meshData(),white=new T.Color(0xffffff);
   blade(leafData,new T.Vector3(),new T.Vector3(1,.12,.02),1,.31,.36,white);
   const leafShape=keep(packed(leafData)),stars=keep(starGeometry());
   const material=()=>keep(new T.MeshBasicMaterial({side:T.DoubleSide,transparent:true,

@@ -60,18 +60,40 @@ function makeComet(group,keep,shape){
     `,
   })));
   trail.frustumCulled=false;group.add(trail);
+  const stream=keep(new T.BufferGeometry()),steps=66,indices=[];
+  const streamPoints=new T.Float32BufferAttribute(new Float32Array((steps+1)*6),3);
+  const texture=[];
+  for(let i=0;i<=steps;i++){
+    const u=i/steps,k=i*2;
+    texture.push(u,0,u,1);
+    if(i)indices.push(k-2,k-1,k,k,k-1,k+1);
+  }
+  stream.setIndex(indices);stream.setAttribute('position',streamPoints);
+  stream.setAttribute('uv',new T.Float32BufferAttribute(texture,2));
+  const wake=new T.Mesh(stream,keep(new T.ShaderMaterial({
+    uniforms:{time,opacity},transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,
+    vertexShader:`varying vec2 coord;void main(){coord=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying vec2 coord;uniform float time,opacity;
+      void main(){float band=pow(max(0.,1.-abs(coord.y*2.-1.)),2.);
+      float flicker=.71+.29*sin(coord.x*45.+time*8.);
+      vec3 c=mix(vec3(.40,.63,1.),vec3(1.,.91,.56),1.-coord.x);
+      gl_FragColor=vec4(c,opacity*band*(1.-coord.x)*flicker*.67);}
+    `,
+  })));
+  wake.frustumCulled=false;group.add(wake);
+  const past=new T.Vector3(),before=new T.Vector3(),normal=new T.Vector3(),view=new T.Vector3();
   const point=new T.Vector3(),position=new T.Vector3();
   return {update(t,camera){
     const timeOn=ease(t,8.52,10.48)*(1-ease(t,strike-.09,strike+.12));
-    star.visible=aura.visible=trail.visible=timeOn>.003;
+    star.visible=aura.visible=trail.visible=timeOn>.003;wake.visible=star.visible&&t>10.39;
     if(!star.visible)return;
     opacity.value=timeOn;time.value=t;
     fallingPosition(t,position);
     star.position.copy(position);aura.position.copy(position);aura.quaternion.copy(camera.quaternion);
     const fall=ease(t,10.3,strike);
-    star.scale.setScalar(1.75+fall*.55);
+    star.scale.setScalar(3.28+fall*.23);
     star.rotation.set(.16+fall*.7*Math.sin(t*3),.15+.9*fall,.15+t*.53+fall*.86);
-    aura.scale.setScalar(.91+.34*fall);
+    aura.scale.setScalar(1.19+.45*fall);
     const span=ease(t,10.1,12.05);
     for(let i=0;i<count;i++){
       const drift=random(i+2),angle=random(i+53)*tau,radius=(.19+drift*.51)*(1-span*.50);
@@ -82,6 +104,17 @@ function makeComet(group,keep,shape){
       ages.setX(i,(1-drift*.85)*(.4+.6*span));
     }
     coords.needsUpdate=ages.needsUpdate=true;
+    if(wake.visible){
+      for(let i=0;i<=steps;i++){
+        const u=i/steps,at=Math.max(10.02,t-u*1.69*span);
+        fallingPosition(at,past);fallingPosition(at-.037,before);
+        view.copy(camera.position).sub(past);
+        normal.crossVectors(before.sub(past),view).normalize().multiplyScalar(.14+u*.45);
+        streamPoints.setXYZ(i*2,past.x-normal.x,past.y-normal.y,past.z-normal.z);
+        streamPoints.setXYZ(i*2+1,past.x+normal.x,past.y+normal.y,past.z+normal.z);
+      }
+      streamPoints.needsUpdate=true;
+    }
   }};
 }
 
@@ -127,7 +160,7 @@ function makeCrown(group,keep,compact,opacity){
         vec3 c=mix(vec3(.072,.55,.76),vec3(.63,.91,.98),edge*.56+seams*.36);
         c=mix(c,vec3(.83,.56,.99),.46*smoothstep(.35,.68,rip)*sheet.y);
         float fade=smoothstep(0.,.19,age)*(1.-smoothstep(1.75,2.52,age));
-        gl_FragColor=vec4(c,opacity*fade*(.23+edge*.49+seams*.24)*smoothstep(.10,.36,rip));
+        gl_FragColor=vec4(c,opacity*fade*(.15+edge*.43+seams*.24)*smoothstep(.14,.43,rip));
       }`,
   })));
   mesh.renderOrder=4;mesh.frustumCulled=false;group.add(mesh);
@@ -139,21 +172,23 @@ export function makeImpact(group,keep,compact,opacity){
   const comet=makeComet(group,keep,shape);
   const crown=makeCrown(group,keep,compact,opacity);
   const count=compact?1024:2250,largeCount=compact?24:48;
-  const time={value:0};
+  const time={value:0},reflection={value:null};
   const glass=(geometry,size)=>new T.InstancedMesh(geometry,keep(new T.ShaderMaterial({
-    transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{time,opacity},
+    transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{time,opacity,reflection},
     vertexShader:`varying vec3 n,eye,local;void main(){
       local=position;n=normalMatrix*mat3(instanceMatrix)*normal;
       vec4 p=modelViewMatrix*instanceMatrix*vec4(position,1.);eye=-p.xyz;gl_Position=projectionMatrix*p;
     }`,
-    fragmentShader:`varying vec3 n,eye,local;uniform float time,opacity;
+    fragmentShader:`varying vec3 n,eye,local;uniform float time,opacity;uniform sampler2D reflection;
       void main(){
         vec3 N=normalize(n),E=normalize(eye);
         float rim=pow(1.-abs(dot(N,E)),1.9);
         float spec=pow(max(0.,dot(N,normalize(vec3(-.42,.51,.75)))),18.);
         float current=pow(.5+.5*sin(local.y*16.+local.x*12.+local.z*5.+time*3.1),4.);
-        vec3 reflection=mix(vec3(.12,.58,.77),vec3(.72,.76,1.),rim*.7+current*.2);
-        gl_FragColor=vec4(reflection+spec*.6,(rim*.60+spec*.43+current*.105+.055)*opacity);
+        vec2 uv=vec2(.5)-N.xy*vec2(.48,.39);
+        vec3 landscape=texture2D(reflection,uv+vec2(.016*sin(time*2.+local.z*7.),0.)).rgb;
+        vec3 tint=mix(vec3(.12,.58,.77),vec3(.72,.76,1.),rim*.7+current*.2);
+        gl_FragColor=vec4(tint+spec*.6+landscape*.59,(rim*.62+spec*.48+current*.105+.045)*opacity);
       }`,
   })),size);
   const drops=glass(keep(new T.IcosahedronGeometry(1,0)),count);
@@ -182,11 +217,11 @@ export function makeImpact(group,keep,compact,opacity){
     const launch=Math.max(0,t-d.light);
     const rise=ease(t,d.light,d.light+.63)*launch;
     const traverse=ease(t,16.37,19.04);
-    point.set(d.stop[0]*reach+traverse*(3.67+2.35*Math.cos(d.angle))+rise*.28*Math.sin(d.angle+t),
+    point.set(d.stop[0]*reach+traverse*(7.3+3.46*Math.cos(d.angle))+rise*.28*Math.sin(d.angle+t),
       d.stop[1]*up+rise*(.42+.86*Math.cos(d.angle)**2)+.052*Math.sin(d.angle+t*2.2)*reach,
       impact.z+(d.stop[2]-impact.z)*reach+traverse*(-2.3+1.18*Math.sin(d.angle)));
   }
-  return {update(t,camera,low){
+  return {setReflection(texture){reflection.value=texture;}, update(t,camera,low){
     comet.update(t,camera);crown.update(t);time.value=t;
     const active=t>=strike&&t<22.6;
     for(const m of [drops,large,stars])m.visible=active;
@@ -197,13 +232,15 @@ export function makeImpact(group,keep,compact,opacity){
     for(let i=0;i<limit;i++){
       const d=data[i];positionAt(t,d,dummy.position);
       const ignite=ease(t,d.light,d.light+.50);
-      const size=d.size*ease(t,strike,strike+.19)*(1-ignite)*fade;
+      const shell=i===0?1-ease(t,15.05,15.73):1-ignite;
+      const size=d.size*ease(t,strike,strike+.19)*shell*fade;
       dummy.rotation.set(t*.82+d.angle,t*.71+d.angle,.19*Math.sin(t*2+d.angle));
       dummy.scale.set(size*.80,size*(1.19+.45*(1-ease(t,strike,frostTime))),size*.84);
       dummy.updateMatrix();
       if(i<largeCount){large.setMatrixAt(i,dummy.matrix);dummy.scale.setScalar(0);dummy.updateMatrix();}
       drops.setMatrixAt(i,dummy.matrix);
-      const flare=d.size*(.74+.58*ease(t,d.light,d.light+1.23))*ease(t,d.light,d.light+.24)*fade;
+      const flare=d.size*(i===0?.49+.56*ease(t,15.38,16.3):.74+.58*ease(t,d.light,d.light+1.23))
+        *ease(t,d.light,d.light+(i===0?.61:.24))*fade;
       dummy.rotation.set(t*d.spin*.56+d.angle,t*d.spin*.58,d.angle+t*d.spin);
       dummy.scale.setScalar(flare);dummy.updateMatrix();stars.setMatrixAt(i,dummy.matrix);
     }
