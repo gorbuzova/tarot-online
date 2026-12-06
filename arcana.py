@@ -200,6 +200,35 @@ ARCANA = {
             (22.27, 'Сквозь петлю'), (23.17, 'Сборка фразы'), (24.39, 'Финал'),
         ),
     },
+    'strength': {
+        'id': 'strength', 'name': 'Сила', 'number': 8, 'roman': 'VIII',
+        'image': 'images/strength/rws-strength-1909.jpeg',
+        'animation_key': 'strength', 'animation_ready': True, 'duration': 24.44,
+        'available_for_spreads': True, 'welcome_enabled': True,
+        'short': 'Внутренняя сила, смелость, терпение, самообладание, мягкость, эмоциональная устойчивость.',
+        'interpretation': (
+            'Сила символизирует внутреннюю стойкость, смелость и способность справляться со сложными '
+            'обстоятельствами, сохраняя самообладание.\n\n'
+            'В отличие от грубой физической силы, эта карта связана с терпением, эмоциональной зрелостью, '
+            'состраданием и умением осознанно управлять собственными реакциями.\n\n'
+            'Она напоминает о том, что уверенность не обязательно проявляется через давление, агрессию или '
+            'стремление доказать своё превосходство. Иногда значительно больше мужества требуется для того, '
+            'чтобы сохранить спокойствие, проявить понимание или отказаться от необдуманных действий.\n\n'
+            'Сила также связана со способностью принимать собственные эмоции, преодолевать внутренние страхи '
+            'и относиться к себе с уважением.\n\n'
+            'В качестве символической карты дня Сила предлагает обратить внимание на ситуации, в которых '
+            'терпение и уверенность могут оказаться полезнее резких действий. Она напоминает о возможности '
+            'защищать личные границы, не теряя доброжелательности и уважения к окружающим.'
+        ),
+        'final_phrase': 'Сила не в грубости.', 'final_accent': '#ffdfac',
+        'shots': (
+            (8.95, 'Из карты в долину'), (10.47, 'Лев на выступе'), (11.4, 'Грива на ветру'),
+            (13.05, 'Рёв и ударная волна'), (14.51, 'Угасающее пламя'), (15.64, 'Первый шаг'),
+            (17.12, 'Лев защищает пламя'), (18.35, 'Песок превращается в свет'),
+            (19.57, 'Крупный план'), (20.39, 'Лев закрывает глаза'),
+            (21.71, 'Световые ленты'), (23.17, 'Сборка фразы'), (24.39, 'Финал'),
+        ),
+    },
 }
 SHARED_ANIMATION = ('js/wheel-ascii.js', 'js/wheel-demo.js', 'js/wheel-bubble.js',
                     'js/wheel-common.js', 'css/wheel-demo.css')
@@ -210,6 +239,8 @@ ANIMATION_RESOURCES = {
     'fool': ('js/fool-story.js', 'js/fool-world.js', 'js/fool-track.js', 'js/fool-doors.js', *SHARED_ANIMATION),
     'magician': ('js/magician-story.js', 'js/magician-shapes.js', 'js/magician-workshop.js',
                  'js/magician-objects.js', 'js/magician-elements.js', *SHARED_ANIMATION),
+    'strength': ('js/strength-story.js', 'js/strength-sculpt.js', 'js/strength-lion.js',
+                 'js/strength-valley.js', 'js/strength-wind.js', *SHARED_ANIMATION),
     'star': ('js/star-story.js', 'js/star-world.js', 'js/star-lake.js', 'js/star-impact.js',
              'js/star-forest.js', *SHARED_ANIMATION),
     'sun': ('js/sun-story.js', 'js/sun-world.js', 'js/sun-light.js', *SHARED_ANIMATION),
