@@ -8,7 +8,7 @@
 .fan-scroll { overflow-x: auto; overflow-y: hidden; overscroll-behavior-inline: contain; scrollbar-color: #5377a7 #0c1930; }
 .card-fan {
   --card-width: 116px;
-  min-width: 722px; min-height: 326px; padding: 46px 76px 55px; display: grid;
+  min-width: 740px; min-height: 326px; padding: 46px 106px 55px; display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: start;
   background: radial-gradient(ellipse at 50% 51%, #254e7860, transparent 70%);
   isolation: isolate;
@@ -60,11 +60,11 @@
 .reveal-front { transform: rotateY(180deg); }
 .reveal-front.is-reversed { transform: rotateY(180deg) rotateZ(180deg); }
 .fan-page.is-revealing .fan-slot { opacity: 0; transition: opacity .24s ease; }
-@media (max-width: 750px) {
+@media (max-width: 800px) {
   .fan-scroll-hint { display: block; color: #b5c5d9; margin: 10px 0 0; font-size: .85rem; }
 }
 @media (max-width: 540px) {
-  .card-fan { --card-width: 94px; min-width: 670px; min-height: 278px; padding: 42px 69px 41px; }
+  .card-fan { --card-width: 94px; min-width: 686px; min-height: 278px; padding: 42px 79px 41px; }
   .fan-slot { height: 173px; }
 }
 @media (prefers-reduced-motion: reduce) {

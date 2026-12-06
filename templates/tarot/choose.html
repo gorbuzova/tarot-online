@@ -18,7 +18,7 @@
         {% for slot in slots %}
         {% set offset = loop.index0 - (slots|length - 1) / 2 %}
         <button type="button" class="fan-slot" data-slot="{{ slot }}" aria-label="Карта {{ slot }}" aria-pressed="false"
-                style="--angle: {{ offset * 4.2 }}deg; --dip: {{ offset ** 2 * 1.18 }}px; --delay: {{ loop.index0 * 24 }}ms">
+                style="--angle: {{ offset * 3.8 }}deg; --dip: {{ offset ** 2 * 1.18 }}px; --delay: {{ loop.index0 * 24 }}ms">
           <img class="fan-back" src="{{ url_for('static', filename='images/deck/back.jpg') }}" alt="" draggable="false">
           <span class="fan-order" aria-hidden="true"></span>
         </button>
