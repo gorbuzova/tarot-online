@@ -1,6 +1,7 @@
-from flask import Flask, g, redirect, render_template, request, session, url_for
+from flask import Flask, g, jsonify, redirect, render_template, request, session, url_for
 
 from pathlib import Path
+from sqlite3 import Error as SQLiteError
 from dotenv import load_dotenv
 
 import auth
@@ -31,6 +32,22 @@ def create_app(test_config=None):
                 g.user = database.get_user(user_id)
             if g.user is None:
                 session.pop("user_id", None)
+
+    @app.after_request
+    def security_headers(response):
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        if app.config["PRODUCTION"]:
+            response.headers["X-Frame-Options"] = "DENY"
+            response.headers["Strict-Transport-Security"] = "max-age=31536000"
+        return response
+
+    @app.get("/healthz")
+    def health():
+        try:
+            database.get_db().execute("SELECT id FROM users LIMIT 1").fetchone()
+        except SQLiteError:
+            return jsonify(status="unavailable"), 503, {"Cache-Control": "no-store"}
+        return jsonify(status="ok"), 200, {"Cache-Control": "no-store"}
 
     @app.get("/")
     def index():
