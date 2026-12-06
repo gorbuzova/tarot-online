@@ -20,6 +20,7 @@ class TarotTest(unittest.TestCase):
     def login(self, user=None):
         with self.client.session_transaction() as session:
             session['user_id'] = (user or self.user)['id']
+        self.client.get('/magic', follow_redirects=True)
         self.client.get('/magic')
         with self.client.session_transaction() as session:
             return session['logout_csrf']
@@ -86,18 +87,20 @@ class TarotTest(unittest.TestCase):
         for key in ('daily', 'period', 'question', 'detailed'):
             page = self.client.get('/magic/setup/' + key)
             self.assertEqual(page.status_code, 200)
-            self.assertIn('disabled aria-describedby="shuffle-status"', page.text)
+            self.assertIn('Выбрать карты', page.text)
+            self.assertIn('name="allow_reversed"', page.text)
             self.assertIn('name="topic"', page.text)
         daily = self.client.get('/magic/setup/daily').text
-        self.assertNotIn('<textarea', daily)
-        self.assertIn('type="hidden" name="period" value="today"', daily)
+        self.assertIn('<textarea', daily)
+        self.assertNotIn('name="count"', daily)
         period = self.client.get('/magic/setup/period').text
-        self.assertNotIn('value="today"', period)
+        self.assertIn('name="count"', period)
+        self.assertIn('name="period"', period)
         question = self.client.get('/magic/setup/question').text
         self.assertNotIn('name="period"', question)
         self.assertIn('maxlength="1000" required', question)
         self.assertEqual(self.client.get('/magic/setup/unknown').status_code, 404)
-        self.assertEqual(self.client.post('/magic/setup/daily').status_code, 405)
+        self.assertEqual(self.client.post('/magic/setup/daily').status_code, 400)
         with self.app.app_context():
             self.assertEqual(database.get_db().execute('SELECT count(*) FROM readings').fetchone()[0], 0)
 
