@@ -1,6 +1,8 @@
 """Registry of arcana with artwork, meaning, and playable animations."""
 from pathlib import Path
 
+from deck_meanings import MAJORS, MAJOR_SUMMARIES, MINORS
+
 ARCANA = {
     'wheel-of-fortune': {
         'id': 'wheel-of-fortune', 'name': 'Колесо Фортуны', 'number': 10,
@@ -284,6 +286,38 @@ ARCANA = {
         ),
     },
 }
+# Major numbers retain the identifiers already stored in reading_cards.
+for number, (card_id, name, english_name, upright, reversed_meaning) in enumerate(MAJORS):
+    if card_id not in ARCANA:
+        ARCANA[card_id] = dict(
+            id=card_id, name=name, number=number, image=f'images/deck/major-{number:02}.jpeg',
+            animation_key=None, animation_ready=False, welcome_enabled=False,
+            available_for_spreads=True, short=MAJOR_SUMMARIES[card_id],
+        )
+    ARCANA[card_id].update(english_name=english_name, group='major', rank=number, suit=None,
+                           upright=upright, reversed=reversed_meaning)
+
+DECK = {card['number']: card for card in ARCANA.values()}
+SUITS = {'wands': ('Жезлов', 'Wands'), 'cups': ('Кубков', 'Cups'),
+         'swords': ('Мечей', 'Swords'), 'pentacles': ('Пентаклей', 'Pentacles')}
+RANKS = (
+    ('Туз', 'Ace'), ('Двойка', 'Two'), ('Тройка', 'Three'), ('Четвёрка', 'Four'),
+    ('Пятёрка', 'Five'), ('Шестёрка', 'Six'), ('Семёрка', 'Seven'), ('Восьмёрка', 'Eight'),
+    ('Девятка', 'Nine'), ('Десятка', 'Ten'), ('Паж', 'Page'), ('Рыцарь', 'Knight'),
+    ('Королева', 'Queen'), ('Король', 'King'),
+)
+for offset, (suit, (suit_name, english_suit)) in enumerate(SUITS.items()):
+    for rank, ((name, english_rank), (upright, reversed_meaning, short)) in enumerate(
+            zip(RANKS, MINORS[suit], strict=True), start=1):
+        number = 21 + offset * 14 + rank
+        DECK[number] = dict(
+            id=f'{suit}-{english_rank.lower()}', number=number, rank=rank, group='minor', suit=suit,
+            name=f'{name} {suit_name}', english_name=f'{english_rank} of {english_suit}',
+            image=f'images/deck/{suit}-{rank:02}.jpeg', upright=upright, reversed=reversed_meaning,
+            short=short, available_for_spreads=True,
+        )
+
+
 SHARED_ANIMATION = ('js/wheel-ascii.js', 'js/wheel-demo.js', 'js/wheel-bubble.js',
                     'js/wheel-common.js', 'css/wheel-demo.css')
 ANIMATION_RESOURCES = {
@@ -316,4 +350,4 @@ def ready_arcana(static_folder):
 
 def spread_arcana(static_folder):
     root = Path(static_folder)
-    return [card for card in ARCANA.values() if card['available_for_spreads'] and (root / card['image']).is_file()]
+    return [card for card in DECK.values() if card['available_for_spreads'] and (root / card['image']).is_file()]
