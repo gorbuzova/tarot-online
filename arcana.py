@@ -225,6 +225,35 @@ ARCANA = {
             (23.17, 'Сборка фразы'), (24.39, 'Финал'),
         ),
     },
+    'justice': {
+        'id': 'justice', 'name': 'Справедливость', 'number': 11, 'roman': 'XI',
+        'image': 'images/justice/rws-justice-1909.jpeg',
+        'animation_key': 'justice', 'animation_ready': True, 'duration': 24.44,
+        'available_for_spreads': True, 'welcome_enabled': True,
+        'short': 'Честность, объективность, ответственность, осознанные решения и их последствия.',
+        'interpretation': (
+            'Справедливость символизирует честность, объективность и способность принимать решения, '
+            'учитывая их возможные последствия.\n\n'
+            'Эта карта связана с ответственностью за собственные поступки, стремлением к равновесию '
+            'и необходимостью рассматривать происходящее с разных точек зрения.\n\n'
+            'Она напоминает о том, что решения редко существуют отдельно от окружающих обстоятельств. '
+            'Даже небольшие действия могут влиять на других людей, отношения и дальнейшее развитие событий.\n\n'
+            'Справедливость также предлагает различать факты и личные предположения, не торопиться с выводами '
+            'и стремиться к последовательности в собственных убеждениях и поступках.\n\n'
+            'В качестве символической карты дня Справедливость предлагает задуматься о принимаемых решениях, '
+            'оценить возможные последствия своих действий и проявить честность по отношению к себе и окружающим.\n\n'
+            'При этом карта не означает, что любые неприятные события являются заслуженным наказанием '
+            'или что справедливый исход всегда гарантирован.'
+        ),
+        'final_phrase': 'У всего есть последствия.', 'final_accent': '#b9e8ff',
+        'shots': (
+            (8.95, 'Из карты в город'), (10.91, 'Весы в равновесии'), (12.50, 'Первый груз'),
+            (13.11, 'Чаша опускается'), (14.47, 'Мост разомкнулся'), (15.24, 'Мир потерял равновесие'),
+            (17.06, 'Второй груз'), (17.59, 'Весы выравниваются'), (18.97, 'Между пролётами'),
+            (19.46, 'Мост соединяется'), (21.38, 'Симметрия города'),
+            (23.17, 'Сборка фразы'), (24.39, 'Финал'),
+        ),
+    },
 }
 SHARED_ANIMATION = ('js/wheel-ascii.js', 'js/wheel-demo.js', 'js/wheel-bubble.js',
                     'js/wheel-common.js', 'css/wheel-demo.css')
@@ -235,6 +264,8 @@ ANIMATION_RESOURCES = {
     'fool': ('js/fool-story.js', 'js/fool-world.js', 'js/fool-track.js', 'js/fool-doors.js', *SHARED_ANIMATION),
     'magician': ('js/magician-story.js', 'js/magician-shapes.js', 'js/magician-workshop.js',
                  'js/magician-objects.js', 'js/magician-elements.js', *SHARED_ANIMATION),
+    'justice': ('js/justice-story.js', 'js/justice-geometry.js', 'js/justice-palace.js',
+                'js/justice-scale.js', 'js/justice-air.js', *SHARED_ANIMATION),
     'strength': ('js/strength-story.js', 'js/strength-sculpt.js', 'js/strength-dragon.js',
                  'js/strength-dragon-head.js', 'js/strength-valley.js', 'js/strength-dragon-fire.js', *SHARED_ANIMATION),
     'star': ('js/star-story.js', 'js/star-world.js', 'js/star-lake.js', 'js/star-impact.js',
