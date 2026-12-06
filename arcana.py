@@ -125,6 +125,29 @@ ARCANA = {
             (23.17, 'Сборка фразы'), (24.23, 'Финал'),
         ),
     },
+    'sun': {
+        'id': 'sun', 'name': 'Солнце', 'number': 19, 'roman': 'XIX',
+        'image': 'images/sun/rws-sun-1909.jpeg',
+        'animation_key': 'sun', 'animation_ready': True, 'duration': 24.44,
+        'available_for_spreads': True, 'welcome_enabled': True,
+        'short': 'Радость, жизненная энергия, ясность, оптимизм, успех.',
+        'interpretation': (
+            'Солнце символизирует радость, жизненную силу, ясность и открытость окружающему миру. '
+            'Эта карта связана с уверенностью в себе, удовольствием от жизни и способностью замечать хорошее в происходящем.\n\n'
+            'Она напоминает о важности искренности, свободы самовыражения и умения ценить даже небольшие достижения.\n\n'
+            'Солнце также связано с ситуациями, в которых неопределённость постепенно уступает место пониманию, '
+            'а сложные обстоятельства становятся более ясными.\n\n'
+            'В качестве символической карты дня Солнце предлагает обратить внимание на то, что приносит радость, '
+            'позволяет чувствовать себя живым и помогает раскрывать собственные способности.'
+        ),
+        'final_phrase': 'Позволь себе сиять.', 'final_accent': '#ffe3a1',
+        'shots': (
+            (8.85, 'Из карты в пейзаж'), (10.72, 'Восход солнца'), (12.52, 'Волна света и пробуждение поля'),
+            (14.25, 'Подсолнухи крупным планом'), (16.88, 'Капля росы'), (17.40, 'Преломление света'),
+            (19.16, 'Радужные потоки'), (20.36, 'Лепестки и пыльца'),
+            (22.54, 'Сборка фразы'), (24.38, 'Финал'),
+        ),
+    },
 }
 SHARED_ANIMATION = ('js/wheel-ascii.js', 'js/wheel-demo.js', 'js/wheel-bubble.js',
                     'js/wheel-common.js', 'css/wheel-demo.css')
@@ -133,6 +156,7 @@ ANIMATION_RESOURCES = {
     'tower': ('js/tower-story.js', 'js/tower-world.js', 'js/tower-glass.js', 'js/tower-garden.js', *SHARED_ANIMATION),
     'moon': ('js/moon-story.js', 'js/moon-sea.js', 'js/moon-depths.js', 'js/moon-eye.js', *SHARED_ANIMATION),
     'fool': ('js/fool-story.js', 'js/fool-world.js', 'js/fool-track.js', 'js/fool-doors.js', *SHARED_ANIMATION),
+    'sun': ('js/sun-story.js', 'js/sun-world.js', 'js/sun-light.js', *SHARED_ANIMATION),
     'lovers': ('js/lovers-story.js', 'js/lovers-cosmos.js', 'js/lovers-figures.js', 'js/lovers-butterflies.js', *SHARED_ANIMATION),
 }
 
