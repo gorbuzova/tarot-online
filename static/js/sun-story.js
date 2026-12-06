@@ -33,6 +33,9 @@ function voyage(camera,t){
   const index=Math.max(0,timeline.findIndex((row,i)=>i<timeline.length-1&&time<=timeline[i+1][0]));
   const progress=(index+(time-timeline[index][0])/(timeline[index+1][0]-timeline[index][0]))/(timeline.length-1);
   curves[0].getPoint(progress,camera.position);curves[1].getPoint(progress,aim);
+  const narrow=1-ease(camera.aspect,.44,.78);
+  camera.position.z+=narrow*.80*ease(t,15.77,16.58)*(1-ease(t,16.75,17.42));
+  aim.y-=narrow*.79*ease(t,18.16,19.71)*(1-ease(t,21.08,22.43));
   camera.lookAt(aim);
   const field=ease(t,11,12.4)*(1-ease(t,14.4,15.9)),air=ease(t,18.3,20)*(1-ease(t,21.5,23));
   camera.rotateZ(Math.sin(t*1.72)*(.057*field+.074*air));

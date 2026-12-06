@@ -9,7 +9,7 @@ export function makeDew(scene,renderer,keep,compact){
   const reflected=keep(new T.WebGLRenderTarget(size,size,{depthBuffer:true}));
   const probe=new T.PerspectiveCamera(83,1,.28,230);
   probe.position.copy(dewCenter).add(new T.Vector3(0,.27,.15));
-  probe.lookAt(-3,6,-45);
+  probe.lookAt(-3,5.7,-47);
   const time={value:0},prism={value:0};
   const droplet=keep(new T.SphereGeometry(1,56,40));
   const vertices=droplet.attributes.position;
@@ -31,11 +31,11 @@ export function makeDew(scene,renderer,keep,compact){
       void main(){
         vec3 N=normalize(n),V=normalize(view);
         float fac=max(0.,dot(N,V)),fresnel=pow(1.-fac,2.4);
-        vec2 uv=vec2(.5)-N.xy*(.40+.085*length(N.xy));
+        vec2 uv=vec2(.5)-N.xy*(.32+.14*length(N.xy));
         float bend=.015*prism+.004*fresnel;
         vec3 landscapeColor=vec3(texture2D(landscape,uv+vec2(bend,0)).r,
           texture2D(landscape,uv).g,texture2D(landscape,uv-vec2(bend,0)).b);
-        vec3 color=mix(landscapeColor*.87+vec3(.01,.055,.058),vec3(.50,.83,.97),fresnel*.87);
+        vec3 color=mix(landscapeColor*.87+vec3(.01,.055,.058),vec3(.32,.68,.86),fresnel*.81);
         float wedge=local.y*.8+local.x*.36+.09*sin(local.z*5.+time*2.);
         vec3 spectrum=.55+.45*cos((wedge*1.72+vec3(.02,.35,.68))*6.283);
         float light=prism*exp(-abs(local.x*.72-local.y*.31+local.z*.18)*2.9);
@@ -73,7 +73,7 @@ function streamGeometry(compact){
         const u=j/steps,m=Math.sin(u*Math.PI),a=u*(3.25+stream*.37)+stream*.92;
         const arc=(1.34+stream*.34)*Math.pow(u,.74);
         const x=dewCenter.x+Math.sin(a)*8.8*arc*.76+(stream-1)*u*5.7;
-        const y=dewCenter.y+(1.8+stream*.56)*m+(2.2+stream*.43)*u+n*(.043+.55*m);
+        const y=dewCenter.y+(1.8+stream*.56)*m+(2.2+stream*.43)*u+n*(.063+.79*m);
         const z=dewCenter.z-u*(22+stream*4)+3.6*m*Math.cos(a);
         const width=(.036+Math.pow(m,.67)*.205)*(.70+stream*.13);
         for(const cross of [-1,1]){
@@ -111,15 +111,29 @@ export function makeSpectrum(group,keep,compact){
         float ribbon=pow(max(0.,1.-abs(lane.y*2.-1.)),.68);
         float pulse=.60+.40*pow(.5+.5*sin(lane.x*46.-time*8.+lane.z*3.),3.);
         vec3 glint=mix(color,vec3(1.,.89,.71),.14*pulse);
-        gl_FragColor=vec4(glint,front*ribbon*pulse*fade*.75);
+        gl_FragColor=vec4(glint,front*ribbon*pulse*fade*.54);
       }`,
   }));
   const ribbons=new T.Mesh(keep(streamGeometry(compact)),material);
   ribbons.frustumCulled=false;group.add(ribbons);
+  const incidentCurve=new T.LineCurve3(new T.Vector3(-3,15.6,-72),dewCenter);
+  const beam=new T.Mesh(keep(new T.TubeGeometry(incidentCurve,12,.14,9,false)),keep(new T.ShaderMaterial({
+    uniforms:{intensity:{value:0}},transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+    side:T.DoubleSide,
+    vertexShader:`varying vec2 coord;void main(){coord=uv;
+      gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`uniform float intensity;varying vec2 coord;void main(){
+      float edge=pow(.5+.5*cos(coord.y*6.283),1.35);
+      gl_FragColor=vec4(1.,.79,.32,intensity*(.28+edge*.60));
+    }`,
+  })));
+  group.add(beam);
   return {update(t){
     time.value=t;extent.value=1.18*ease(t,16.45,19.24);
     fade.value=ease(t,16.45,17.87)*(1-ease(t,21.03,23.18));
     ribbons.visible=fade.value>.001;
+    const beamStrength=ease(t,15.84,16.36)*(1-ease(t,17.38,18.06));
+    beam.visible=beamStrength>.002;beam.material.uniforms.intensity.value=beamStrength*.46;
   }};
 }
 
@@ -127,7 +141,7 @@ export function makePetalFlight(group,keep,compact){
   const count=compact?76:153;
   const sheet=keep(blade(1,.27,-.32));
   const material=keep(new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,
-    emissive:0xc26407,emissiveIntensity:.31,side:T.DoubleSide,roughness:.48}));
+    emissive:0xde8709,emissiveIntensity:.61,side:T.DoubleSide,roughness:.48}));
   const petals=new T.InstancedMesh(sheet,material,count);
   petals.instanceMatrix.setUsage(T.DynamicDrawUsage);petals.frustumCulled=false;group.add(petals);
   const flecks=new Float32Array(count*9),colors=new Float32Array(flecks.length);
@@ -147,7 +161,7 @@ export function makePetalFlight(group,keep,compact){
     }
     return {start:17.81+noise(i+37)*1.77,release:21.40+noise(i+95)*1.12,
       angle:noise(i+2)*tau,speed:.76+noise(i+25)*1.2,radius:1.04+noise(i+59)*5.7,
-      depth:-13-noise(i+67)*23,scale:.12+noise(i+121)**2*.56};
+      depth:-19-noise(i+67)*22,scale:.15+noise(i+121)**2*.63};
   });
   function sample(i,t,target){
     const p=path[i],age=Math.max(0,t-p.start);
