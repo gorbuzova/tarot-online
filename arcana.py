@@ -174,6 +174,32 @@ ARCANA = {
             (22.52, 'Сборка фразы'), (24.39, 'Финал'),
         ),
     },
+    'magician': {
+        'id': 'magician', 'name': 'Маг', 'number': 1, 'roman': 'I',
+        'image': 'images/magician/rws-magician-1909.jpeg',
+        'animation_key': 'magician', 'animation_ready': True, 'duration': 24.44,
+        'available_for_spreads': True, 'welcome_enabled': True,
+        'short': 'Инициатива, мастерство, созидание, уверенность в своих силах, реализация возможностей.',
+        'interpretation': (
+            'Маг символизирует способность воплощать идеи в реальность, использовать собственные знания, '
+            'навыки и доступные ресурсы для достижения поставленных целей.\n\n'
+            'Эта карта связана с инициативой, самостоятельностью, творчеством и осознанным действием. '
+            'Она напоминает о том, что многие возможности раскрываются именно тогда, когда человек решается сделать первый шаг.\n\n'
+            'Четыре предмета на классической иллюстрации Мага символизируют различные ресурсы и способности, '
+            'которые можно объединить для создания чего-то нового.\n\n'
+            'Маг также предлагает задуматься о том, насколько эффективно человек распоряжается своими '
+            'возможностями, умеет ли он концентрироваться на важных задачах и превращать намерения в конкретные действия.\n\n'
+            'В качестве символической карты дня Маг предлагает проявить инициативу, попробовать применить '
+            'имеющиеся навыки и сделать небольшой шаг к реализации значимой идеи.'
+        ),
+        'final_phrase': 'Всё в твоих руках.', 'final_accent': '#b8f0df',
+        'shots': (
+            (8.95, 'Из карты в мастерскую'), (10.45, 'Четыре предмета'), (12.27, 'Пробуждение стихий'),
+            (14.33, 'Переплетение потоков'), (15.64, 'Внутри стихий'), (17.65, 'Сборка механизма'),
+            (19.69, 'Раскрытие кристалла'), (21.37, 'Знак бесконечности'),
+            (22.27, 'Сквозь петлю'), (23.17, 'Сборка фразы'), (24.39, 'Финал'),
+        ),
+    },
 }
 SHARED_ANIMATION = ('js/wheel-ascii.js', 'js/wheel-demo.js', 'js/wheel-bubble.js',
                     'js/wheel-common.js', 'css/wheel-demo.css')
@@ -182,6 +208,8 @@ ANIMATION_RESOURCES = {
     'tower': ('js/tower-story.js', 'js/tower-world.js', 'js/tower-glass.js', 'js/tower-garden.js', *SHARED_ANIMATION),
     'moon': ('js/moon-story.js', 'js/moon-sea.js', 'js/moon-depths.js', 'js/moon-eye.js', *SHARED_ANIMATION),
     'fool': ('js/fool-story.js', 'js/fool-world.js', 'js/fool-track.js', 'js/fool-doors.js', *SHARED_ANIMATION),
+    'magician': ('js/magician-story.js', 'js/magician-shapes.js', 'js/magician-workshop.js',
+                 'js/magician-objects.js', 'js/magician-elements.js', *SHARED_ANIMATION),
     'star': ('js/star-story.js', 'js/star-world.js', 'js/star-lake.js', 'js/star-impact.js',
              'js/star-forest.js', *SHARED_ANIMATION),
     'sun': ('js/sun-story.js', 'js/sun-world.js', 'js/sun-light.js', *SHARED_ANIMATION),
