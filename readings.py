@@ -4,7 +4,9 @@ import secrets
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
-from arcana import DECK
+from flask import current_app
+
+from arcana import DECK, spread_arcana
 from database import get_db, get_reading, insert_reading
 
 PERIODS = {'today': 'Сегодня', 'week': 'Неделя', 'month': 'Месяц', 'year': 'Год'}
@@ -70,7 +72,10 @@ def settings_for(spread_type, form):
 def start_deal(user_id, settings):
     token = secrets.token_urlsafe(24)
     now = now_utc()
-    cards = secrets.SystemRandom().sample(tuple(DECK), SLOT_COUNT)
+    pool = [card['number'] for card in spread_arcana(current_app.static_folder)]
+    if len(pool) < SLOT_COUNT:
+        raise ValueError('Сейчас недостаточно доступных карт. Попробуй позже.')
+    cards = secrets.SystemRandom().sample(pool, SLOT_COUNT)
     with get_db() as connection:
         connection.execute('DELETE FROM reading_deals WHERE reading_id IS NULL AND expires_at <= ?',
                            (now.isoformat(),))
@@ -124,7 +129,7 @@ def confirm_deal(user_id, token, positions):
         reading_id = insert_reading(connection, user_id, settings['period'], settings['topic'],
                                     settings['spread_type'], cards, settings['question'],
                                     interpretation.text, interpretation.status)
-        connection.execute('UPDATE reading_deals SET reading_id = ? WHERE token = ?', (reading_id, token))
+        connection.execute('UPDATE reading_deals SET reading_id = ?, settings = '{}' WHERE token = ?', (reading_id, token))
         connection.execute('DELETE FROM reading_deal_cards WHERE token = ?', (token,))
     return reading_id
 

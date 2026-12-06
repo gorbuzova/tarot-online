@@ -36,7 +36,7 @@ def setup(spread_type):
     award = daily_cards.current_award(user_id) if spread_type == 'daily' else None
     values = dict(count=spread['count'], topic='general', question='', allow_reversed=True)
     deal = readings.get_deal(user_id, request.args['draft']) if 'draft' in request.args else None
-    if deal and deal['settings']['spread_type'] == spread_type:
+    if deal and deal['reading_id'] is None and deal['settings']['spread_type'] == spread_type:
         values.update(deal['settings'])
     error = None
     if request.method == 'POST':
@@ -44,10 +44,10 @@ def setup(spread_type):
         values.update(request.form.to_dict(), allow_reversed=request.form.get('allow_reversed') == '1')
         try:
             settings = readings.settings_for(spread_type, request.form)
+            token = readings.start_deal(user_id, settings)
         except ValueError as exc:
             error = str(exc)
         else:
-            token = readings.start_deal(user_id, settings)
             return redirect(url_for('tarot.choose', token=token), code=303)
     return render_template('tarot/setup.html', spread=spread, spread_type=spread_type,
                            periods=PERIODS, topics=TOPICS, active='spreads', award=award, values=values,

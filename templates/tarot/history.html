@@ -27,7 +27,7 @@
     <li class="history-entry">
       <div>
         <h3>{{ arcana[award.arcana_id].name }}</h3>
-        <p><time datetime="{{ award.received_at }}">{{ award.received_at[:16].replace('T', ' ') }} UTC</time></p>
+        <p><time datetime="{{ award.received_at }}">{{ award.received_at[:19].replace('T', ' ') }} UTC</time></p>
       </div>
       <div class="history-actions">
         <a class="button secondary" href="{{ url_for('tarot.interpretation', award_id=award.id) }}">Толкование карты</a>
