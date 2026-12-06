@@ -1,0 +1,36 @@
+{% extends 'tarot/base.html' %}
+{% block title %}Выбор карт · Таро{% endblock %}
+{% block head %}<script defer src="{{ url_for('static', filename='js/tarot-fan.js') }}"></script>{% endblock %}
+{% block content %}
+<section class="fan-page">
+  <a class="back-link" href="{{ url_for('tarot.setup', spread_type=settings.spread_type, draft=token if available else none) }}">К настройкам расклада</a>
+  <header class="fan-heading">
+    <h1>Выбери карты</h1>
+    <p>{{ spread.title }}</p>
+  </header>
+  {% if available %}
+  <form method="post" action="{{ url_for('tarot.confirm', token=token) }}" data-fan-form data-count="{{ settings.count }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <p class="fan-counter" data-counter role="status" aria-live="polite">Выбрано 0 из {{ settings.count }}</p>
+    <noscript><p>Для интерактивного выбора карт включи JavaScript.</p></noscript>
+    <div class="fan-scroll" aria-label="Закрытые карты" role="group">
+      <div class="card-fan">
+        {% for slot in slots %}
+        {% set offset = loop.index0 - (slots|length - 1) / 2 %}
+        <button type="button" class="fan-slot" data-slot="{{ slot }}" aria-label="Карта {{ slot }}" aria-pressed="false"
+                style="--angle: {{ offset * 4.2 }}deg; --dip: {{ offset ** 2 * 1.18 }}px; --delay: {{ loop.index0 * 24 }}ms">
+          <img class="fan-back" src="{{ url_for('static', filename='images/deck/back.jpg') }}" alt="" draggable="false">
+          <span class="fan-order" aria-hidden="true"></span>
+        </button>
+        {% endfor %}
+      </div>
+    </div>
+    <p class="fan-scroll-hint">Листай веер в стороны, чтобы увидеть все карты</p>
+    <p class="error" data-fan-error role="alert" hidden></p>
+    <button class="fan-submit" type="submit" disabled>Получить толкование</button>
+  </form>
+  {% else %}
+    <p role="status">Время выбора истекло. Начни расклад заново.</p>
+  {% endif %}
+</section>
+{% endblock %}

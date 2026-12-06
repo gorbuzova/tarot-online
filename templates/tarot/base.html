@@ -6,6 +6,8 @@
   <link rel="icon" href="{{ url_for('static', filename='images/star.svg') }}" type="image/svg+xml">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/fonts.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/tarot.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tarot-reading.css') }}">
+  {% block head %}{% endblock %}
   <script defer src="{{ url_for('static', filename='js/tarot.js') }}"></script>
 </head>
 <body>
