@@ -112,3 +112,11 @@
   .result-cards li { width: min(calc((100% - 12px) / 2), 155px); }
   .result-cards.single li { width: min(100%, 190px); }
 }
+
+.ai-copy { margin-bottom: 32px; padding: 18px 22px 22px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
+.ai-copy h2 { margin-top: 0; }
+.ai-disclosure { margin-top: -3px; }
+.ai-loading { display: flex; align-items: center; gap: .75rem; min-height: 38px; color: var(--accent); }
+.ai-spinner { width: 18px; height: 18px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: ai-spin .9s linear infinite; }
+@keyframes ai-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .ai-spinner { animation: none; } }

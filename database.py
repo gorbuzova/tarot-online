@@ -100,6 +100,26 @@ def init_db():
             interpretation TEXT NOT NULL,
             UNIQUE(reading_id, topic, question)
         )""")
+        connection.execute("""CREATE TABLE IF NOT EXISTS ai_attempts (
+            id INTEGER PRIMARY KEY,
+            interpretation_id INTEGER REFERENCES reading_interpretations(id) ON DELETE SET NULL,
+            user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+            started_at REAL NOT NULL,
+            lease_until REAL NOT NULL
+        )""")
+        connection.execute("CREATE INDEX IF NOT EXISTS ai_attempt_time ON ai_attempts(started_at)")
+        connection.execute("CREATE INDEX IF NOT EXISTS ai_attempt_owner ON ai_attempts(user_id, started_at)")
+        columns = {row['name'] for row in connection.execute('PRAGMA table_info(reading_interpretations)')}
+        ai_columns = {
+            'ai_status': "TEXT NOT NULL DEFAULT 'idle'", 'ai_text': 'TEXT', 'ai_error': 'TEXT',
+            'model': 'TEXT', 'generated_at': 'TEXT', 'prompt_version': 'TEXT', 'input_tokens': 'INTEGER',
+            'output_tokens': 'INTEGER', 'total_tokens': 'INTEGER', 'attempt_id': 'INTEGER',
+        }
+        for column, definition in ai_columns.items():
+            if column not in columns:
+                connection.execute(f'ALTER TABLE reading_interpretations ADD COLUMN {column} {definition}')
+        connection.execute("""CREATE INDEX IF NOT EXISTS ai_running ON reading_interpretations(attempt_id)
+                              WHERE ai_status = 'running'""")
         columns = {row['name'] for row in connection.execute('PRAGMA table_info(readings)')}
         if 'interpretation_status' not in columns:
             connection.execute("ALTER TABLE readings ADD COLUMN interpretation_status TEXT NOT NULL DEFAULT 'pending'")

@@ -1,0 +1,5 @@
+<label class="reading-checkbox">
+  <input type="checkbox" name="ai_consent" value="1"{% if ai_consent_required %} required{% endif %}>
+  {{ 'Согласен отправить данные расклада в Cloud.ru' if ai_consent_required else 'Получить ИИ-толкование через Cloud.ru' }}
+</label>
+<p class="hint ai-disclosure">Cloud.ru обработает данные расклада и твой вопрос, если он задан. Не указывай конфиденциальную информацию.</p>

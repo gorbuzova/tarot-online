@@ -1,6 +1,9 @@
 {% extends 'tarot/base.html' %}
 {% set spread = spreads.get(reading.spread_type) %}
 {% block title %}{{ spread.title if spread else 'Расклад' }} · Таро{% endblock %}
+{% block head %}
+{% if ai_state == 'running' %}<script defer src="{{ url_for('static', filename='js/tarot-ai.js') }}"></script>{% endif %}
+{% endblock %}
 {% block content %}
 <article class="reading-result">
   <a class="back-link" href="{{ url_for('tarot.history') }}">История раскладов</a>
@@ -19,8 +22,9 @@
     </li>
     {% endfor %}
   </ol>
+  {% include 'tarot/ai_result.html' %}
   <section class="reading-copy" aria-labelledby="reading-interpretation">
-    <h2 id="reading-interpretation">Толкование</h2>
+    <h2 id="reading-interpretation">{{ 'Обычное значение карт' if ai_available or ai_state != 'idle' else 'Толкование' }}</h2>
     {% set status = view.status if 'status' in view else view.interpretation_status %}
     {% if status == 'local' %}
     <p class="hint">Локальное толкование по значениям карт.</p>
@@ -49,6 +53,7 @@
       </select>
       <label for="question">Твой вопрос (необязательно)</label>
       <textarea name="question" id="question" rows="2" maxlength="1000">{{ values.question }}</textarea>
+      {% if ai_available %}{% include 'tarot/ai_consent.html' %}{% endif %}
       {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
       <div class="actions"><button type="submit">Посмотреть толкование</button></div>
     </form>

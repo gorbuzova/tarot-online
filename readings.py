@@ -66,7 +66,8 @@ def settings_for(spread_type, form):
     topic, question = validate_context(form.get('topic', 'general'), form.get('question', ''),
                                        required=spread_type == 'question')
     return dict(count=int(count), spread_type=spread_type, period=period, topic=topic,
-                question=question, allow_reversed=form.get('allow_reversed') == '1')
+                question=question, allow_reversed=form.get('allow_reversed') == '1',
+                ai_consent=form.get('ai_consent') == '1')
 
 
 def start_deal(user_id, settings):
@@ -129,6 +130,8 @@ def confirm_deal(user_id, token, positions):
         reading_id = insert_reading(connection, user_id, settings['period'], settings['topic'],
                                     settings['spread_type'], cards, settings['question'],
                                     interpretation.text, interpretation.status)
+        if settings.get('ai_consent'):
+            save_context(connection, reading_id, settings, interpretation, ai_status='ready')
         connection.execute('UPDATE reading_deals SET reading_id = ?, settings = ? WHERE token = ?', (reading_id, '{}', token))
         connection.execute('DELETE FROM reading_deal_cards WHERE token = ?', (token,))
     return reading_id
@@ -180,11 +183,26 @@ def interpretation_request(settings, cards):
 def local_interpretation(request):
     paragraphs = [f'{card.position} · {card.name}\n{card.keywords.capitalize()}. {card.summary}'
                   for card in request.cards]
-    paragraphs.append(f'Вопрос для размышления\n{LENSES[request.topic]}')
+    paragraphs.append(f"Вопрос для размышления\n{LENSES.get(request.topic, LENSES['general'])}")
     return Interpretation('local', '\n\n'.join(paragraphs))
 
 
-def reinterpret(user_id, reading_id, topic, question):
+def save_context(connection, reading_id, settings, result, ai_status='idle'):
+    connection.execute("""INSERT INTO reading_interpretations
+        (reading_id, topic, question, status, interpretation, ai_status) VALUES (?, ?, ?, ?, ?, ?)
+        ON CONFLICT(reading_id, topic, question) DO NOTHING""",
+        (reading_id, settings['topic'], settings['question'] or '', result.status, result.text, ai_status))
+    return get_context(connection, reading_id, settings)['id']
+
+
+def get_context(connection, reading_id, settings):
+    row = connection.execute(
+        'SELECT * FROM reading_interpretations WHERE reading_id=? AND topic=? AND question=?',
+        (reading_id, settings['topic'], settings['question'] or '')).fetchone()
+    return dict(row) if row is not None else None
+
+
+def reinterpret(user_id, reading_id, topic, question, *, ai_consent=False):
     reading = get_reading(user_id, reading_id)
     if reading is None or len(reading['cards']) != 1:
         raise LookupError
@@ -192,13 +210,7 @@ def reinterpret(user_id, reading_id, topic, question):
     settings = {**reading, 'topic': topic, 'question': question}
     result = local_interpretation(interpretation_request(settings, reading['cards']))
     with get_db() as connection:
-        connection.execute("""INSERT INTO reading_interpretations
-            (reading_id, topic, question, status, interpretation) VALUES (?, ?, ?, ?, ?)
-            ON CONFLICT(reading_id, topic, question) DO NOTHING""",
-            (reading_id, topic, question, result.status, result.text))
-        return connection.execute(
-            'SELECT id FROM reading_interpretations WHERE reading_id=? AND topic=? AND question=?',
-            (reading_id, topic, question)).fetchone()['id']
+        return save_context(connection, reading_id, settings, result, 'ready' if ai_consent else 'idle')
 
 
 def get_variant(reading_id, variant_id):
@@ -206,6 +218,7 @@ def get_variant(reading_id, variant_id):
                            (reading_id, variant_id)).fetchone()
     return dict(row) if row is not None else None
 
-def get_variants(reading_id):
-    return get_db().execute('SELECT id, topic, question FROM reading_interpretations WHERE reading_id=? ORDER BY id',
-                            (reading_id,)).fetchall()
+def get_variants(reading):
+    return get_db().execute("""SELECT id, topic, question FROM reading_interpretations
+        WHERE reading_id=? AND (topic<>? OR question<>?) ORDER BY id""",
+        (reading['id'], reading['topic'], reading['question'] or '')).fetchall()

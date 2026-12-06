@@ -30,6 +30,7 @@
     <label for="question">Твой вопрос{% if spread_type != 'question' %} (необязательно){% endif %}</label>
     <textarea id="question" name="question" rows="3" maxlength="1000"{% if spread_type == 'question' %} required{% endif %}>{{ values.question }}</textarea>
     <label class="reading-checkbox"><input type="checkbox" name="allow_reversed" value="1"{% if values.allow_reversed %} checked{% endif %}> Использовать перевёрнутые карты</label>
+    {% if ai_available %}{% include 'tarot/ai_consent.html' %}{% endif %}
     {% if error %}<p role="alert" class="error">{{ error }}</p>{% endif %}
     <div class="actions"><button type="submit">Выбрать карты</button></div>
   </form>

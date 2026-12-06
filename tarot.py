@@ -2,6 +2,7 @@
 import secrets
 from flask import Blueprint, abort, current_app, flash, g, jsonify, redirect, render_template, request, session, url_for
 from auth import login_required
+import ai_generation
 import database
 import daily_cards
 import readings
@@ -51,7 +52,7 @@ def setup(spread_type):
             return redirect(url_for('tarot.choose', token=token), code=303)
     return render_template('tarot/setup.html', spread=spread, spread_type=spread_type,
                            periods=PERIODS, topics=TOPICS, active='spreads', award=award, values=values,
-                           error=error), 400 if error else 200
+                           error=error, ai_available=ai_generation.available()), 400 if error else 200
 
 
 @tarot.get('/spread/<token>')
@@ -87,9 +88,11 @@ def confirm(token):
             return jsonify(error=message), status
         flash(message)
         return redirect(url_for('tarot.choose', token=token), code=303)
+    reading = database.get_reading(user_id, reading_id)
+    ai_generation.start(reading, reading, automatic=True)
     result_url = url_for('tarot.result', reading_id=reading_id)
     if json_response:
-        cards = database.get_reading(user_id, reading_id)['cards']
+        cards = reading['cards']
         return jsonify(url=result_url, cards=[
             dict(image=url_for('static', filename=DECK[item['card_id']]['image']),
                  reversed=bool(item['is_reversed'])) for item in cards
@@ -119,14 +122,48 @@ def result(reading_id):
             abort(400)
         values.update(topic=request.form.get('topic', ''), question=request.form.get('question', ''))
         try:
-            variant_id = readings.reinterpret(user_id, reading_id, **values)
+            consent = request.form.get('ai_consent') == '1' and ai_generation.available()
+            variant_id = readings.reinterpret(user_id, reading_id, **values, ai_consent=consent)
         except ValueError as exc:
             error = str(exc)
         else:
-            return redirect(url_for('tarot.result', reading_id=reading_id, view=variant_id), code=303)
-    return render_template('tarot/result.html', reading=reading, cards=cards, view=view, values=values,
+            if consent:
+                ai_generation.start(reading, {**reading, **values})
+            same_context = (values['topic'] == reading['topic']
+                            and values['question'].strip() == (reading['question'] or ''))
+            return redirect(url_for('tarot.result', reading_id=reading_id,
+                                    view=None if same_context else variant_id), code=303)
+    context = readings.get_context(database.get_db(), reading_id, view)
+    ai_state = ai_generation.display_state(context)
+    if not ai_generation.available() and ai_state == 'ready':
+        ai_state = 'idle'
+    return render_template('tarot/result.html', ai_context=context, ai_state=ai_state,
+                           ai_blocks=ai_generation.text_blocks(context['ai_text']) if ai_state == 'succeeded' else (),
+                           ai_available=ai_generation.available(), variant_id=variant_id, reading=reading, cards=cards, view=view, values=values,
                            topics=TOPICS, periods=PERIODS, spreads=SPREADS, error=error,
-                           active='spreads', variants=readings.get_variants(reading_id)), 400 if error else 200
+                           active='spreads', variants=readings.get_variants(reading)), 400 if error else 200
+
+
+@tarot.route('/readings/<int:reading_id>/generation', methods=['GET', 'POST'])
+@login_required
+def generation(reading_id):
+    reading = database.get_reading(g.user['id'], reading_id)
+    if reading is None:
+        abort(404)
+    variant_id = request.args.get('view', type=int)
+    view = readings.get_variant(reading_id, variant_id) if variant_id else reading
+    if view is None:
+        abort(404)
+    if request.method == 'POST':
+        require_csrf()
+        attempt = request.form.get('attempt', type=int)
+        if attempt is None or attempt < 0 or request.form.get('ai_consent') != '1':
+            abort(400)
+        ai_generation.start(reading, {**reading, 'topic': view['topic'], 'question': view['question']},
+                            expected_attempt=attempt)
+        return redirect(url_for('tarot.result', reading_id=reading_id, view=variant_id), code=303)
+    context = readings.get_context(database.get_db(), reading_id, view)
+    return jsonify(state=ai_generation.display_state(context))
 
 
 @tarot.get('/setup/daily/result/<int:reading_id>')
@@ -160,6 +197,8 @@ def edit_name():
 @tarot.get('/<arcana_id>-demo')
 @login_required
 def animation_demo(arcana_id):
+    if current_app.config["PRODUCTION"]:
+        abort(404)
     card = ARCANA.get(arcana_id)
     if card is None or card['animation_key'] not in ANIMATION_RESOURCES:
         abort(404)
@@ -170,6 +209,8 @@ def animation_demo(arcana_id):
 @tarot.get('/<arcana_id>-demo/interpretation')
 @login_required
 def demo_interpretation(arcana_id):
+    if current_app.config["PRODUCTION"]:
+        abort(404)
     card = ARCANA.get(arcana_id)
     if card is None or card['animation_key'] not in ANIMATION_RESOURCES:
         abort(404)

@@ -1,0 +1,37 @@
+{% if ai_state == 'succeeded' %}
+<section class="reading-copy ai-copy" aria-labelledby="ai-title">
+  <h2 id="ai-title">ИИ-толкование</h2>
+  {% for kind, line in ai_blocks %}
+    {% if kind == 'heading' %}<h3>{{ line }}</h3>{% else %}<p>{{ line }}</p>{% endif %}
+  {% endfor %}
+</section>
+{% elif ai_state == 'running' %}
+<section class="reading-copy ai-copy">
+  <h2>ИИ-толкование</h2>
+  <div class="ai-loading" role="status" data-generation-status="{{ url_for('tarot.generation', reading_id=reading.id, view=variant_id) }}">
+    <span class="ai-spinner" aria-hidden="true"></span>
+    <span>Готовим толкование…</span>
+  </div>
+  <noscript><p><a class="back-link" href="{{ request.path }}{% if variant_id %}?view={{ variant_id }}{% endif %}">Обновить статус</a></p></noscript>
+</section>
+{% elif ai_available or ai_state in ('failed', 'limit', 'busy') %}
+<section class="reading-copy ai-copy" aria-labelledby="ai-title">
+  <h2 id="ai-title">ИИ-толкование</h2>
+  {% if ai_state == 'failed' %}
+    <p role="status">Не удалось получить ИИ-толкование. Попробуйте ещё раз или посмотрите обычное значение карт.</p>
+  {% elif ai_state == 'limit' %}
+    <p role="status">Лимит ИИ-запросов за последние 24 часа исчерпан. Обычное значение карт доступно ниже.</p>
+  {% elif ai_state == 'busy' %}
+    <p role="status">Сейчас выполняются другие запросы. Попробуй немного позже.</p>
+  {% endif %}
+  {% if ai_available %}
+  <form action="{{ url_for('tarot.generation', reading_id=reading.id, view=variant_id) }}" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="attempt" value="{{ ai_context.attempt_id or 0 if ai_context else 0 }}">
+    {% set ai_consent_required = true %}
+    {% include 'tarot/ai_consent.html' %}
+    <button type="submit">{{ 'Повторить генерацию' if ai_state in ('failed','limit','busy') else 'Получить ИИ-толкование' }}</button>
+  </form>
+  {% endif %}
+</section>
+{% endif %}
