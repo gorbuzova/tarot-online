@@ -1,7 +1,6 @@
 import * as T from '../vendor/three/three.module.min.js';
-import {TAU,ease,random,v} from './strength-sculpt.js';
-
-export const ember=v(-.73,1.20,4.47);
+import {TAU,ease,random} from './strength-sculpt.js';
+import {pearl} from './strength-dragon-head.js';
 
 const noiseCode=String.raw`
   float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -32,29 +31,6 @@ function stone(seed,steps=1){
   }
   geometry.setAttribute('color',new T.Float32BufferAttribute(color,3));
   geometry.computeVertexNormals();return geometry;
-}
-
-function ledge(){
-  const n=80,pos=[],colors=[],indices=[],color=new T.Color();
-  const rings=[
-    [1.01,1.02],[.97,1.04],[1.02,.91],[1.03,.73],[.92,.55],[1.07,.42],[.94,.13],[.93,-.42]
-  ];
-  for(const [j,[radius,height]] of rings.entries())for(let i=0;i<n;i++){
-    const a=TAU*i/n,x=Math.cos(a),z=Math.sin(a);
-    const r=radius*(1+.13*Math.cos(a*3+.4)+.065*Math.sin(a*7)+.035*Math.cos(a*13+j*.33));
-    const surface=height+(.035+j*.006)*Math.sin(a*11+j)+.046*Math.sin(a*4-.48);
-    pos.push(x*r*3.13,surface,z*r*5.95+.13);
-    const strata=.52+.36*Math.cos(j*2.11+a*.5)+.12*Math.cos(a*17);
-    color.setRGB(.085+strata*.23,.061+strata*.15,.073+strata*.12);colors.push(color.r,color.g,color.b);
-    if(j<rings.length-1){
-      const k=j*n+i,next=j*n+(i+1)%n;indices.push(k,next,k+n,next,next+n,k+n);
-    }
-  }
-  pos.push(0,1.01,.14);colors.push(.23,.163,.132);
-  for(let i=0;i<n;i++)indices.push(n*rings.length,(i+1)%n,i);
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
-  g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setIndex(indices);g.computeVertexNormals();
-  return g;
 }
 
 export function makeValley(scene,keep,compact){
@@ -104,7 +80,7 @@ export function makeValley(scene,keep,compact){
         float channel=smoothstep(.44,.8,fbm(q*.70+strata*3.));
         float veins=pow(.5+.5*sin(p.z*4.9+p.x*.78+strata*16.),9.);
         float wind=pow(max(0.,sin(p.z*1.5+p.x*.45+seconds*4.+strata*3.)),5.)*.18;
-        float wave=exp(-abs(length(p.xz-vec2(-.73,4.47))-(seconds-16.6)*6.)*.8)*calm;
+        float wave=exp(-abs(length(p.xz-vec2(0.,1.27))-(seconds-17.)*6.)*.5)*calm;
         vec3 dark=mix(vec3(.094,.074,.11),vec3(.17,.123,.114),calm);
         vec3 sand=mix(vec3(.48,.27,.25),vec3(.64,.42,.25),calm);
         vec3 c=mix(dark,sand,clamp(strata*.72+channel*.14+veins*.19+grain*.19+wind,0.,1.));
@@ -115,7 +91,6 @@ export function makeValley(scene,keep,compact){
       }`
   }));
   const sandstone=keep(new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,transparent:true,roughness:.96}));
-  const shelf=new T.Mesh(keep(ledge()),sandstone);land.add(shelf);
   const grit=keep(stone(3,1)),spire=keep(stone(6,2)),count=compact?109:170;
   const rocks=new T.InstancedMesh(grit,sandstone,count);land.add(rocks);rocks.frustumCulled=false;
   const dummy=new T.Object3D();
@@ -132,30 +107,56 @@ export function makeValley(scene,keep,compact){
     [-16,2,-18,6,9,7],[-12,3,-23,4,10,6],[-22,4,-33,6,13,7],[-7,1,-29,4,7,10],
     [13,2,-19,5,8,6],[18,5,-26,4,13,7],[24,3,-40,8,11,14],
     [37,2,-31,10,16,11],[-37,0,-45,10,13,11],[4,2,-49,9,13,11],
-    [-7,1.27,8,1.8,2.4,1.7],[8,.55,10,2.4,2.1,1.8],[-7,.7,1.3,1.5,2.1,2.1],
-    [8,.1,-.9,1.6,2.4,1.7],[-18,1,16,7,7,6],[21,2,18,6,10,6]
+    [-12,1.27,8,2.8,5.4,3.7],[12,.55,10,2.9,4.1,2.8],[-10,.7,-1.3,2.5,6.1,3.1],
+    [10,.1,-.9,2.7,7.4,3.7],[-18,1,16,7,7,6],[21,2,18,6,10,6]
   ]){
     const column=new T.Mesh(spire,sandstone);land.add(column);
     column.position.set(x,y,z);column.scale.set(sx,sy,sz);column.rotation.y=z*.67;
     column.rotation.z=Math.sin(x)*.23;
   }
-  for(let i=0;i<7;i++){
-    const a=i/7*TAU,r=.48+random(i+11)*.19;
-    const chip=new T.Mesh(grit,sandstone);land.add(chip);
-    chip.position.set(ember.x+Math.cos(a)*r,1.08+random(i+1)*.025,ember.z+Math.sin(a)*r);
-    chip.scale.set(.12+random(i+2)*.24,.12+random(i+4)*.13,.14+random(i+3)*.14);
-    chip.rotation.y=a;
+  const cloudGeo=keep(new T.PlaneGeometry(1,1));
+  const banks=[];
+  for(const [i,[x,y,z,wide,tall]] of [
+    [-16,5.2,-4,30,7.5],[11,4.0,-13,36,9.5],[-8,2.4,8,26,6.6],
+    [13,6.1,10.4,21,6.9],[-13,8.0,13,22,6.4],[-3,5.14,18.3,25,5.2]
+  ].entries()){
+    const material=keep(new T.ShaderMaterial({
+      uniforms:{...shared,seed:{value:i*11.41},near:{value:i>=3?1:0}},
+      vertexShader:`varying vec2 p;void main(){p=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      fragmentShader:noiseCode+String.raw`
+        uniform float seconds,calm,opacity,seed,near;varying vec2 p;
+        void main(){
+          vec2 uv=p*vec2(4.0,2.3)+vec2(seed-seconds*.21,seconds*.11);
+          float broad=fbm(uv+fbm(uv*.78+1.9)*.58);
+          float tow=fbm(uv*2.08+fbm(uv*.78-seconds*.26));
+          float edge=pow(max(0.,sin(p.x*3.141593)*sin(p.y*3.141593)),1.42);
+          float mist=smoothstep(.39,.75,broad+tow*.10)*edge;
+          vec3 tone=mix(vec3(.18,.26,.38),vec3(.69,.46,.39),calm*.83);
+          tone+=vec3(.25,.189,.19)*smoothstep(.44,.77,broad);
+          float clearance=smoothstep(9.4,10.48,seconds);
+          gl_FragColor=vec4(tone,mist*opacity*(.44+near*.27*(1.-clearance))*(1.-calm*.41));
+        }`,
+      transparent:true,depthWrite:false,side:T.DoubleSide
+    }));
+    const bank=new T.Mesh(cloudGeo,material);land.add(bank);
+    bank.position.set(x,y,z);bank.scale.set(wide,tall,1);bank.renderOrder=2;
+    banks.push({bank,x,y,i});
   }
 
   const hemi=new T.HemisphereLight(0xffdfd0,0xa8adda,2.47);land.add(hemi);
   const sun=new T.DirectionalLight(0xffbd9d,3.8);sun.position.set(-5,9,3);land.add(sun);
   const back=new T.DirectionalLight(0xc5d7ff,3.8);back.position.set(4,5,-6);land.add(back);
-  const lamp=new T.PointLight(0xffa249,0,10,1.12);lamp.position.copy(ember).add(v(0,.35,0));land.add(lamp);
+  const fill=new T.DirectionalLight(0xffead9,1.22);fill.position.set(.9,10,14);land.add(fill);
+  const lamp=new T.PointLight(0xffa249,0,24,1.14);lamp.position.copy(pearl);land.add(lamp);
   return {land,update(t,alpha,harmony,fire){
     land.visible=alpha>.002;
     seconds.value=t;calm.value=harmony;opacity.value=alpha;sandstone.opacity=alpha;
     sun.intensity=2.95+harmony*2.9;
     back.intensity=3.8-harmony*1.1;
-    lamp.intensity=fire*(3+16*harmony);
+    lamp.intensity=fire*27+harmony*16;
+    for(const {bank,x,y,i} of banks){
+      bank.position.x=x+Math.sin(t*.40+i*.58)*3.65+(t-9.5)*(i>=3?1.12:.45);
+      bank.position.y=y+.42*Math.sin(t*.84+i);
+    }
   }};
 }

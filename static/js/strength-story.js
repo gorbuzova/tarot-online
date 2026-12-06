@@ -2,30 +2,30 @@ import * as T from '../vendor/three/three.module.min.js';
 import {asciiPass} from './wheel-ascii.js';
 import {loadTitleFont} from './wheel-bubble.js';
 import {FINAL_TITLE_DISTANCE,FINAL_TITLE_Y,makeFinalTitle,makeOpening,openingCamera} from './wheel-common.js';
-import {ease,random,TAU} from './strength-sculpt.js';
-import {makeLion} from './strength-lion.js';
+import {ease,random,TAU,v} from './strength-sculpt.js';
+import {makeDragon} from './strength-dragon.js';
+import {discipline} from './strength-dragon-head.js';
 import {makeValley} from './strength-valley.js';
-import {flameAt,harmonyAt,makeStorm} from './strength-wind.js';
+import {heat,makeDragonFire} from './strength-dragon-fire.js';
 
 const titleStart=21.48,titleEnd=24.04;
 const shots=[
-  [8.40,[7.8,2.4,22.0],[.4,2.8,-1.2]],
-  [9.44,[7.2,1.98,16.9],[.1,2.95,-.2]],
-  [10.47,[7.6,3.8,9.23],[-.47,3.13,-.30]],
-  [11.40,[5.6,4.41,7.3],[-.42,3.97,1.1]],
-  [12.42,[2.93,4.88,7.5],[-.42,4.48,1.91]],
-  [13.20,[2.22,5.02,6.99],[-.44,4.46,2.00]],
-  [13.86,[2.52,3.41,7.29],[-.6,2.92,3.25]],
-  [14.51,[1.22,1.76,6.25],[-.72,1.47,4.48]],
-  [15.21,[2.81,2.06,6.48],[-.69,2.15,3.93]],
-  [16.19,[4.62,3.16,7.16],[-.60,2.77,3.04]],
-  [17.33,[6.85,4.00,6.6],[-.62,2.98,2.22]],
-  [18.34,[4.71,4.51,8.52],[-.59,3.73,2.10]],
-  [19.25,[-1.88,4.93,8.15],[-.45,4.39,2.64]],
-  [20.39,[-1.47,4.69,6.23],[-.44,4.35,2.86]],
-  [21.21,[-.21,4.72,6.09],[-.42,4.38,2.95]],
-  [22.23,[1.2,5.6,7.29],[-.72,4.11,1.67]],
-  [24.44,[1.92,5.98,10.12],[-.39,4.48,1.50]],
+  [8.40,[12.2,5.17,32.6],[-.81,5.18,-.90]],
+  [9.47,[10.4,4.84,25.9],[-1.42,5.8,-1.2]],
+  [10.26,[7.85,6.52,20.56],[-1.70,6.57,-.12]],
+  [11.18,[4.74,7.49,18.3],[-1.01,6.58,-.16]],
+  [12.10,[2.26,8.65,11.06],[.20,8.80,2.0]],
+  [12.78,[-2.25,9.61,12.71],[1.36,8.91,2.22]],
+  [13.71,[-5.47,9.57,17.01],[1.24,7.43,1.54]],
+  [14.55,[1.76,8.33,20.65],[-.60,6.58,.44]],
+  [15.52,[-6.74,7.68,16.9],[-.65,6.41,.71]],
+  [16.73,[-7.04,8.15,14.7],[-.04,6.49,1.21]],
+  [17.90,[-3.72,8.46,18.2],[-.24,6.74,.61]],
+  [19.54,[1.79,8.55,20.77],[-.44,6.96,.79]],
+  [20.66,[3.19,7.93,19.65],[-.25,7.03,.69]],
+  [21.54,[3.66,8.02,17.4],[-.21,6.82,1.29]],
+  [22.41,[3.23,8.18,13.63],[0,6.97,1.35]],
+  [24.44,[2.82,8.37,12.29],[0,7.08,1.65]],
 ];
 const curves=[1,2].map(col=>new T.CatmullRomCurve3(shots.map(row=>new T.Vector3(...row[col]))));
 const aim=new T.Vector3();
@@ -38,8 +38,8 @@ function voyage(camera,t){
   const narrow=1-ease(camera.aspect,.42,.90);
   const close=ease(t,11.38,12.25)*(1-ease(t,13.32,14.01));
   const ending=1-ease(t,22.20,23.41);
-  camera.position.z+=narrow*(2.88-1.42*ease(t,18.64,20.18))*ending;
-  camera.fov=42+(4+narrow*23)*ending;
+  camera.position.z+=narrow*(2.7+1.5*ease(t,13.34,14.31))*ending;
+  camera.fov=42+(5+narrow*29)*ending;
   camera.updateProjectionMatrix();
   camera.lookAt(aim);
   camera.rotateZ(Math.sin(t*2.7)*.035*close);
@@ -58,9 +58,9 @@ export async function makeStory(host,imageUrl,options={}){
   const pass=asciiPass(renderer);
   const opening=makeOpening(scene,keep,illustration,compact);
   const valley=makeValley(scene,keep,compact);
-  const lion=makeLion(valley.land,keep,compact);
-  const storm=makeStorm(valley.land,keep,compact);
-  const title=makeFinalTitle(camera,options.finalPhrase||'Сила не в грубости.',titleEnd,false,false,0xffcb87);
+  const dragon=makeDragon(valley.land,keep,compact);
+  const fire=makeDragonFire(valley.land,keep,compact),mouth=v();
+  const title=makeFinalTitle(camera,options.finalPhrase||'Истинная сила — в самообладании.',titleEnd,false,false,0xffcb87);
   let coarse=false;
 
   function resize(){
@@ -72,9 +72,9 @@ export async function makeStory(host,imageUrl,options={}){
     pass.resize(width,height,coarse,coarse?.63:1);
     const projection=new T.Vector3(),viewPoint=new T.Vector3();
     const halfHeight=Math.tan(T.MathUtils.degToRad(21))*FINAL_TITLE_DISTANCE;
-    const anchors=Array.from({length:storm.count},(_,i)=>{
-      const time=storm.release(i);voyage(sourceCamera,time);sourceCamera.updateMatrixWorld();
-      storm.sample(i,time,projection);
+    const anchors=Array.from({length:fire.count},(_,i)=>{
+      const time=fire.release(i);voyage(sourceCamera,time);sourceCamera.updateMatrixWorld();
+      fire.sample(i,time,projection);
       const visible=viewPoint.copy(projection).applyMatrix4(sourceCamera.matrixWorldInverse).z<-.5;
       projection.project(sourceCamera);
       const x=visible?T.MathUtils.clamp(projection.x,-.92,.92):Math.sin(i*2.399)*.87;
@@ -120,11 +120,10 @@ export async function makeStory(host,imageUrl,options={}){
       }
     }
     const alpha=reveal*(1-ease(t,21.88,23.18));
-    const harmony=harmonyAt(t);
-    valley.update(t,alpha,harmony,flameAt(t));
+    valley.update(t,alpha,discipline(t),heat(t));
     if(valley.land.visible){
-      lion.update(t,alpha,harmony,coarse);
-      storm.update(t,alpha,harmony,coarse,camera);
+      dragon.update(t,alpha,coarse);
+      fire.update(t,alpha,dragon.mouth(mouth),coarse,camera);
     }
     title.render(t,titleStart);
     pass.render(scene,camera,raw);

@@ -421,13 +421,13 @@ class DailyCardsTest(unittest.TestCase):
             previous = self.issue(self.now)
         demo = self.client.get(path)
         self.assertEqual(demo.status_code, 200)
-        for text in ('/static/js/strength-story.js', 'Лев защищает пламя', 'Лев закрывает глаза',
-                     'VIII — Сила', 'Сила не в грубости.', ARCANA['strength']['short']):
+        for text in ('/static/js/strength-story.js', 'Огненное дыхание', 'Дракон и жемчужина',
+                     'VIII — Сила', 'Истинная сила — в самообладании.', ARCANA['strength']['short']):
             self.assertIn(text, demo.text)
         self.assertIn(f'{path}/interpretation', demo.text)
         interpretation = self.client.get(f'{path}/interpretation')
         self.assertEqual(interpretation.status_code, 200)
-        self.assertIn('защищать личные границы', interpretation.text)
+        self.assertIn('направлять собственную энергию осознанно', interpretation.text)
         self.assertLessEqual(ARCANA['strength']['duration'] + .455, 25)
         with self.app.app_context():
             self.assertEqual([dict(row) for row in daily_cards.award_history(self.user['id'])], [previous])
