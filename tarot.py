@@ -1,57 +1,132 @@
-"""Authenticated navigation, spread configuration and general daily draws."""
+"""Authenticated navigation, spread configuration, card selection and results."""
 import secrets
-from flask import Blueprint, abort, current_app, flash, g, redirect, render_template, request, session, url_for
+from flask import Blueprint, abort, current_app, flash, g, jsonify, redirect, render_template, request, session, url_for
 from auth import login_required
 import database
 import daily_cards
-from arcana import ARCANA, ANIMATION_RESOURCES, spread_arcana
+import readings
+from arcana import ARCANA, ANIMATION_RESOURCES, DECK
+from readings import PERIODS, SPREADS, TOPICS
 
-PERIODS = {'today': 'Сегодня', 'week': 'Неделя', 'month': 'Месяц', 'year': 'Год'}
-TOPICS = {'general': 'Общая картина', 'love': 'Любовь и отношения', 'study': 'Учёба и карьера',
-          'finance': 'Финансы', 'growth': 'Личностное развитие'}
-SPREADS = {
-    'daily': dict(title='Карта дня', count=1, count_label='Одна карта', description='Расклад на текущий день.', periods=(), fixed_period='today', question=None),
-    'period': dict(title='Прогноз на период', count=3, count_label='Три карты', description='Выбери период и сферу жизни.', periods=('week', 'month', 'year'), fixed_period=None, question='optional'),
-    'question': dict(title='Ответ на вопрос', count=3, count_label='Три карты', description='Сформулируй свой вопрос.', periods=(), fixed_period=None, question='required'),
-    'detailed': dict(title='Подробный расклад', count=5, count_label='Пять карт', description='Рассмотри интересующую ситуацию подробнее.', periods=tuple(PERIODS), fixed_period=None, question='optional'),
-}
 tarot = Blueprint('tarot', __name__, url_prefix='/magic')
 
-@tarot.get('/history')
-@login_required
-def history():
-    return render_template('tarot/history.html', active='history', awards=daily_cards.award_history(g.user['id']), arcana=ARCANA)
 
-@tarot.get('/setup/<spread_type>')
-@login_required
-def setup(spread_type):
-    if spread_type not in SPREADS:
-        abort(404)
-    award = daily_cards.current_award(g.user['id']) if spread_type == 'daily' else None
-    return render_template('tarot/setup.html', spread=SPREADS[spread_type], spread_type=spread_type,
-                           periods=PERIODS, topics=TOPICS, active='spreads', award=award)
-
-
-@tarot.post('/setup/daily/draw')
-@login_required
-def draw_daily():
+def require_csrf():
     expected = session.get('logout_csrf', '')
     supplied = request.form.get('csrf_token', '')
     if not expected or not secrets.compare_digest(expected.encode(), supplied.encode()):
         abort(400)
-    if request.form.get('topic') != 'general':
-        abort(400)
-    cards = spread_arcana(current_app.static_folder)
-    if not cards:
-        flash('Сейчас нет доступных карт. Попробуй позже.')
-        return redirect(url_for('tarot.setup', spread_type='daily'), code=303)
-    card = secrets.choice(cards)
-    reading_id = database.save_reading(
-        g.user['id'], 'today', 'general', 'daily',
-        [{'card_id': card['number'], 'position': 1, 'is_reversed': False}],
-        interpretation=card['interpretation'],
-    )
-    return redirect(url_for('tarot.daily_result', reading_id=reading_id), code=303)
+
+
+@tarot.get('/history')
+@login_required
+def history():
+    user_id = g.user['id']
+    return render_template('tarot/history.html', active='history', awards=daily_cards.award_history(user_id),
+                           arcana=ARCANA, saved=database.get_user_readings(user_id), spreads=SPREADS, topics=TOPICS)
+
+
+@tarot.route('/setup/<spread_type>', methods=['GET', 'POST'])
+@login_required
+def setup(spread_type):
+    if spread_type not in SPREADS:
+        abort(404)
+    spread = SPREADS[spread_type]
+    user_id = g.user['id']
+    award = daily_cards.current_award(user_id) if spread_type == 'daily' else None
+    values = dict(count=spread['count'], topic='general', question='', allow_reversed=True)
+    deal = readings.get_deal(user_id, request.args['draft']) if 'draft' in request.args else None
+    if deal and deal['settings']['spread_type'] == spread_type:
+        values.update(deal['settings'])
+    error = None
+    if request.method == 'POST':
+        require_csrf()
+        values.update(request.form.to_dict(), allow_reversed=request.form.get('allow_reversed') == '1')
+        try:
+            settings = readings.settings_for(spread_type, request.form)
+        except ValueError as exc:
+            error = str(exc)
+        else:
+            token = readings.start_deal(user_id, settings)
+            return redirect(url_for('tarot.choose', token=token), code=303)
+    return render_template('tarot/setup.html', spread=spread, spread_type=spread_type,
+                           periods=PERIODS, topics=TOPICS, active='spreads', award=award, values=values,
+                           error=error), 400 if error else 200
+
+
+@tarot.get('/spread/<token>')
+@login_required
+def choose(token):
+    deal = readings.get_deal(g.user['id'], token)
+    if deal is None:
+        abort(404)
+    if deal['reading_id'] is not None:
+        return redirect(url_for('tarot.result', reading_id=deal['reading_id']))
+    settings = deal['settings']
+    available = not readings.expired(deal)
+    return render_template('tarot/choose.html', token=token, settings=settings, active='spreads',
+                           spread=SPREADS[settings['spread_type']], available=available,
+                           slots=range(1, readings.SLOT_COUNT + 1)), 200 if available else 410
+
+
+@tarot.post('/spread/<token>/confirm')
+@login_required
+def confirm(token):
+    require_csrf()
+    user_id = g.user['id']
+    json_response = request.accept_mimetypes.best == 'application/json'
+    try:
+        reading_id = readings.confirm_deal(user_id, token, request.form.getlist('positions'))
+    except LookupError:
+        abort(404)
+    except (ValueError, readings.SelectionExpired) as exc:
+        expired = isinstance(exc, readings.SelectionExpired)
+        message = 'Время выбора истекло. Начни расклад заново.' if expired else str(exc)
+        status = 410 if expired else 400
+        if json_response:
+            return jsonify(error=message), status
+        flash(message)
+        return redirect(url_for('tarot.choose', token=token), code=303)
+    result_url = url_for('tarot.result', reading_id=reading_id)
+    if json_response:
+        cards = database.get_reading(user_id, reading_id)['cards']
+        return jsonify(url=result_url, cards=[
+            dict(image=url_for('static', filename=DECK[item['card_id']]['image']),
+                 reversed=bool(item['is_reversed'])) for item in cards
+        ])
+    return redirect(result_url, code=303)
+
+
+@tarot.route('/readings/<int:reading_id>', methods=['GET', 'POST'])
+@login_required
+def result(reading_id):
+    user_id = g.user['id']
+    reading = database.get_reading(user_id, reading_id)
+    if reading is None:
+        abort(404)
+    cards = [{**item, 'card': DECK[item['card_id']],
+              'label': readings.position_label(item['position'], len(reading['cards']))}
+             for item in reading['cards']]
+    variant_id = request.args.get('view', type=int)
+    view = readings.get_variant(reading_id, variant_id) if variant_id else reading
+    if view is None:
+        abort(404)
+    error = None
+    values = dict(topic=view['topic'], question=view['question'] or '')
+    if request.method == 'POST':
+        require_csrf()
+        if len(cards) != 1:
+            abort(400)
+        values.update(topic=request.form.get('topic', ''), question=request.form.get('question', ''))
+        try:
+            variant_id = readings.reinterpret(user_id, reading_id, **values)
+        except ValueError as exc:
+            error = str(exc)
+        else:
+            return redirect(url_for('tarot.result', reading_id=reading_id, view=variant_id), code=303)
+    return render_template('tarot/result.html', reading=reading, cards=cards, view=view, values=values,
+                           topics=TOPICS, periods=PERIODS, spreads=SPREADS, error=error,
+                           active='spreads', variants=readings.get_variants(reading_id)), 400 if error else 200
 
 
 @tarot.get('/setup/daily/result/<int:reading_id>')
@@ -60,11 +135,8 @@ def daily_result(reading_id):
     reading = database.get_reading(g.user['id'], reading_id)
     if not reading or reading['spread_type'] != 'daily' or len(reading['cards']) != 1:
         abort(404)
-    number = reading['cards'][0]['card_id']
-    card = next((item for item in ARCANA.values() if item['number'] == number), None)
-    if not card:
-        abort(404)
-    return render_template('tarot/interpretation.html', card=card, daily_result=True)
+    return redirect(url_for('tarot.result', reading_id=reading_id))
+
 
 @tarot.route('/profile/name', methods=['GET', 'POST'])
 @login_required
@@ -72,10 +144,7 @@ def edit_name():
     error = None
     value = database.greeting_name(g.user)
     if request.method == 'POST':
-        expected = session.get('logout_csrf', '')
-        supplied = request.form.get('csrf_token', '')
-        if not expected or not secrets.compare_digest(expected.encode(), supplied.encode()):
-            abort(400)
+        require_csrf()
         value = request.form.get('name', '')
         try:
             database.set_preferred_name(g.user['id'], value)

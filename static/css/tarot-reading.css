@@ -70,3 +70,45 @@
 @media (prefers-reduced-motion: reduce) {
   .fan-back, .fan-page.is-revealing .fan-slot { animation: none; transition: none; }
 }
+.result-heading { text-align: center; margin: 0 auto 28px; }
+.result-context { color: #b6d6f5; }
+.result-question { max-width: 650px; margin-inline: auto; overflow-wrap: anywhere; }
+.result-cards {
+  list-style: none; padding: 0; margin: 0 auto 34px; display: flex; flex-wrap: wrap;
+  gap: 20px 16px; justify-content: center; align-items: flex-start; text-align: center;
+}
+.result-cards li { width: min(100%, 148px); overflow-wrap: anywhere; }
+.result-cards.single li { width: 185px; }
+.result-position { margin: 0 0 9px; color: #b6d6f5; font-size: .85rem; }
+.result-card {
+  display: block; width: 100%; height: auto; aspect-ratio: .57; object-fit: cover; background: #10233e;
+  border-radius: 9px; box-shadow: 0 9px 22px #0008; border: 1px solid #9db8d377;
+}
+.result-card.is-reversed { rotate: 180deg; }
+.result-cards h2 { font-size: 1.45rem; margin: 10px 0 4px; }
+.orientation { color: #aec1db; margin: 0; font-size: .9rem; }
+.reading-copy, .reading-history { max-width: 760px; margin-inline: auto; }
+.reading-copy h3 { margin: 20px 0 6px; color: #d3e8ff; font-size: 1rem; }
+.reading-copy p { overflow-wrap: anywhere; }
+.reinterpretation { max-width: 760px; margin-top: 30px; }
+.reading-variants { margin-top: 20px; }
+.reading-variants summary { padding-left: 0; color: var(--accent); }
+.reading-variants ul { margin-block: 4px; padding-left: 20px; }
+.reading-variants a { overflow-wrap: anywhere; }
+.reading-variants a[aria-current] { text-decoration: underline; }
+.result-actions { justify-content: center; }
+.history-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.history-entry {
+  border: 1px solid var(--line); border-radius: 14px; padding: 16px 21px; background: var(--panel);
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px 20px;
+}
+.history-entry h2, .history-entry h3 { margin: 0 0 3px; font: 500 1.48rem 'Cormorant Garamond', Georgia, serif; }
+.history-entry p { margin: 0; color: #b5c5d9; font-size: .9rem; }
+.history-question { overflow-wrap: anywhere; }
+.history-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.history-section { margin: 32px 0 14px; }
+@media (max-width: 540px) {
+  .result-cards { gap: 18px 12px; }
+  .result-cards li { width: min(calc((100% - 12px) / 2), 155px); }
+  .result-cards.single li { width: min(100%, 190px); }
+}

@@ -199,3 +199,7 @@ def reinterpret(user_id, reading_id, topic, question):
 def get_variant(reading_id, variant_id):
     return get_db().execute('SELECT * FROM reading_interpretations WHERE reading_id=? AND id=?',
                             (reading_id, variant_id)).fetchone()
+
+def get_variants(reading_id):
+    return get_db().execute('SELECT id, topic, question FROM reading_interpretations WHERE reading_id=? ORDER BY id',
+                            (reading_id,)).fetchall()

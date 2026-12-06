@@ -1,6 +1,42 @@
-{% extends 'tarot/base.html' %}{% block title %}История · Таро{% endblock %}
-{% block content %}<section class="empty-state"><h1>История раскладов</h1>
-{% if awards %}<p>Карты после входа.</p>
-{% for award in awards %}<article class="form-panel"><h2>{{ arcana[award['arcana_id']]['name'] }}</h2><p><time datetime="{{ award['received_at'] }}">{{ award['received_at'][:19].replace('T', ' ') }} UTC</time></p><div class="actions"><a class="button" href="{{ url_for('tarot.interpretation', award_id=award['id']) }}">Толкование карты</a><a class="button secondary" href="{{ url_for('tarot.replay_card', award_id=award['id']) }}">Пересмотреть</a></div></article>{% endfor %}
-{% else %}<p>У тебя пока нет сохранённых раскладов</p>{% endif %}
-<a class="button" href="{{ url_for('magic') }}">Выбрать расклад</a></section>{% endblock %}
+{% extends 'tarot/base.html' %}
+{% block title %}История · Таро{% endblock %}
+{% block content %}
+<section class="reading-history">
+  <h1>История раскладов</h1>
+  {% if saved %}
+  <ul class="history-list">
+    {% for reading in saved %}
+    {% set spread = spreads.get(reading.spread_type) %}
+    <li class="history-entry">
+      <div>
+        <h2>{{ spread.title if spread else 'Расклад' }}</h2>
+        <p>{{ topics.get(reading.topic, reading.topic) }} · <time datetime="{{ reading.created_at }}">{{ reading.created_at[:16].replace('T', ' ') }} UTC</time></p>
+        {% if reading.question %}<p class="history-question">{{ reading.question|truncate(110) }}</p>{% endif %}
+      </div>
+      <a class="button secondary" href="{{ url_for('tarot.result', reading_id=reading.id) }}">Открыть расклад</a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p>У тебя пока нет сохранённых раскладов</p>
+  {% endif %}
+  {% if awards %}
+  <h2 class="history-section">Приветственные карты</h2>
+  <ul class="history-list">
+    {% for award in awards %}
+    <li class="history-entry">
+      <div>
+        <h3>{{ arcana[award.arcana_id].name }}</h3>
+        <p><time datetime="{{ award.received_at }}">{{ award.received_at[:16].replace('T', ' ') }} UTC</time></p>
+      </div>
+      <div class="history-actions">
+        <a class="button secondary" href="{{ url_for('tarot.interpretation', award_id=award.id) }}">Толкование карты</a>
+        <a class="button secondary" href="{{ url_for('tarot.replay_card', award_id=award.id) }}">Пересмотреть</a>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  <div class="actions"><a class="button" href="{{ url_for('magic') }}">Выбрать расклад</a></div>
+</section>
+{% endblock %}
