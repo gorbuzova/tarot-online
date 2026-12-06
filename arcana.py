@@ -254,6 +254,35 @@ ARCANA = {
             (23.17, 'Сборка фразы'), (24.39, 'Финал'),
         ),
     },
+    'hermit': {
+        'id': 'hermit', 'name': 'Отшельник', 'number': 9, 'roman': 'IX',
+        'image': 'images/hermit/rws-hermit-1909.jpeg',
+        'animation_key': 'hermit', 'animation_ready': True, 'duration': 24.44,
+        'available_for_spreads': True, 'welcome_enabled': True,
+        'short': 'Самопознание, внутренний поиск, мудрость, осознанное уединение, поиск собственного пути.',
+        'interpretation': (
+            'Отшельник символизирует внутренний поиск, самопознание и способность находить ответы, '
+            'прислушиваясь к собственным мыслям, чувствам и жизненному опыту.\n\n'
+            'Эта карта связана с осознанным уединением, размышлениями и временным отстранением от внешнего шума. '
+            'Она напоминает о том, что не все важные решения требуют немедленных действий или советов окружающих.\n\n'
+            'Иногда полезно остановиться, переосмыслить происходящее и понять, какие цели, желания '
+            'и убеждения действительно принадлежат самому человеку.\n\n'
+            'Фонарь Отшельника символизирует внутреннюю мудрость, которая помогает постепенно находить '
+            'собственный путь, даже если его конечная точка пока неизвестна.\n\n'
+            'В качестве символической карты дня Отшельник предлагает уделить время себе, спокойно обдумать '
+            'важные вопросы и обратить внимание на собственные потребности.\n\n'
+            'При этом карта не означает необходимости отказываться от общения, помощи окружающих или близких '
+            'отношений. Осознанное уединение не равнозначно вынужденной изоляции.'
+        ),
+        'final_phrase': 'Услышь себя.', 'final_accent': '#ffddaf',
+        'shots': (
+            (8.95, 'Из карты в горы'), (10.43, 'Фонарь в сумерках'), (12.78, 'Ложные ориентиры'),
+            (13.34, 'Перекрёсток'), (14.47, 'Тропа в свете фонаря'),
+            (15.95, 'Подъём между скалами'), (17.38, 'Каменные ступени'),
+            (18.56, 'Выше тумана'), (20.39, 'На вершине'), (21.49, 'Весь пройденный путь'),
+            (22.52, 'Свет поднимается с тропы'), (23.31, 'Сборка фразы'), (24.39, 'Финал'),
+        ),
+    },
 }
 SHARED_ANIMATION = ('js/wheel-ascii.js', 'js/wheel-demo.js', 'js/wheel-bubble.js',
                     'js/wheel-common.js', 'css/wheel-demo.css')
@@ -264,6 +293,8 @@ ANIMATION_RESOURCES = {
     'fool': ('js/fool-story.js', 'js/fool-world.js', 'js/fool-track.js', 'js/fool-doors.js', *SHARED_ANIMATION),
     'magician': ('js/magician-story.js', 'js/magician-shapes.js', 'js/magician-workshop.js',
                  'js/magician-objects.js', 'js/magician-elements.js', *SHARED_ANIMATION),
+    'hermit': ('js/hermit-story.js', 'js/hermit-route.js', 'js/hermit-mountains.js',
+               'js/hermit-trail.js', 'js/hermit-lantern.js', 'js/hermit-light.js', *SHARED_ANIMATION),
     'justice': ('js/justice-story.js', 'js/justice-geometry.js', 'js/justice-palace.js',
                 'js/justice-scale.js', 'js/justice-air.js', *SHARED_ANIMATION),
     'strength': ('js/strength-story.js', 'js/strength-sculpt.js', 'js/strength-dragon.js',
