@@ -11,14 +11,35 @@ export function makeFinalTitle(camera,phrase,assemblyEnd,compact,occlude=false,c
   title.mesh.position.set(0,FINAL_TITLE_Y,-FINAL_TITLE_DISTANCE);
   title.mesh.material.uniforms.occlude.value=occlude;
   camera.add(title.mesh);
+  const stage=document.getElementById('stage');
+  let frameHeight=0,frameAspect=0,scale=1;
   return {
     ...title,
     render(t,start){
       title.mesh.visible=t>=start;
-      const width=2*Math.tan(T.MathUtils.degToRad(21))*FINAL_TITLE_DISTANCE*camera.aspect;
-      const scale=Math.min(1.18,width/(camera.aspect<.8?11.8:12.2));
-      title.mesh.scale.setScalar(scale);
-      title.assemble(t,scale);
+      if(!title.mesh.visible)return;
+      const height=stage.clientHeight;
+      if(height!==frameHeight||camera.aspect!==frameAspect){
+        frameHeight=height;
+        frameAspect=camera.aspect;
+        const worldHeight=2*Math.tan(T.MathUtils.degToRad(camera.fov/2))*FINAL_TITLE_DISTANCE;
+        const unitsPerPixel=worldHeight/Math.max(1,height);
+        // Reserve space for two lines of meaning, both actions and replay.
+        const reserve=200;
+        const minCaptionTop=height*.5;
+        const maxCaptionTop=Math.max(68,height-reserve);
+        const ornamentExtent=2.15;
+        scale=Math.min(1.18,worldHeight*camera.aspect/(camera.aspect<.8?11.8:12.2),
+          Math.max(.16,(maxCaptionTop-24)*unitsPerPixel/(2*ornamentExtent)));
+        const halfTitle=ornamentExtent*scale/unitsPerPixel;
+        const desiredTop=height*.5-FINAL_TITLE_Y/unitsPerPixel+halfTitle+16;
+        const captionTop=Math.min(maxCaptionTop,Math.max(minCaptionTop,desiredTop));
+        const center=Math.min(height*.5-FINAL_TITLE_Y/unitsPerPixel,captionTop-halfTitle-16);
+        title.mesh.position.y=(height*.5-center)*unitsPerPixel;
+        title.mesh.scale.setScalar(scale);
+        stage.parentElement.style.setProperty('--final-caption-top',`${Math.round(captionTop)}px`);
+      }
+      title.assemble(t,scale,title.mesh.position.y-FINAL_TITLE_Y);
     },
   };
 }

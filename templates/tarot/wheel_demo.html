@@ -15,6 +15,10 @@
     {% if card.id != 'wheel-of-fortune' %}<img class="fallback-wheel" style="width:auto" src="{{ url_for('static', filename=card.image) }}" alt="">
     {% else %}<svg class="fallback-wheel" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="48" fill="#d8a52a"/><circle cx="60" cy="60" r="35" fill="none" stroke="#392306" stroke-width="3"/><path d="M60 12v96M12 60h96M26 26l68 68M26 94l68-68" stroke="#392306" stroke-width="3"/><circle cx="60" cy="60" r="8" fill="#392306"/></svg>{% endif %}
     <h1 id="final-title">{{ card.final_phrase }}</h1>
+    <div class="final-card" style="--arcana-accent: {{ card.final_accent|default('#ffdf8d') }}">
+      <h2 class="final-card-name">{{ card.roman|default(card.number) }} — {{ card.name }}</h2>
+      <p class="final-card-meaning">{{ card.short }}</p>
+    </div>
     <p class="sr-only">{% if award %}Твоя карта на 24 часа. Развлекательное толкование.{% else %}Визуальный прототип одной карты. Это демонстрация, а не случайный расклад.{% endif %}</p>
     <div class="final-actions"><a href="{{ url_for('tarot.interpretation', award_id=award['id']) if award else url_for('tarot.demo_interpretation', arcana_id=card.id) }}">Толкование карты</a><a href="{{ url_for('magic') }}">К раскладам</a></div>
     <button id="replay" type="button" hidden>Посмотреть ещё раз</button>

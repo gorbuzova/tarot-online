@@ -114,9 +114,9 @@ export function textTiles(lines,color,assemblyEnd=21.45,compact=false) {
       atlas:{value:atlas},sceneDepth:{value:null},outputSize:{value:new THREE.Vector2()},
       occlude:{value:true},glyphCount:{value:titleSymbols.length},scatter:{value:0},
       assemble:{value:1},assemblyMode:{value:0},assemblyEnd:{value:assemblyEnd},
-      inverseScale:{value:1},tint:{value:new THREE.Color(0xffffff)},
+      inverseScale:{value:1},sourceOffsetY:{value:0},tint:{value:new THREE.Color(0xffffff)},
     },
-    vertexShader:`attribute vec2 tile;attribute vec4 sourcePoint;attribute vec3 glyphColor;attribute float glyph;uniform float scatter,assemble,assemblyMode,assemblyEnd,inverseScale;varying vec2 vUv;varying vec3 vColor;varying float vGlyph,fade;
+    vertexShader:`attribute vec2 tile;attribute vec4 sourcePoint;attribute vec3 glyphColor;attribute float glyph;uniform float scatter,assemble,assemblyMode,assemblyEnd,inverseScale,sourceOffsetY;varying vec2 vUv;varying vec3 vColor;varying float vGlyph,fade;
     float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
     void main(){vUv=uv;vGlyph=glyph;vColor=glyphColor;float seed=hash(tile);vec4 p=instanceMatrix*vec4(position,1.);
       float cluster=hash(floor(tile*vec2(16.,7.)));
@@ -127,7 +127,7 @@ export function textTiles(lines,color,assemblyEnd=21.45,compact=false) {
       if(assemblyMode>.5){
         float age=assemble-sourcePoint.w-seed*.38;
         float q=smoothstep(0.,assemblyEnd-sourcePoint.w-seed*.38,age);
-        vec3 start=sourcePoint.xyz*inverseScale;
+        vec3 start=(sourcePoint.xyz-vec3(0.,sourceOffsetY,0.))*inverseScale;
         p.xyz=mix(start+position,p.xyz,q);
         p.xy+=vec2(sin(seed*30.+q*5.),cos(seed*19.+q*4.))*sin(q*3.14159)*(1.-q)*1.5;
         fade=smoothstep(0.,.48,age)*mix(.48,1.,q);
@@ -176,6 +176,10 @@ export function textTiles(lines,color,assemblyEnd=21.45,compact=false) {
   return {mesh,
     scatter(value){material.uniforms.scatter.value=value;},
     setSources(sample){for(let i=0;i<cells.length;i++)sample(i).toArray(sources,i*4);geo.attributes.sourcePoint.needsUpdate=true;material.uniforms.assemblyMode.value=1;},
-    assemble(value,scale){material.uniforms.assemble.value=value;material.uniforms.inverseScale.value=1/scale;},
+    assemble(value,scale,verticalOffset=0){
+      material.uniforms.assemble.value=value;
+      material.uniforms.inverseScale.value=1/scale;
+      material.uniforms.sourceOffsetY.value=verticalOffset;
+    },
     dispose(){geo.dispose();material.dispose();atlas.dispose();}};
 }

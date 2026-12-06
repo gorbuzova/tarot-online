@@ -32,6 +32,9 @@
   document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelAnimationFrame(raf);else if(!paused){last=performance.now();raf=requestAnimationFrame(tick);}});
   reduced.addEventListener('change',()=>{if(reduced.matches){cancelled=true;staticView('Уменьшение движения включено.');}});
   stage.addEventListener('scene-error',()=>staticView('WebGL недоступен. Можно продолжить без анимации.'));
+  addEventListener('resize',()=>requestAnimationFrame(()=>{
+    if(engine&&paused&&!disposed&&root.classList.contains('graphics-ready'))draw();
+  }));
   addEventListener('pagehide',()=>{cancelAnimationFrame(raf);engine?.dispose();disposed=true;});
   addEventListener('pageshow',event=>{if(event.persisted)staticView('Статичный просмотр после возвращения на страницу.');});
   async function boot(){
