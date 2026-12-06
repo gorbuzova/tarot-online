@@ -1,4 +1,4 @@
-from flask import Flask, g, redirect, render_template, session, url_for
+from flask import Flask, g, redirect, render_template, request, session, url_for
 
 from pathlib import Path
 from dotenv import load_dotenv
@@ -39,17 +39,21 @@ def create_app(test_config=None):
     @app.get("/magic")
     def magic():
         if g.user is not None:
-            return render_template("tarot/home.html", spreads=tarot.SPREADS, active="spreads")
+            award, created = (daily_cards.get_or_issue_card(g.user["id"], with_status=True)
+                              if request.method == "GET" else (None, False))
+            if created:
+                session["animation_pending"] = award["id"]
+                return redirect(url_for("tarot.card_animation", award_id=award["id"]))
+            return render_template("tarot/home.html", spreads=tarot.SPREADS, active="spreads", award=award)
         return render_template("magic.html")
 
     @app.get("/magic/start")
     def magic_start():
-        # The portfolio button explicitly requests the movie. Ordinary tarot navigation doesn't.
-        if g.user is not None:
-            award = daily_cards.latest_award(g.user["id"])
-            if award is not None:
-                session["animation_pending"] = award["id"]
-                return redirect(url_for("tarot.card_animation", award_id=award["id"]))
+        # The portfolio entry explicitly requests a playback of the current award.
+        if g.user is not None and request.method == "GET":
+            award = daily_cards.get_or_issue_card(g.user["id"])
+            session["animation_pending"] = award["id"]
+            return redirect(url_for("tarot.card_animation", award_id=award["id"]))
         return redirect(url_for("magic"))
 
     return app

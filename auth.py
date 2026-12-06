@@ -160,13 +160,15 @@ def yandex_callback():
     try:
         provider_id, name, avatar, first_name = exchange_profile(code, verifier)
         user = database.create_user("yandex", provider_id, name, avatar, first_name=first_name)
-        award = daily_cards.get_or_issue_card(user["id"])
+        award, created = daily_cards.get_or_issue_card(user["id"], with_status=True)
     except (URLError, OSError, HTTPException, ValueError, sqlite3.Error):
         return auth_error("Не удалось завершить вход через Яндекс. Попробуйте позже.")
     session.clear()
     session["user_id"] = user["id"]
-    session["animation_pending"] = award["id"]
-    return redirect(url_for("tarot.card_animation", award_id=award["id"]))
+    if created:
+        session["animation_pending"] = award["id"]
+        return redirect(url_for("tarot.card_animation", award_id=award["id"]))
+    return redirect(url_for("magic"))
 
 
 @auth.post("/logout")
