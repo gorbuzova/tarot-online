@@ -20,7 +20,7 @@
         {% for message in get_flashed_messages() %}<p class="magic-alert" role="alert">{{ message }}</p>{% endfor %}
         {% if g.user %}
           {% if g.user['avatar_url'] %}<img class="magic-avatar" src="{{ g.user['avatar_url'] }}" alt="Аватар" width="72" height="72" referrerpolicy="no-referrer">{% endif %}
-          <p class="magic-greeting">Здравствуйте, {{ g.user['display_name'] }}!</p>
+          <p class="magic-greeting">Здравствуйте{% if greeting_name(g.user) %}, {{ greeting_name(g.user) }}{% endif %}!</p>
           <p class="magic-description">Вы вошли через Яндекс. Это ваш личный кабинет.</p>
           <form class="magic-actions" action="{{ url_for('auth.logout') }}" method="post">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

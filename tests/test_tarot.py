@@ -14,7 +14,7 @@ class TarotTest(unittest.TestCase):
         self.app = create_app(self.settings)
         self.client = self.app.test_client()
         with self.app.app_context():
-            self.user = database.create_user('yandex', '111', 'login.must.not.appear', first_name='Мария')
+            self.user = database.create_user('yandex', '111', 'login.must.not.appear', first_name='Горбузова')
             self.other = database.create_user('yandex', '222', 'other-login')
 
     def login(self, user=None):
@@ -32,10 +32,12 @@ class TarotTest(unittest.TestCase):
         with self.client.get('/static/css/magic.css') as response:
             self.assertIn('magic-butterflies', response.text)
 
-    def test_first_name_and_neutral_greeting(self):
+    def test_unconfirmed_provider_names_are_hidden(self):
         self.login()
         page = self.client.get('/magic').text
-        self.assertIn('Добро пожаловать, Мария', page)
+        self.assertIn('Добро пожаловать</h1>', page)
+        self.assertIn('Как к тебе обращаться?', page)
+        self.assertNotIn('Горбузова', page)
         self.assertNotIn('login.must.not.appear', page)
         self.login(self.other)
         page = self.client.get('/magic').text

@@ -152,7 +152,8 @@ def set_preferred_name(user_id, name):
 
 
 def greeting_name(user):
-    return user['preferred_name'] or user['first_name'] or ''
+    # A provider's name fields may contain a surname or a nickname.
+    return user['preferred_name'] or ''
 
 
 def init_app(app):

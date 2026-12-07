@@ -109,7 +109,8 @@ class OAuthTest(unittest.TestCase):
             self.assertEqual(set(s), {"user_id", "animation_pending"})
             self.assertIs(type(s["user_id"]), int)
         page = self.client.get("/magic").text
-        self.assertIn("Добро пожаловать, Мария", page)
+        self.assertIn("Добро пожаловать</h1>", page)
+        self.assertIn("Как к тебе обращаться?", page)
         self.assertNotIn("Горбузова", page)
         self.assertIn("https://avatars.yandex.net/get-yapic/12/abc/islands-200", page)
         self.assertIn("Выйти из аккаунта", page)
@@ -124,7 +125,11 @@ class OAuthTest(unittest.TestCase):
         self.profile["first_name"] = "Новое имя"
         self.success()
         self.assertEqual(self.count_users(), 1)
-        self.assertIn("Новое имя", self.client.get("/magic").text)
+        with self.client.session_transaction() as auth_session:
+            user_id = auth_session["user_id"]
+        with self.app.app_context():
+            self.assertEqual(database.get_user(user_id)["first_name"], "Новое имя")
+        self.assertNotIn("Новое имя", self.client.get("/magic").text)
 
     def test_first_name_and_custom_name_survive_real_callback_logic(self):
         self.success()
