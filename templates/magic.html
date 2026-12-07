@@ -3,7 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Таро онлайн</title>
+  <title>Таро онлайн — расклады, карта дня и толкования</title>
+  <meta name="description" content="Расклады Таро онлайн на колоде Райдера — Уэйта. Выбирай карты, получай карту дня и читай толкования, в том числе с ИИ.">
+  {% if canonical_url %}<link rel="canonical" href="{{ canonical_url }}">{% endif %}
   <link rel="icon" href="{{ url_for('static', filename='images/star.svg') }}" type="image/svg+xml">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/bootstrap.min.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/fonts.css') }}">
@@ -25,7 +27,7 @@
             <button class="button button-outline" type="submit">Выйти из аккаунта</button>
           </form>
         {% else %}
-          <p class="magic-description">Войдите через Яндекс, чтобы перейти<br class="magic-desktop-break"> в личный кабинет.</p>
+          <p class="magic-description">Расклады Таро онлайн на классической колоде Райдера — Уэйта. Выбирай карты из веера, получай карту дня и читай толкования.</p>
           {% if oauth_ready() %}
             <div class="magic-actions">
               <a class="yandex-login" href="{{ url_for('auth.yandex_login') }}"><img src="{{ url_for('static', filename='images/yandex-sign-in.svg') }}" width="260" height="56" alt="Войти через Яндекс"></a>

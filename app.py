@@ -1,7 +1,10 @@
-from flask import Flask, g, jsonify, redirect, render_template, request, session, url_for
+from flask import Flask, Response, abort, g, jsonify, redirect, render_template, request, session, url_for
 
 from pathlib import Path
 from sqlite3 import Error as SQLiteError
+from urllib.parse import urlsplit
+
+from markupsafe import escape
 from dotenv import load_dotenv
 
 import auth
@@ -49,6 +52,31 @@ def create_app(test_config=None):
             return jsonify(status="unavailable"), 503, {"Cache-Control": "no-store"}
         return jsonify(status="ok"), 200, {"Cache-Control": "no-store"}
 
+    # The configured HTTPS callback identifies the public host behind the proxy.
+    callback = urlsplit(app.config["YANDEX_REDIRECT_URI"])
+    public_origin = (f"https://{callback.netloc}" if app.config["PRODUCTION"]
+                     and callback.scheme == "https" and callback.hostname
+                     and not callback.username and not callback.password else None)
+
+    @app.get("/robots.txt")
+    def robots():
+        rules = ["User-agent: *", "Disallow: /auth/", "Disallow: /magic/", "Disallow: /healthz"]
+        if public_origin:
+            rules.append(f"Sitemap: {public_origin}{url_for('sitemap')}")
+        return Response("\n".join(rules) + "\n", mimetype="text/plain")
+
+    @app.get("/sitemap.xml")
+    def sitemap():
+        if not public_origin:
+            abort(404)
+        page_url = escape(public_origin + url_for("magic"))
+        return Response(
+            '<?xml version="1.0" encoding="UTF-8"?>'
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+            f'<url><loc>{page_url}</loc></url></urlset>',
+            mimetype="application/xml",
+        )
+
     @app.get("/")
     def index():
         return render_template("index.html")
@@ -62,7 +90,7 @@ def create_app(test_config=None):
                 session["animation_pending"] = award["id"]
                 return redirect(url_for("tarot.card_animation", award_id=award["id"]))
             return render_template("tarot/home.html", spreads=tarot.SPREADS, active="spreads", award=award)
-        return render_template("magic.html")
+        return render_template("magic.html", canonical_url=public_origin + url_for("magic") if public_origin else None)
 
     @app.get("/magic/start")
     def magic_start():
