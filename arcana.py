@@ -285,6 +285,37 @@ ARCANA = {
             (22.52, 'Свет поднимается с тропы'), (23.31, 'Сборка фразы'), (24.39, 'Финал'),
         ),
     },
+    'devil': {
+        'id': 'devil', 'name': 'Дьявол', 'number': 15, 'roman': 'XV',
+        'image': 'images/deck/major-15.jpeg',
+        'animation_key': 'devil', 'animation_ready': True, 'duration': 24.44,
+        'available_for_spreads': True, 'welcome_enabled': True,
+        'short': 'Зависимости, искушения, привязанности, внутренние ограничения, осознание и освобождение.',
+        'interpretation': (
+            'Дьявол символизирует привязанности, привычки, желания и внутренние ограничения, '
+            'которые могут постепенно лишать человека ощущения свободы.\n\n'
+            'Эта карта связана с ситуациями, в которых человек продолжает повторять знакомые действия, '
+            'даже если они больше не приносят ему удовлетворения или мешают двигаться дальше.\n\n'
+            'Иногда ограничения существуют не только во внешних обстоятельствах, но и в собственных страхах, '
+            'убеждениях и привычных моделях поведения.\n\n'
+            'Дьявол предлагает внимательно посмотреть на то, что занимает слишком большое место в жизни, '
+            'и задуматься, насколько свободным является собственный выбор.\n\n'
+            'Карта не предсказывает несчастье или катастрофу. Внешние ограничения и зависимости могут '
+            'требовать поддержки близких или помощи специалистов.\n\n'
+            'В качестве символической карты дня она предлагает обратить внимание на собственные привязанности, '
+            'осознать существующие ограничения и подумать, какие небольшие изменения могут помочь вернуть '
+            'ощущение самостоятельности.'
+        ),
+        'final_phrase': 'Не стань своим пленником.', 'final_accent': '#ffddb5',
+        'shots': (
+            (8.95, 'Погружение в театр'), (9.70, 'Занавесы раскрываются'),
+            (10.45, 'Танец на нитях'), (11.36, 'Попытка вырваться'),
+            (12.50, 'Полёт вдоль нити'), (13.62, 'Замкнутый механизм'),
+            (15.74, 'Механизм замедляется'), (16.74, 'Первая оборванная нить'),
+            (17.95, 'Разрыв последней нити'), (19.12, 'Раскрытие театра'),
+            (20.44, 'Свободный шаг'), (22.52, 'Сборка фразы'), (24.40, 'Финал'),
+        ),
+    },
 }
 # Major numbers retain the identifiers already stored in reading_cards.
 for number, (card_id, name, english_name, upright, reversed_meaning) in enumerate(MAJORS):
@@ -329,6 +360,8 @@ ANIMATION_RESOURCES = {
                  'js/magician-objects.js', 'js/magician-elements.js', *SHARED_ANIMATION),
     'hermit': ('js/hermit-story.js', 'js/hermit-route.js', 'js/hermit-mountains.js',
                'js/hermit-trail.js', 'js/hermit-lantern.js', 'js/hermit-light.js', *SHARED_ANIMATION),
+    'devil': ('js/devil-story.js', 'js/devil-puppet.js', 'js/devil-theater.js',
+              'js/devil-strings.js', *SHARED_ANIMATION),
     'justice': ('js/justice-story.js', 'js/justice-geometry.js', 'js/justice-palace.js',
                 'js/justice-scale.js', 'js/justice-air.js', *SHARED_ANIMATION),
     'strength': ('js/strength-story.js', 'js/strength-sculpt.js', 'js/strength-dragon.js',
