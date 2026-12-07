@@ -82,9 +82,11 @@ class AIFlowTest(unittest.TestCase):
         page = self.client.get(url).text
         self.assertIn('Согласен отправить данные расклада в Cloud.ru', page)
         self.assertNotIn('Не указывай конфиденциальную информацию', page)
-        setup = self.client.get('/magic/setup/daily').text
-        self.assertIn('Получить ИИ-толкование через Cloud.ru', setup)
-        self.assertNotIn('Cloud.ru обработает данные расклада', setup)
+        for spread_type in ('daily', 'period', 'question', 'detailed'):
+            with self.subTest(spread_type=spread_type):
+                setup = self.client.get(f'/magic/setup/{spread_type}').text
+                self.assertIn('Получить ИИ-толкование', setup)
+                self.assertNotIn('Cloud.ru', setup)
         self.assertEqual(self.client.post(url + '/generation', data={'csrf_token': 'test-csrf'}).status_code, 400)
         self.assertEqual(self.client.post(url + '/generation', data={'ai_consent': '1', 'attempt': '0'}).status_code, 400)
         stranger = self.app.test_client()
