@@ -1,0 +1,16 @@
+{% macro light_trail(curve, gradient, duration, phase, radius, loop=false) %}
+  <mask id="{{ curve }}-reflection" x="-160" y="-160" width="1840" height="1220"
+        maskUnits="userSpaceOnUse" style="mask-type: alpha">
+    <ellipse rx="{{ radius }}" ry="22" fill="url(#tarot-reflection-falloff)">
+      <animateMotion dur="{{ duration }}s" begin="{{ phase }}s" rotate="auto" repeatCount="indefinite">
+        <mpath href="#{{ curve }}"/>
+      </animateMotion>
+      {% if not loop %}
+      <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.09;.91;1"
+               dur="{{ duration }}s" begin="{{ phase }}s" repeatCount="indefinite"/>
+      {% endif %}
+    </ellipse>
+  </mask>
+  <use href="#{{ curve }}" class="tarot-trail-line" stroke="url(#{{ gradient }})"/>
+  <use href="#{{ curve }}" class="tarot-trail-light" mask="url(#{{ curve }}-reflection)"/>
+{% endmacro %}

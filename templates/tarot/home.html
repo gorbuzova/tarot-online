@@ -1,15 +1,14 @@
 {% extends 'tarot/base.html' %}
 {% from 'tarot/components.html' import card_art %}
+{% from 'tarot/light_trail.html' import light_trail %}
 {% block content %}
 <section class="welcome">
   <svg class="tarot-welcome-orbit" viewBox="0 0 640 144" preserveAspectRatio="none" aria-hidden="true" focusable="false">
     <defs>
-      <ellipse id="tarot-greeting-oval" cx="320" cy="71" rx="284" ry="42" transform="rotate(-5 320 71)" pathLength="100"/>
+      <path id="tarot-greeting-oval" d="M604 71 A284 42 0 1 1 36 71 A284 42 0 1 1 604 71 Z"/>
     </defs>
-    <g class="tarot-trail" style="--trail-time: 19s; --trail-delay: -4s">
-      <use href="#tarot-greeting-oval" class="tarot-trail-line" stroke="url(#tarot-arc-ice)"/>
-      <use href="#tarot-greeting-oval" class="tarot-trail-halo"/>
-      <use href="#tarot-greeting-oval" class="tarot-trail-light"/>
+    <g class="tarot-trail" transform="rotate(-5 320 71)">
+      {{ light_trail('tarot-greeting-oval', 'tarot-arc-ice', 19, -4, 74, loop=true) }}
     </g>
     <g transform="translate(553 38)"><use href="#tarot-spark-shape" class="tarot-spark" style="--spark-scale: .62"/></g>
     <g transform="translate(90 111)"><use href="#tarot-spark-shape" class="tarot-spark" style="--spark-delay: -3s; --spark-scale: .56"/></g>
