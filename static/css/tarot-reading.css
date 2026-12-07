@@ -115,7 +115,6 @@
 
 .ai-copy { margin-bottom: 32px; padding: 18px 22px 22px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
 .ai-copy h2 { margin-top: 0; }
-.ai-disclosure { margin-top: -3px; }
 .ai-loading { display: flex; align-items: center; gap: .75rem; min-height: 38px; color: var(--accent); }
 .ai-spinner { width: 18px; height: 18px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: ai-spin .9s linear infinite; }
 @keyframes ai-spin { to { transform: rotate(360deg); } }

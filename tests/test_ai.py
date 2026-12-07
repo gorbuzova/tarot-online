@@ -79,7 +79,12 @@ class AIFlowTest(unittest.TestCase):
 
     def test_requires_consent_owner_csrf_and_key(self):
         url = self.result_url()
-        self.assertIn('Не указывай конфиденциальную информацию', self.client.get(url).text)
+        page = self.client.get(url).text
+        self.assertIn('Согласен отправить данные расклада в Cloud.ru', page)
+        self.assertNotIn('Не указывай конфиденциальную информацию', page)
+        setup = self.client.get('/magic/setup/daily').text
+        self.assertIn('Получить ИИ-толкование через Cloud.ru', setup)
+        self.assertNotIn('Cloud.ru обработает данные расклада', setup)
         self.assertEqual(self.client.post(url + '/generation', data={'csrf_token': 'test-csrf'}).status_code, 400)
         self.assertEqual(self.client.post(url + '/generation', data={'ai_consent': '1', 'attempt': '0'}).status_code, 400)
         stranger = self.app.test_client()
@@ -91,7 +96,7 @@ class AIFlowTest(unittest.TestCase):
         self.app.config['AI_API_KEY'] = ''
         self.assertEqual(self.post_generation(url).status_code, 303)
         self.submit.assert_not_called()
-        self.assertIn('Локальное толкование', self.client.get(url).text)
+        self.assertIn('Вопрос для размышления', self.client.get(url).text)
 
     def test_variant_and_repeat_are_idempotent(self):
         url = self.confirm(self.deal(), ['1']).json['url']

@@ -6,7 +6,6 @@
 {% endblock %}
 {% block content %}
 <article class="reading-result">
-  <a class="back-link" href="{{ url_for('tarot.history') }}">История раскладов</a>
   <header class="result-heading">
     <h1>{{ spread.title if spread else 'Расклад' }}</h1>
     <p class="result-context">{{ topics.get(view.topic, view.topic) }}{% if reading.period in periods and reading.spread_type != 'daily' %} · {{ periods[reading.period] }}{% endif %}</p>
@@ -26,9 +25,6 @@
   <section class="reading-copy" aria-labelledby="reading-interpretation">
     <h2 id="reading-interpretation">{{ 'Обычное значение карт' if ai_available or ai_state != 'idle' else 'Толкование' }}</h2>
     {% set status = view.status if 'status' in view else view.interpretation_status %}
-    {% if status == 'local' %}
-    <p class="hint">Локальное толкование по значениям карт.</p>
-    {% endif %}
     {% if view.interpretation %}
       {% for paragraph in view.interpretation.split('\n\n') %}
         {% if status == 'local' and '\n' in paragraph %}

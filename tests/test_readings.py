@@ -87,7 +87,9 @@ class ReadingTest(unittest.TestCase):
         result_page = self.client.get(data['url']).text
         self.assertIn('На что обратить внимание?', result_page)
         self.assertIn('Перевёрнутая', result_page)
-        self.assertIn('Локальное толкование', result_page)
+        self.assertIn('Вопрос для размышления', result_page)
+        self.assertNotIn('Локальное толкование по значениям карт', result_page)
+        self.assertIn('>История</a>', result_page)
         self.assertLess(result_page.index(DECK[14]['name']), result_page.index(DECK[13]['name']))
         self.assertIn(data['url'], self.client.get('/magic/history').text)
         self.assertEqual(self.client.get(data['url']).text, result_page)
@@ -122,7 +124,7 @@ class ReadingTest(unittest.TestCase):
         self.assertIn('Любовь и отношения', variant)
         self.assertIn('Как поговорить?', variant)
         self.assertIn('взаимность, границы', variant)
-        self.assertIn('Локальное толкование по значениям карт.', variant)
+        self.assertNotIn('Локальное толкование по значениям карт.', variant)
         self.assertIn('<h3>Вопрос для размышления</h3>', variant)
         self.assertIn(data['cards'][0]['image'], variant)
         original = self.client.get(url).text
