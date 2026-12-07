@@ -116,6 +116,10 @@ def consume_attempt(state, nonce):
 def yandex_login():
     if not oauth_ready():
         return auth_error("Авторизация через Яндекс пока не настроена.")
+    callback = urlsplit(current_app.config["YANDEX_REDIRECT_URI"])
+    # Start OAuth on the callback host so the browser sends the same session cookie.
+    if current_app.config["PRODUCTION"] and request.host.lower() != callback.netloc.lower():
+        return redirect(f"{callback.scheme}://{callback.netloc}{url_for('auth.yandex_login')}")
     previous = session.pop("oauth_state", None)
     nonce = secrets.token_urlsafe(32)
     state = secrets.token_urlsafe(32)
