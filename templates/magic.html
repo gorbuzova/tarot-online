@@ -11,8 +11,10 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/fonts.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/magic.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tarot-atmosphere.css') }}">
 </head>
-<body class="magic-page">
+<body class="magic-page tarot-atmosphere">
+  {% include 'tarot/atmosphere.html' %}
   <div class="site magic-site">
     <main class="magic-main">
       <section class="magic-card" aria-labelledby="magic-title">

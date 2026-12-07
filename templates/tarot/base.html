@@ -7,10 +7,12 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/fonts.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/tarot.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/tarot-reading.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tarot-atmosphere.css') }}">
   {% block head %}{% endblock %}
   <script defer src="{{ url_for('static', filename='js/tarot.js') }}"></script>
 </head>
-<body>
+<body class="tarot-atmosphere">
+  {% include 'tarot/atmosphere.html' %}
   {% from 'tarot/components.html' import avatar %}
   <a class="skip-link" href="#content">К содержимому</a>
   <header class="app-header">

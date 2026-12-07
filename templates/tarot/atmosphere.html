@@ -1,0 +1,40 @@
+<div class="tarot-scene" aria-hidden="true">
+  <svg class="tarot-sky" viewBox="0 0 1440 900" preserveAspectRatio="none" focusable="false">
+    <defs>
+      <linearGradient id="tarot-arc-ice" x1="0" y1="0" x2="1" y2="1">
+        <stop stop-color="#80b9ed" stop-opacity=".06"/>
+        <stop offset=".48" stop-color="#cce9ff" stop-opacity=".62"/>
+        <stop offset="1" stop-color="#8cbcf4" stop-opacity=".08"/>
+      </linearGradient>
+      <linearGradient id="tarot-arc-violet" x1="0" y1="1" x2="1" y2="0">
+        <stop stop-color="#9292f5" stop-opacity=".03"/>
+        <stop offset=".49" stop-color="#9dc8ff" stop-opacity=".55"/>
+        <stop offset="1" stop-color="#b9f5ff" stop-opacity=".06"/>
+      </linearGradient>
+      <path id="tarot-left-arc" d="M-85 493 C54 421 116 295 79 179 S124 36 337 61" pathLength="100"/>
+      <path id="tarot-right-arc" d="M1114 865 C1255 848 1397 714 1332 602 S1294 434 1502 382" pathLength="100"/>
+      <path id="tarot-low-arc" d="M-53 739 C99 686 178 764 281 812 S493 887 683 851" pathLength="100"/>
+      <path id="tarot-spark-shape" d="M0 -8 C.8 -2 2 -1 6 0 C2 1 .8 2 0 8 C-.8 2 -2 1 -6 0 C-2 -1 -.8 -2 0 -8Z"/>
+    </defs>
+    <g class="tarot-trail tarot-sky-left" style="--trail-time: 18s; --trail-delay: -7s">
+      <use href="#tarot-left-arc" class="tarot-trail-line" stroke="url(#tarot-arc-ice)"/>
+      <use href="#tarot-left-arc" class="tarot-trail-halo"/>
+      <use href="#tarot-left-arc" class="tarot-trail-light"/>
+    </g>
+    <g class="tarot-trail tarot-sky-right" style="--trail-time: 21s; --trail-delay: -4s">
+      <use href="#tarot-right-arc" class="tarot-trail-line" stroke="url(#tarot-arc-violet)"/>
+      <use href="#tarot-right-arc" class="tarot-trail-halo"/>
+      <use href="#tarot-right-arc" class="tarot-trail-light"/>
+    </g>
+    <g class="tarot-trail tarot-sky-low" style="--trail-time: 24s; --trail-delay: -19s">
+      <use href="#tarot-low-arc" class="tarot-trail-line" stroke="url(#tarot-arc-ice)"/>
+      <use href="#tarot-low-arc" class="tarot-trail-halo"/>
+      <use href="#tarot-low-arc" class="tarot-trail-light"/>
+    </g>
+    <g transform="translate(124 264)"><use href="#tarot-spark-shape" class="tarot-spark"/></g>
+    <g transform="translate(222 139)"><use href="#tarot-spark-shape" class="tarot-spark" style="--spark-delay: -4s; --spark-scale: .64"/></g>
+    <g transform="translate(1299 347)"><use href="#tarot-spark-shape" class="tarot-spark" style="--spark-delay: -5s; --spark-scale: .7"/></g>
+    <g transform="translate(1361 685)"><use href="#tarot-spark-shape" class="tarot-spark" style="--spark-delay: -2s; --spark-scale: .9"/></g>
+    <g transform="translate(309 783)"><use href="#tarot-spark-shape" class="tarot-spark" style="--spark-delay: -3s; --spark-scale: .5"/></g>
+  </svg>
+</div>

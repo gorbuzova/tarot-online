@@ -1,0 +1,195 @@
+/* Shared background and glass surfaces for the Tarot screens. */
+.tarot-atmosphere {
+  position: relative;
+  isolation: isolate;
+  min-height: 100svh;
+  background: #040b1c;
+  --glass: linear-gradient(139deg, rgb(34 69 103 / 54%), rgb(11 30 57 / 69%) 54%, rgb(18 40 69 / 62%));
+  --glass-raised: linear-gradient(139deg, rgb(32 64 98 / 65%), rgb(9 25 49 / 78%) 58%, rgb(19 39 69 / 70%));
+  --glass-border: #a2cdfd63;
+  --glass-shadow: 0 0 16px #80c6ff22, 0 0 38px #377ac624, 0 15px 34px #02071065, inset 0 1px 0 #e1f6ff2b;
+  --glass-focus: 0 0 14px #c6e8ff75, 0 0 42px #74bcff62, 0 15px 42px #02071072, inset 0 1px 0 #eefbff66;
+  --accent: #b6daff;
+  --text: #eff6ff;
+}
+.tarot-scene {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  overflow: hidden;
+  background:
+    linear-gradient(180deg, #030a1839, #030b1929 44%, #030a2159),
+    url('../images/tarot-butterfly-night.webp') center / cover no-repeat;
+}
+.tarot-sky { display: block; width: 100%; height: 100%; }
+.tarot-trail { fill: none; stroke-linecap: round; }
+.tarot-trail-line { stroke-width: 1.1px; }
+.tarot-trail-halo, .tarot-trail-light {
+  stroke-dashoffset: 100;
+  animation: tarot-travel var(--trail-time, 18s) linear var(--trail-delay, 0s) infinite;
+}
+.tarot-trail-halo {
+  stroke: #76bcff;
+  stroke-width: 3.5px;
+  stroke-dasharray: 14 86;
+  opacity: .56;
+  filter: blur(2px);
+}
+.tarot-trail-light {
+  stroke: #e2f4ff;
+  stroke-width: 1.2px;
+  stroke-dasharray: 7 93;
+  stroke-dashoffset: 97;
+  filter: drop-shadow(0 0 2px #9bd2ff);
+}
+@keyframes tarot-travel { to { stroke-dashoffset: 0; } }
+.tarot-spark {
+  fill: #e9f8ff;
+  opacity: .66;
+  transform: scale(var(--spark-scale, 1));
+  filter: drop-shadow(0 0 3px #a9d9ff);
+  animation: tarot-twinkle 7s ease-in-out var(--spark-delay, 0s) infinite;
+}
+@keyframes tarot-twinkle {
+  0%, 100% { opacity: .36; transform: scale(calc(var(--spark-scale, 1) * .88)); }
+  48% { opacity: 1; transform: scale(var(--spark-scale, 1)); }
+}
+.tarot-atmosphere .magic-site { background: transparent; }
+.tarot-atmosphere .magic-site::before { display: none; }
+.tarot-atmosphere .app-header {
+  position: relative;
+  z-index: 2;
+  border-color: #afd5ff42;
+  text-shadow: 0 1px 10px #020813;
+}
+.tarot-atmosphere .app-header nav {
+  justify-self: center;
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: #0611258c;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.tarot-atmosphere .app-header nav a { color: #d5e6f8; }
+.tarot-atmosphere .app-header nav [aria-current] { color: #f6faff; }
+.tarot-atmosphere .app-main { width: min(1000px, calc(100% - 52px)); padding-block: 48px 44px; }
+.tarot-atmosphere .app-main > .welcome { position: relative; isolation: isolate; margin-bottom: 40px; padding: 13px 12px 0; }
+.tarot-atmosphere .welcome h1 {
+  font-size: clamp(38px, 5vw, 64px);
+  margin-bottom: 11px;
+  letter-spacing: -.035em;
+  text-wrap: balance;
+  text-shadow: 0 2px 9px #061329, 0 0 24px #85c6ff61;
+}
+.tarot-atmosphere .welcome > p { margin-bottom: 7px; }
+.tarot-welcome-orbit {
+  position: absolute;
+  top: -21px;
+  left: 50%;
+  z-index: -1;
+  width: min(100%, 640px);
+  height: 144px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  overflow: visible;
+}
+.tarot-atmosphere .spread-grid { gap: 21px; }
+.tarot-atmosphere :is(.spread-card, .form-panel, .fan-page, .reading-result, .history-entry, .magic-card, .profile-panel) {
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.tarot-atmosphere :is(.form-panel, .fan-page, .reading-result, .magic-card, .profile-panel) {
+  background: var(--glass-raised);
+}
+.tarot-atmosphere .spread-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 21px;
+  padding: 20px 24px 24px;
+  transition: border-color .26s ease, box-shadow .26s ease, background .26s ease, transform .26s ease;
+}
+.tarot-atmosphere .spread-card:hover, .tarot-atmosphere .spread-card:focus-visible {
+  background: linear-gradient(139deg, #285481ad, #102e51b8 62%, #254976ab);
+  border-color: #d4edffc4;
+  box-shadow: var(--glass-focus);
+  color: var(--text);
+  transform: translateY(-2px);
+}
+.tarot-atmosphere .spread-card h2 { font-size: clamp(27px, 3.1vw, 34px); color: #f4f8ff; }
+.tarot-atmosphere .spread-card .description { color: #d4e2f3; }
+.tarot-atmosphere .card-art {
+  margin-bottom: 10px;
+  background: radial-gradient(ellipse at center, #79c6ff38, transparent 56%);
+}
+.tarot-atmosphere .mini-card {
+  border-color: #a8d4ffd0;
+  background: linear-gradient(145deg, #315e87c9, #102946ea);
+  box-shadow: 0 0 13px #82ccff48, inset 0 0 0 4px #0f2a4566, inset 0 0 0 5px #d6e8ff51;
+}
+.tarot-atmosphere .mini-card svg { filter: drop-shadow(0 0 5px #91d2ff85); }
+.tarot-atmosphere :is(.fan-page, .reading-result) { border-radius: 24px; padding: clamp(20px, 3vw, 32px); }
+.tarot-atmosphere .fan-page > .back-link { margin-bottom: 10px; }
+.tarot-atmosphere .reading-copy { padding: 18px clamp(15px, 2.4vw, 23px); border-radius: 16px; }
+.tarot-atmosphere .reading-copy:not(.ai-copy) {
+  background: #0f263f92;
+  border: 1px solid #a3cef843;
+}
+.tarot-atmosphere .ai-copy { background: #1834519e; }
+.tarot-atmosphere .result-card { border-color: #b0d5ff90; box-shadow: 0 0 19px #79bcff48, 0 12px 25px #0207108a; }
+.tarot-atmosphere .reinterpretation { backdrop-filter: none; }
+.tarot-atmosphere :is(input:not([type="hidden"]):not([type="checkbox"]), select, textarea) {
+  background: #061528c4;
+  border-color: #9bd1ff77;
+}
+.tarot-atmosphere select option { background: #101f35; }
+.tarot-atmosphere :is(.button, button[type="submit"]):not(:disabled) {
+  background: linear-gradient(135deg, #325d89d9, #1a395fa8);
+  border-color: #acd5ffc7;
+  box-shadow: 0 0 11px #7abfff35, inset 0 1px 0 #dfedff38;
+}
+.tarot-atmosphere .button.secondary { background: #132b4699; }
+.tarot-atmosphere :is(.button, button[type="submit"]):not(:disabled):hover {
+  border-color: #e0f4ff;
+  box-shadow: 0 0 17px #8dcaff73, inset 0 1px 0 #dfedff61;
+  color: #fff;
+}
+.tarot-atmosphere footer { color: #d1e2f6; text-shadow: 0 1px 8px #030918; }
+@media (min-width: 601px) and (max-height: 800px) {
+  .tarot-atmosphere .app-header { min-height: 76px; }
+  .tarot-atmosphere .app-main { padding-block: 32px 30px; }
+  .tarot-atmosphere .app-main > .welcome { margin-bottom: 25px; padding-top: 9px; }
+  .tarot-atmosphere .welcome h1 { font-size: clamp(38px, 4.6vw, 56px); }
+  .tarot-welcome-orbit { height: 128px; }
+  .tarot-atmosphere .spread-grid { gap: 16px; }
+  .tarot-atmosphere .spread-card { padding: 14px 20px 17px; }
+  .tarot-atmosphere .spread-card h2 { font-size: clamp(26px, 3vw, 30px); }
+  .tarot-atmosphere .card-art { height: 80px; margin-bottom: 5px; }
+  .tarot-atmosphere .mini-card { top: 5px; height: 69px; width: 43px; left: calc(50% - 21.5px); }
+}
+@media (max-width: 600px) {
+  .tarot-scene {
+    background-position: center, 90% center;
+    background-image: linear-gradient(180deg, #030a184a, #030b1952 52%, #030a216b), url('../images/tarot-butterfly-night.webp');
+  }
+  .tarot-sky-low { display: none; }
+  .tarot-sky { opacity: .75; }
+  .tarot-atmosphere .app-main { width: calc(100% - 30px); padding-block: 32px 32px; }
+  .tarot-atmosphere .app-main > .welcome { margin-bottom: 24px; padding-inline: 8px; }
+  .tarot-welcome-orbit { top: -18px; width: calc(100% + 14px); height: 125px; }
+  .tarot-atmosphere .welcome h1 { font-size: clamp(34px, 9.7vw, 45px); }
+  .tarot-atmosphere .spread-grid { gap: 14px; }
+  .tarot-atmosphere .spread-card { padding: 17px 16px; }
+  .tarot-atmosphere .card-art { height: 90px; margin-bottom: 7px; }
+  .tarot-atmosphere :is(.fan-page, .reading-result) { padding: 17px 13px 20px; }
+  .tarot-atmosphere .result-cards li { width: min(calc((100% - 12px) / 2), 155px); }
+  .tarot-atmosphere .result-cards.single li { width: min(100%, 182px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tarot-trail-halo, .tarot-trail-light { display: none; }
+  .tarot-spark, .tarot-atmosphere .spread-card { animation: none; transition: none; }
+  .tarot-atmosphere .spread-card:hover, .tarot-atmosphere .spread-card:focus-visible { transform: none; }
+}
