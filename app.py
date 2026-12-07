@@ -1,5 +1,6 @@
 from flask import Flask, Response, abort, g, jsonify, redirect, render_template, request, session, url_for
 
+import hmac
 from pathlib import Path
 from sqlite3 import Error as SQLiteError
 from urllib.parse import urlsplit
@@ -57,6 +58,17 @@ def create_app(test_config=None):
     public_origin = (f"https://{callback.netloc}" if app.config["PRODUCTION"]
                      and callback.scheme == "https" and callback.hostname
                      and not callback.username and not callback.password else None)
+
+    # Derive a separate proof for IndexNow without publishing the Flask session key.
+    indexnow_key = hmac.new(
+        app.secret_key.encode(), f"indexnow:v1:{public_origin}".encode(), "sha256"
+    ).hexdigest() if public_origin else None
+
+    @app.get("/<string:proof>.txt")
+    def indexnow_proof(proof):
+        if not indexnow_key or not proof.isascii() or not hmac.compare_digest(proof, indexnow_key):
+            abort(404)
+        return Response(indexnow_key, mimetype="text/plain")
 
     @app.get("/robots.txt")
     def robots():
