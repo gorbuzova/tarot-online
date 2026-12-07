@@ -34,5 +34,10 @@
     {% if error %}<p role="alert" class="error">{{ error }}</p>{% endif %}
     <div class="actions"><button type="submit">Выбрать карты</button></div>
   </form>
+  {% if spread_type == 'daily' %}
+  <div class="actions animation-gallery-entry">
+    <a class="button secondary" href="{{ url_for('tarot.animation_gallery') }}">Посмотреть все доступные анимации</a>
+  </div>
+  {% endif %}
 </section>
 {% endblock %}

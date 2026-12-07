@@ -138,6 +138,31 @@
   box-shadow: 0 0 11px #7abfff35, inset 0 1px 0 #dfedff38;
 }
 .tarot-atmosphere .button.secondary { background: #132b4699; }
+.animation-gallery-entry { padding-top: 20px; border-top: 1px solid var(--glass-border); }
+.animation-gallery { max-width: 880px; padding: clamp(16px, 4vw, 30px); }
+.animation-gallery-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
+  gap: 14px;
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.animation-gallery-list .spread-card {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 10px;
+  height: 100%;
+  padding: 12px 8px;
+  text-align: center;
+}
+.animation-gallery-list img {
+  width: min(100%, 100px);
+  aspect-ratio: 4 / 7;
+  object-fit: contain;
+  border-radius: 6px;
+}
 .tarot-atmosphere :is(.button, button[type="submit"]):not(:disabled):hover {
   border-color: #e0f4ff;
   box-shadow: 0 0 17px #8dcaff73, inset 0 1px 0 #dfedff61;

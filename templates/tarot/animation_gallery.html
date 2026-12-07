@@ -1,0 +1,22 @@
+{% extends 'tarot/base.html' %}
+{% block title %}Анимации карт · Таро{% endblock %}
+{% block content %}
+<section class="form-panel animation-gallery" aria-labelledby="gallery-title">
+  <a class="back-link" href="{{ url_for('tarot.setup', spread_type='daily') }}">К раскладу «Одна карта»</a>
+  <h1 id="gallery-title">Анимации карт</h1>
+  {% if cards %}
+  <ul class="animation-gallery-list">
+    {% for card in cards %}
+    <li>
+      <a class="spread-card" href="{{ url_for('tarot.gallery_card', arcana_id=card.id) }}">
+        <img src="{{ url_for('static', filename=card.image) }}" loading="lazy" alt="">
+        <span>{{ card.roman }} — {{ card.name }}</span>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p>Пока нет доступных анимаций.</p>
+  {% endif %}
+</section>
+{% endblock %}

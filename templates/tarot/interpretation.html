@@ -4,6 +4,10 @@
 <img src="{{ url_for('static', filename=card.image) }}" alt="Карта «{{ card.name }}», колода Райдера — Уэйта" width="180" style="display:block;margin:24px auto;border-radius:12px">
 <section aria-labelledby="card-interpretation"><h2 id="card-interpretation">Подробное толкование</h2>
 {% for paragraph in card.interpretation.split('\n\n') %}<p>{{ paragraph }}</p>{% endfor %}</section>
-<div class="actions"><a class="button" href="{{ url_for('magic') }}">К раскладам</a>
+<div class="actions">
+{% if gallery %}<a class="button" href="{{ url_for('tarot.animation_gallery') }}">К анимациям</a>
+<a class="button secondary" href="{{ url_for('tarot.gallery_card', arcana_id=card.id) }}">Пересмотреть</a>
+{% else %}<a class="button" href="{{ url_for('magic') }}">К раскладам</a>
 {% if daily_result %}<a class="button secondary" href="{{ url_for('tarot.setup', spread_type='daily') }}">Выбрать карту заново</a>
-{% else %}<a class="button secondary" href="{{ url_for('tarot.replay_card', award_id=award['id']) if award else url_for('tarot.animation_demo', arcana_id=card.id) }}">Пересмотреть</a>{% endif %}</div></article>{% endblock %}
+{% else %}<a class="button secondary" href="{{ url_for('tarot.replay_card', award_id=award['id']) if award else url_for('tarot.animation_demo', arcana_id=card.id) }}">Пересмотреть</a>{% endif %}
+{% endif %}</div></article>{% endblock %}

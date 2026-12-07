@@ -8,8 +8,10 @@
   <script defer src="{{ url_for('static', filename='js/wheel-demo.js') }}"></script>
 </head>
 <body>
+{% set back_url = url_for('tarot.animation_gallery') if gallery else url_for('magic') %}
+{% set back_label = 'К анимациям' if gallery else 'К раскладам' %}
 <main class="demo" data-scene-url="{{ url_for('static', filename=animation_script|default('js/wheel-story.js')) }}" data-card-url="{{ url_for('static', filename=card.image) }}" data-duration="{{ card.duration|default(22) }}" data-final-phrase="{{ card.final_phrase }}" data-autoplay="{{ 'true' if autoplay else 'false' }}" data-debug-enabled="{{ 'true' if allow_debug else 'false' }}">
-  <header><a href="{{ url_for('magic') }}">К раскладам</a><a href="#final" id="skip">Пропустить анимацию</a></header>
+  <header><a href="{{ back_url }}">{{ back_label }}</a><a href="#final" id="skip">Пропустить анимацию</a></header>
   <div id="stage" aria-hidden="true"></div>
   <section id="final" class="final" tabindex="-1" aria-labelledby="final-title">
     {% if card.id != 'wheel-of-fortune' %}<img class="fallback-wheel" style="width:auto" src="{{ url_for('static', filename=card.image) }}" alt="">
@@ -19,8 +21,13 @@
       <h2 class="final-card-name">{{ card.roman|default(card.number) }} — {{ card.name }}</h2>
       <p class="final-card-meaning">{{ card.short }}</p>
     </div>
-    <p class="sr-only">{% if award %}Твоя карта на 24 часа. Развлекательное толкование.{% else %}Визуальный прототип одной карты. Это демонстрация, а не случайный расклад.{% endif %}</p>
-    <div class="final-actions"><a href="{{ url_for('tarot.interpretation', award_id=award['id']) if award else url_for('tarot.demo_interpretation', arcana_id=card.id) }}">Толкование карты</a><a href="{{ url_for('magic') }}">К раскладам</a></div>
+    <p class="sr-only">{% if award %}Твоя карта на 24 часа. Развлекательное толкование.{% elif gallery %}Анимация карты из галереи.{% else %}Визуальный прототип одной карты. Это демонстрация, а не случайный расклад.{% endif %}</p>
+    {% if gallery %}
+      {% set meaning_url = url_for('tarot.gallery_interpretation', arcana_id=card.id) %}
+    {% else %}
+      {% set meaning_url = url_for('tarot.interpretation', award_id=award['id']) if award else url_for('tarot.demo_interpretation', arcana_id=card.id) %}
+    {% endif %}
+    <div class="final-actions"><a href="{{ meaning_url }}">Толкование карты</a><a href="{{ back_url }}">{{ back_label }}</a></div>
     <button id="replay" type="button" hidden>Посмотреть ещё раз</button>
     <p id="fallback-reason" role="status">Статичный просмотр.</p>
   </section>

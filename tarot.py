@@ -6,7 +6,7 @@ import ai_generation
 import database
 import daily_cards
 import readings
-from arcana import ARCANA, ANIMATION_RESOURCES, DECK
+from arcana import ARCANA, ANIMATION_RESOURCES, DECK, ready_arcana
 from readings import PERIODS, SPREADS, TOPICS
 
 tarot = Blueprint('tarot', __name__, url_prefix='/magic')
@@ -193,7 +193,35 @@ def edit_name():
     return render_template('tarot/profile.html', value=value, error=error), 400 if error else 200
 
 
-# Demo playback uses the same scene as an awarded card without writing to history.
+@tarot.get('/animations')
+@login_required
+def animation_gallery():
+    cards = sorted(ready_arcana(current_app.static_folder), key=lambda card: card['number'])
+    return render_template('tarot/animation_gallery.html', cards=cards, active='spreads')
+
+
+def get_gallery_card(arcana_id):
+    card = next((card for card in ready_arcana(current_app.static_folder) if card['id'] == arcana_id), None)
+    if card is None:
+        abort(404)
+    return card
+
+
+@tarot.get('/animations/<arcana_id>')
+@login_required
+def gallery_card(arcana_id):
+    card = get_gallery_card(arcana_id)
+    return render_template('tarot/wheel_demo.html', award=None, card=card, gallery=True, autoplay=True,
+                           allow_debug=False, animation_script=ANIMATION_RESOURCES[card['animation_key']][0])
+
+
+@tarot.get('/animations/<arcana_id>/interpretation')
+@login_required
+def gallery_interpretation(arcana_id):
+    return render_template('tarot/interpretation.html', award=None, card=get_gallery_card(arcana_id), gallery=True)
+
+
+# Development playback uses the same scene as an awarded card without writing to history.
 @tarot.get('/<arcana_id>-demo')
 @login_required
 def animation_demo(arcana_id):
