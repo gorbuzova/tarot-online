@@ -91,10 +91,10 @@ class DailyCardsTest(unittest.TestCase):
     def test_only_resource_ready_cards_and_atomic_rollback(self):
         with self.app.app_context():
             self.assertEqual([x['id'] for x in ready_arcana(self.app.static_folder)],
-                             ['wheel-of-fortune', 'tower', 'moon', 'fool', 'lovers', 'sun', 'star', 'magician', 'strength', 'justice', 'hermit', 'devil', 'temperance'])
+                             ['wheel-of-fortune', 'tower', 'moon', 'fool', 'lovers', 'sun', 'star', 'magician', 'strength', 'justice', 'hermit', 'devil', 'temperance', 'judgement'])
             with patch.dict(ANIMATION_RESOURCES, {'moon': (*ANIMATION_RESOURCES['moon'], 'js/missing-moon.js')}):
                 self.assertEqual([x['id'] for x in ready_arcana(self.app.static_folder)],
-                                 ['wheel-of-fortune', 'tower', 'fool', 'lovers', 'sun', 'star', 'magician', 'strength', 'justice', 'hermit', 'devil', 'temperance'])
+                                 ['wheel-of-fortune', 'tower', 'fool', 'lovers', 'sun', 'star', 'magician', 'strength', 'justice', 'hermit', 'devil', 'temperance', 'judgement'])
             with patch('daily_cards.ready_arcana', return_value=[]), self.assertRaises(ValueError):
                 daily_cards.get_or_issue_card(self.user['id'])
             self.assertEqual(len(daily_cards.award_history(self.user['id'])), 0)
@@ -209,7 +209,7 @@ class DailyCardsTest(unittest.TestCase):
             choose.assert_not_called()
             second = self.issue(self.now + timedelta(hours=24))
         self.assertEqual([c['id'] for c in choose.call_args.args[0]],
-                         ['tower', 'moon', 'fool', 'lovers', 'sun', 'star', 'magician', 'strength', 'justice', 'hermit', 'devil', 'temperance'])
+                         ['tower', 'moon', 'fool', 'lovers', 'sun', 'star', 'magician', 'strength', 'justice', 'hermit', 'devil', 'temperance', 'judgement'])
         self.assertEqual(second['arcana_id'], 'tower')
         self.login_session()
         animation = self.client.get(f"/magic/cards/{second['id']}/animation").text
@@ -301,7 +301,7 @@ class DailyCardsTest(unittest.TestCase):
             choose.assert_not_called()
             callback = self.oauth(self.now + timedelta(hours=24))
         self.assertEqual([card['id'] for card in choose.call_args.args[0]],
-                         ['wheel-of-fortune', 'tower', 'fool', 'lovers', 'sun', 'star', 'magician', 'strength', 'justice', 'hermit', 'devil', 'temperance'])
+                         ['wheel-of-fortune', 'tower', 'fool', 'lovers', 'sun', 'star', 'magician', 'strength', 'justice', 'hermit', 'devil', 'temperance', 'judgement'])
         film = self.client.get(callback.location)
         self.assertIn('/static/js/fool-story.js', film.text)
         self.assertIn('data-autoplay="true"', film.text)
@@ -344,7 +344,7 @@ class DailyCardsTest(unittest.TestCase):
             choose.assert_not_called()
             callback = self.oauth(self.now + timedelta(hours=24))
         self.assertEqual([card['id'] for card in choose.call_args.args[0]],
-                         ['wheel-of-fortune', 'tower', 'moon', 'lovers', 'sun', 'star', 'magician', 'strength', 'justice', 'hermit', 'devil', 'temperance'])
+                         ['wheel-of-fortune', 'tower', 'moon', 'lovers', 'sun', 'star', 'magician', 'strength', 'justice', 'hermit', 'devil', 'temperance', 'judgement'])
         movie = self.client.get(callback.location)
         self.assertIn('/static/js/lovers-story.js', movie.text)
         self.assertIn('data-autoplay="true"', movie.text)
@@ -552,6 +552,27 @@ class DailyCardsTest(unittest.TestCase):
             history = daily_cards.award_history(self.user['id'])
             self.assertEqual([row['arcana_id'] for row in history], ['hermit', 'moon'])
             self.assertEqual(dict(history[1]), previous)
+
+    def test_judgement_has_gallery_playback_and_a_local_debug_route(self):
+        self.login_session()
+        card = ARCANA['judgement']
+        self.assertIn(card, ready_arcana(self.app.static_folder))
+        self.assertTrue(card['welcome_enabled'])
+        self.assertLessEqual(card['duration'] + .455, 25)
+        self.assertIn('href="/magic/animations/judgement"', self.client.get('/magic/animations').text)
+        demo = self.client.get('/magic/judgement-demo?debug=1')
+        self.assertEqual(demo.status_code, 200)
+        for value in ('/static/js/judgement-story.js', '/static/images/deck/major-20.jpeg',
+                      'Ставни открываются', 'Второй удар', 'data-debug-enabled="true"'):
+            self.assertIn(value, demo.text)
+        with patch.dict(self.app.config, PRODUCTION=True):
+            self.assertEqual(self.client.get('/magic/judgement-demo').status_code, 404)
+            gallery = self.client.get('/magic/animations/judgement')
+            self.assertEqual(gallery.status_code, 200)
+            for value in ('/static/js/judgement-story.js', 'Услышь, что зовёт тебя дальше.',
+                          'XX — Суд', 'data-debug-enabled="false"'):
+                self.assertIn(value, gallery.text)
+            self.assertEqual(self.client.get('/magic/animations/judgement/interpretation').status_code, 200)
 
     def test_temperance_has_a_complete_gallery_story_and_a_local_debug_route(self):
         self.login_session()

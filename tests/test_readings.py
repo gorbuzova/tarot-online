@@ -59,7 +59,7 @@ class ReadingTest(unittest.TestCase):
                 self.assertTrue((Path(self.app.static_folder) / card['image']).is_file())
         self.assertEqual(DECK[13]['id'], 'death')
         self.assertFalse(ARCANA['death']['welcome_enabled'])
-        self.assertEqual(len(ready_arcana(self.app.static_folder)), 13)
+        self.assertEqual(len(ready_arcana(self.app.static_folder)), 14)
 
     def test_private_deal_selection_order_orientation_and_history(self):
         with patch('readings.secrets.SystemRandom.sample', return_value=list(range(13, 25))) as sample, \

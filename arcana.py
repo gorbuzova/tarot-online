@@ -342,6 +342,30 @@ ARCANA = {
             (22.52, 'Сборка фразы'), (24.40, 'Финал'),
         ),
     },
+    'judgement': {
+        'id': 'judgement', 'name': 'Суд', 'number': 20, 'roman': 'XX',
+        'image': 'images/deck/major-20.jpeg',
+        'animation_key': 'judgement', 'animation_ready': True, 'duration': 24.44,
+        'available_for_spreads': True, 'welcome_enabled': True,
+        'short': 'Пробуждение, переоценка прошлого, признание опыта и готовность к переменам.',
+        'interpretation': (
+            'Суд связан с моментом, когда накопленный опыт складывается в понимание того, '
+            'что пора изменить. На классической карте звук трубы призывает людей подняться '
+            'и откликнуться. В этом образе есть пробуждение и готовность сделать следующий шаг.\n\n'
+            'Карта предлагает взглянуть на прошлое целиком, признать свои ошибки и достижения '
+            'и понять, чему они научили. Такой взгляд может помочь принять решение, которое '
+            'постепенно созревало.\n\n'
+            'Как карта дня Суд предлагает прислушаться к мысли, которая возвращается снова. '
+            'Какой опыт помогает решиться? Какое небольшое действие могло бы стать твоим ответом?'
+        ),
+        'final_phrase': 'Услышь, что зовёт тебя дальше.', 'final_accent': '#ffdf9a',
+        'shots': (
+            (9.67, 'Спящий город'), (11.57, 'Колокол на башне'), (12.52, 'Первый удар'),
+            (14.03, 'Ставни открываются'), (16.49, 'Второй удар'),
+            (18.27, 'Город отвечает светом'), (20.36, 'Огни поднимаются'),
+            (22.52, 'Сборка фразы'), (24.40, 'Финал'),
+        ),
+    },
 }
 # Major numbers retain the identifiers already stored in reading_cards.
 for number, (card_id, name, english_name, upright, reversed_meaning) in enumerate(MAJORS):
@@ -390,6 +414,8 @@ ANIMATION_RESOURCES = {
               'js/devil-moth-glyphs.js', *SHARED_ANIMATION),
     'temperance': ('js/temperance-story.js', 'js/temperance-garden.js', 'js/temperance-water.js',
                    'js/temperance-growth.js', 'js/temperance-glyphs.js', *SHARED_ANIMATION),
+    'judgement': ('js/judgement-story.js', 'js/judgement-city.js', 'js/judgement-tower.js',
+                  'js/judgement-glyphs.js', *SHARED_ANIMATION),
     'justice': ('js/justice-story.js', 'js/justice-geometry.js', 'js/justice-palace.js',
                 'js/justice-scale.js', 'js/justice-air.js', *SHARED_ANIMATION),
     'strength': ('js/strength-story.js', 'js/strength-sculpt.js', 'js/strength-dragon.js',
