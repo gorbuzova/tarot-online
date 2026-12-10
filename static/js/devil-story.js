@@ -2,30 +2,29 @@ import * as T from '../vendor/three/three.module.min.js';
 import {asciiPass} from './wheel-ascii.js';
 import {loadTitleFont} from './wheel-bubble.js';
 import {FINAL_TITLE_DISTANCE,FINAL_TITLE_Y,makeFinalTitle,makeOpening,openingCamera} from './wheel-common.js';
-import {makePuppet} from './devil-puppet.js';
-import {makeTheater} from './devil-theater.js';
-import {makeLooseGlyphs,makeStrings} from './devil-strings.js';
+import {makeKey,IMPACTS} from './devil-key.js';
+import {makeChamber} from './devil-chamber.js';
+import {makeContactSparks,makeLooseGlyphs} from './devil-glyphs.js';
+import {makeImpacts} from './devil-sound.js';
 
 const ease=T.MathUtils.smoothstep;
 const titleStart=21.36;
 const titleEnd=24.04;
 const shots=[
   [8.40,[2.0,4.0,24.5],[0,6.6,-1.0]],
-  [9.47,[1.45,3.8,19.1],[0,5.25,-.35]],
-  [10.47,[-1.60,4.25,13.50],[0,4.95,0]],
-  [11.36,[-3.70,5.42,11.50],[-.65,5.94,0]],
-  [12.13,[-4.75,8.35,7.10],[-2.25,12.39,.12]],
-  [12.94,[-5.28,13.86,8.35],[-2.8,16.40,-.28]],
-  [13.62,[-3.1,17.33,9.88],[.24,16.28,-.48]],
-  [14.44,[2.30,18.42,8.92],[0,13.47,-.20]],
-  [15.32,[6.2,15.45,12.55],[0,8.91,.15]],
-  [16.30,[3.64,8.53,14.18],[-.44,7.90,.48]],
-  [16.83,[1.2,7.68,13.82],[-.7,8.57,.23]],
-  [17.48,[-2.65,6.62,13.38],[.22,6.73,.34]],
-  [18.12,[-5.45,5.67,12.66],[0,5.92,.56]],
-  [18.99,[-4.82,5.24,10.48],[0,4.93,.36]],
-  [19.67,[-2.88,5.21,10.60],[.22,4.92,1.04]],
-  [20.44,[.28,5.20,14.12],[0,4.62,1.11]],
+  [9.18,[1.55,5.6,17.1],[0,4.70,0]],
+  [10.33,[.70,5.0,10.2],[0,4.68,0]],
+  [11.77,[.62,5.8,11.9],[0,5.25,0]],
+  [12.49,[-.35,5.25,11.0],[0,4.87,0]],
+  [13.72,[-.93,4.05,10.55],[0,4.25,0]],
+  [14.43,[-.60,5.17,8.85],[-.47,5.16,0]],
+  [15.18,[.12,6.22,7.40],[-.99,5.49,0]],
+  [16.12,[.08,6.11,7.45],[-.88,5.35,0]],
+  [17.36,[-.78,5.78,8.75],[0,5.26,0]],
+  [18.52,[.45,5.1,7.88],[0,4.84,0]],
+  [19.25,[.32,4.09,4.57],[0,4.73,0]],
+  [19.65,[.22,3.54,3.04],[0,4.34,-.67]],
+  [20.40,[.66,5.26,12.41],[0,4.93,0]],
   [21.35,[.93,6.75,16.10],[.15,6.20,.95]],
   [22.57,[1.06,7.28,16.77],[.19,7.20,.75]],
   [24.44,[1.09,7.43,16.91],[.20,7.47,.69]],
@@ -41,11 +40,14 @@ function voyage(camera,t) {
   curves[1].getPoint(u,target);
   const narrow=1-ease(camera.aspect,.47,1.15);
   const finale=ease(t,20.96,21.35);
-  const rig=ease(t,12.85,13.54)*(1-ease(t,14.0,14.91));
-  const gesture=ease(t,18.55,19.65)*(1-finale);
+  const flyThrough=ease(t,19.05,19.56)*(1-ease(t,19.69,20.28));
   travel.subVectors(camera.position,target).normalize();
-  camera.position.addScaledVector(travel,narrow*(2.35+rig*.72+gesture*.64));
-  camera.fov=42+(6+narrow*17+rig*9)*(1-finale);
+  camera.position.addScaledVector(travel,narrow*2.7*(1-flyThrough)*(1-finale));
+  for (const at of IMPACTS) {
+    const age=t-at;
+    if (age>=0&&age<.45) camera.position.y+=Math.sin(age*49)*Math.exp(-age*12)*(at===IMPACTS[2]?.10:.16);
+  }
+  camera.fov=42+(6+narrow*23+flyThrough*15)*(1-finale);
   camera.far=165;
   camera.updateProjectionMatrix();
   camera.lookAt(target);
@@ -77,13 +79,10 @@ export async function makeStory(host,imageUrl,options={}) {
   opening.card.children.forEach(part=>{part.material.toneMapped=false;part.material.fog=false;});
   const world=new T.Group();
   scene.add(world);
-  const theater=makeTheater(world,keep,compact);
-  const puppet=makePuppet(world,keep,compact);
-  const strings=makeStrings(world,keep,compact,puppet.anchors);
-  const loose=makeLooseGlyphs(world,keep,compact,strings);
-  puppet.update(19.25);
-  strings.update(19.25);
-  loose.seed(19.25);
+  const chamber=makeChamber(world,keep,compact);
+  const key=makeKey(world,keep,compact);
+  const sparks=makeContactSparks(world,keep,compact,chamber,key);
+  const loose=makeLooseGlyphs(world,keep,compact,chamber);
   const title=makeFinalTitle(camera,options.finalPhrase||'Не стань своим пленником.',titleEnd,false,false,0xffddb5);
   const fadeMaterial=keep(new T.MeshBasicMaterial({color:0x03040c,depthTest:false,depthWrite:false,
     transparent:true,opacity:0,fog:false,toneMapped:false}));
@@ -91,6 +90,7 @@ export async function makeStory(host,imageUrl,options={}) {
   fade.position.z=-.42;
   fade.renderOrder=8;
   camera.add(fade);
+  const sound=makeImpacts();
   let coarse=false;
 
   function resize() {
@@ -120,6 +120,7 @@ export async function makeStory(host,imageUrl,options={}) {
   addEventListener('resize',resize);
 
   function render(t,raw=false) {
+    sound.update(t);
     const narrow=camera.aspect<.8;
     if(camera.fov!==42||camera.far!==190){
       camera.fov=42;camera.far=190;camera.updateProjectionMatrix();
@@ -138,7 +139,7 @@ export async function makeStory(host,imageUrl,options={}) {
     card.children[0].renderOrder=push>0?9:0;
     world.visible=t>8.38&&t<23.60;
     if(t>8.38){
-      // Move the existing paper in camera space while the theater camera takes over.
+      // Move the existing paper in camera space while the chamber camera takes over.
       if(card.visible){
         camera.updateMatrixWorld();
         card.position.applyMatrix4(camera.matrixWorldInverse);
@@ -153,9 +154,9 @@ export async function makeStory(host,imageUrl,options={}) {
       }
     }
     if(world.visible){
-      theater.update(t);
-      puppet.update(t);
-      strings.update(t);
+      chamber.update(t);
+      key.update(t);
+      sparks(t);
       loose.update(t);
       scene.fog.color.setHex(0x282242).lerp(sunriseFog,ease(t,18.05,20.9));
     }
@@ -172,6 +173,7 @@ export async function makeStory(host,imageUrl,options={}) {
   return {render,reduceQuality(){coarse=true;resize();},
     dispose(){
       removeEventListener('resize',resize);
+      sound.dispose();
       opening.dispose();title.dispose();pass.dispose();
       resources.forEach(resource=>resource.dispose());
       renderer.dispose();host.replaceChildren();
