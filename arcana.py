@@ -314,6 +314,30 @@ ARCANA = {
             (20.36, 'Полёт'), (22.52, 'Сборка фразы'), (24.40, 'Финал'),
         ),
     },
+    'temperance': {
+        'id': 'temperance', 'name': 'Умеренность', 'number': 14, 'roman': 'XIV',
+        'image': 'images/deck/major-14.jpeg',
+        'animation_key': 'temperance', 'animation_ready': True, 'duration': 24.44,
+        'available_for_spreads': True, 'welcome_enabled': True,
+        'short': 'Равновесие, терпение, согласование разного и чувство меры.',
+        'interpretation': (
+            'Умеренность говорит о способности согласовать разные потребности, желания и обстоятельства. '
+            'Иногда устойчивость находится в изменении пропорций: чему-то требуется больше времени, '
+            'а чему-то достаточно малого, но регулярного усилия.\n\n'
+            'На классической карте вода перетекает между двумя чашами. Этот образ напоминает, что равновесие '
+            'возникает в движении: наблюдать, замечать перемены и понемногу корректировать свои действия. '
+            'Одним ситуациям нужна пауза, другим пора перейти к следующему шагу.\n\n'
+            'Как карта дня Умеренность предлагает выбрать темп, который можно поддерживать. '
+            'Подумай, где ты отдаёшь слишком много сил, а куда стоило бы направить чуть больше внимания.'
+        ),
+        'final_phrase': 'Найди свою меру.', 'final_accent': '#c0e5a4',
+        'shots': (
+            (9.67, 'Сухой сад'), (10.46, 'Избыток воды'), (11.72, 'Редкие капли'),
+            (13.22, 'Чаши меняют наклон'), (14.47, 'Потоки соединились'),
+            (16.56, 'От русла к корням'), (19.92, 'Сад оживает'),
+            (22.52, 'Сборка фразы'), (24.40, 'Финал'),
+        ),
+    },
 }
 # Major numbers retain the identifiers already stored in reading_cards.
 for number, (card_id, name, english_name, upright, reversed_meaning) in enumerate(MAJORS):
@@ -360,6 +384,8 @@ ANIMATION_RESOURCES = {
                'js/hermit-trail.js', 'js/hermit-lantern.js', 'js/hermit-light.js', *SHARED_ANIMATION),
     'devil': ('js/devil-story.js', 'js/devil-bird.js', 'js/devil-ledge.js',
               'js/devil-glyphs.js', 'js/devil-chain.js', *SHARED_ANIMATION),
+    'temperance': ('js/temperance-story.js', 'js/temperance-garden.js', 'js/temperance-water.js',
+                   'js/temperance-growth.js', 'js/temperance-glyphs.js', *SHARED_ANIMATION),
     'justice': ('js/justice-story.js', 'js/justice-geometry.js', 'js/justice-palace.js',
                 'js/justice-scale.js', 'js/justice-air.js', *SHARED_ANIMATION),
     'strength': ('js/strength-story.js', 'js/strength-sculpt.js', 'js/strength-dragon.js',
