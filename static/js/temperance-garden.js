@@ -3,6 +3,7 @@ import * as T from '../vendor/three/three.module.min.js';
 export const mix=T.MathUtils.lerp;
 export const ease=T.MathUtils.smoothstep;
 export const wetAt=13.72;
+export const tiltStart=12.54;
 export function seed(i){
   const n=Math.sin(i*72.137+3.47)*43923.33;
   return n-Math.floor(n);
@@ -93,6 +94,22 @@ export function makeGarden(world,keep,compact){
   const bandGeo=keep(new T.TorusGeometry(2.26,.074,7,compact?52:80));
   const footBand=keep(new T.TorusGeometry(.90,.041,6,40));
   const jewel=keep(new T.OctahedronGeometry(.15));
+  const surface=keep(new T.CircleGeometry(1,compact?36:60));
+  const surfaceMat=keep(new T.ShaderMaterial({
+    uniforms:{time:{value:0}},
+    side:T.DoubleSide,
+    vertexShader:'varying vec2 p;void main(){p=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:`varying vec2 p;uniform float time;
+      void main(){
+        float r=length(p);
+        float waves=sin(r*31.-time*6.+sin(p.x*11.+time*2.)*.43)*.5+.5;
+        float ripples=pow(waves,9.)*.45;
+        float reflection=1.-smoothstep(.0,.39,abs(p.x+.24+sin(p.y*11.+time*3.)*.075));
+        float rim=smoothstep(.86,.99,r)*.27;
+        vec3 hue=mix(vec3(.076,.48,.58),vec3(.17,.64,.67),1.-r);
+        gl_FragColor=vec4(hue+vec3(.41,.44,.37)*(ripples+reflection*.57+rim),1.);
+      }`
+  }));
   const bowls=[-1,1].map((side,i)=>{
     const x=side*4.43,z=2.69;
     mesh(world,pedestal,clay,x,0,z);
@@ -109,11 +126,9 @@ export function makeGarden(world,keep,compact){
       stone.scale.set(.79,1.12,.62);
       stone.rotation.y=-a;
     }
-    const pool=mesh(bowl,keep(new T.CircleGeometry(1.91,compact?30:52)),
-      keep(new T.MeshStandardMaterial({color:0x54aeb5,roughness:.19,metalness:.28,
-        emissive:0x1d626b,emissiveIntensity:.36})),0,.55,0);
+    const pool=mesh(bowl,surface,surfaceMat);
     pool.rotation.x=-Math.PI/2;
-    return bowl;
+    return {bowl,pool};
   });
 
   // Ruined irrigation terraces anchor the scene and leave the branching channels open.
@@ -148,10 +163,17 @@ export function makeGarden(world,keep,compact){
   const lip=new T.Vector3();
   return {
     update(t){
-      const balance=ease(t,11.94,14.18);
-      bowls[0].rotation.set(-.05-.07*balance,0,mix(.27,-.23,balance));
-      bowls[1].rotation.set(-.12-.06*balance,0,mix(-.11,.24,balance));
-      bowls.forEach(bowl=>bowl.updateMatrix());
+      const balance=ease(t,tiltStart,14.18);
+      surfaceMat.uniforms.time.value=t;
+      bowls[0].bowl.rotation.set(-.05-.07*balance,0,mix(.27,-.23,balance));
+      bowls[1].bowl.rotation.set(-.12-.06*balance,0,mix(-.11,.24,balance));
+      bowls.forEach(({bowl,pool},i)=>{
+        const level=i===0?mix(.755,.55,balance):mix(-.242,.55,balance);
+        const radius=i===0?mix(2.16,1.91,balance):mix(.79,1.91,balance);
+        pool.position.y=level;
+        pool.scale.set(radius,radius,1);
+        bowl.updateMatrix();
+      });
       const life=ease(t,14.5,20.36);
       floor.uniforms.moisture.value=life;
       skyMat.uniforms.warmth.value=life;
@@ -159,7 +181,7 @@ export function makeGarden(world,keep,compact){
     },
     lip(i,a,out){
       lip.set(2.21*Math.cos(a),.78,2.21*Math.sin(a));
-      return out.copy(lip).applyMatrix4(bowls[i].matrix);
+      return out.copy(lip).applyMatrix4(bowls[i].bowl.matrix);
     }
   };
 }

@@ -1,5 +1,5 @@
 import * as T from '../vendor/three/three.module.min.js';
-import {ease,mix,seed} from './temperance-garden.js';
+import {ease,mix,seed,tiltStart} from './temperance-garden.js';
 
 function ribbon(keep,segments,across){
   const n=(segments+1)*(across+1);
@@ -139,7 +139,7 @@ export function makeWater(world,keep,compact,garden,streams){
   });
 
   function source(u,t,i,out){
-    const bend=ease(t,11.96,14.03);
+    const bend=ease(t,tiltStart,14.03);
     const phase=i===0?mix(3.05,.02,bend):mix(.26,3.19,bend);
     garden.lip(i,phase,from);
     to.set(i===0?mix(-7.82,-.25,bend):mix(6.85,.26,bend),.14,mix(1.89,1.06,bend));
@@ -152,7 +152,7 @@ export function makeWater(world,keep,compact,garden,streams){
   }
 
   return t=>{
-    const calm=ease(t,11.95,14.00);
+    const calm=ease(t,tiltStart,14.00);
     fissureMat.uniforms.time.value=t;
     fissureMat.uniforms.strength.value=1-calm;
     channels.forEach(({water,material,start,end})=>{
