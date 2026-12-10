@@ -224,33 +224,40 @@ def gallery_interpretation(arcana_id):
 @tarot.get('/devil-moth-demo')
 @login_required
 def devil_moth_demo():
-    if current_app.config["PRODUCTION"]:
-        abort(404)
-    card = dict(ARCANA['devil'], shots=(
-        (10.13, 'Ложная луна'),
-        (13.34, 'Зеркальный круг'),
-        (16.71, 'Мотылёк на раме'),
-        (17.59, 'Лунный свет в щели'),
-        (18.68, 'Пролёт через щель'),
-        (20.36, 'Свободный полёт'),
-        (22.52, 'Сборка фразы'),
-        (24.40, 'Финал'),
-    ))
-    return render_template('tarot/wheel_demo.html', autoplay=True, allow_debug=True,
-                           card=card, award=None, animation_script='js/devil-moth-story.js')
+    return render_animation_demo('devil')
 
 
-# Development playback uses the same scene as an awarded card without writing to history.
+# Keep the original local comparison link for the bird.
+@tarot.get('/devil-demo')
+@login_required
+def devil_bird_demo():
+    return render_animation_demo('devil', bird_preview=True)
+
+
+# Development playback does not write to history.
 @tarot.get('/<arcana_id>-demo')
 @login_required
 def animation_demo(arcana_id):
+    return render_animation_demo(arcana_id)
+
+
+def render_animation_demo(arcana_id, *, bird_preview=False):
     if current_app.config["PRODUCTION"]:
         abort(404)
     card = ARCANA.get(arcana_id)
     if card is None or card['animation_key'] not in ANIMATION_RESOURCES:
         abort(404)
+    script = ANIMATION_RESOURCES[card['animation_key']][0]
+    if bird_preview:
+        script = 'js/devil-story.js'
+        card = dict(card, shots=(
+            (9.74, 'Птица на камне'), (11.32, 'Взлёт'),
+            (13.43, 'Цепь обвивает лапу'), (15.82, 'Посадка'),
+            (17.52, 'Раскрытое кольцо'), (18.45, 'Свободная лапа'),
+            (20.36, 'Полёт'), (22.52, 'Сборка фразы'), (24.40, 'Финал'),
+        ))
     return render_template('tarot/wheel_demo.html', autoplay=True, allow_debug=True,
-                           card=card, award=None, animation_script=ANIMATION_RESOURCES[card['animation_key']][0])
+                           card=card, award=None, animation_script=script)
 
 
 @tarot.get('/<arcana_id>-demo/interpretation')

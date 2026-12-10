@@ -574,7 +574,7 @@ class DailyCardsTest(unittest.TestCase):
                 self.assertIn(value, gallery.text)
             self.assertEqual(self.client.get('/magic/animations/temperance/interpretation').status_code, 200)
 
-    def test_devil_demo_and_gallery_share_the_story_without_awarding_a_card(self):
+    def test_devil_previews_and_gallery_do_not_award_a_card(self):
         self.login_session()
         card = ARCANA['devil']
         self.assertEqual(card['number'], 15)
@@ -590,7 +590,7 @@ class DailyCardsTest(unittest.TestCase):
             gallery = self.client.get('/magic/animations/devil')
             self.assertEqual(gallery.status_code, 200)
             self.assertIn('data-debug-enabled="false"', gallery.text)
-            for value in ('/static/js/devil-story.js', '/static/images/deck/major-15.jpeg',
+            for value in ('/static/js/devil-moth-story.js', '/static/images/deck/major-15.jpeg',
                           'Не стань своим пленником.', 'XV — Дьявол', card['short']):
                 self.assertIn(value, gallery.text)
             meaning = self.client.get('/magic/animations/devil/interpretation')
@@ -599,7 +599,7 @@ class DailyCardsTest(unittest.TestCase):
         with self.app.app_context():
             self.assertEqual(daily_cards.award_history(self.user['id']), [])
 
-    def test_devil_moth_is_a_local_comparison_separate_from_the_registered_story(self):
+    def test_devil_moth_is_registered_and_bird_remains_a_local_comparison(self):
         self.login_session()
         moth = self.client.get('/magic/devil-moth-demo?debug=1')
         self.assertEqual(moth.status_code, 200)
@@ -612,7 +612,7 @@ class DailyCardsTest(unittest.TestCase):
         self.assertNotIn('devil-moth-story.js', bird.text)
         with patch.dict(self.app.config, PRODUCTION=True):
             self.assertEqual(self.client.get('/magic/devil-moth-demo').status_code, 404)
-            self.assertIn('/static/js/devil-story.js', self.client.get('/magic/animations/devil').text)
+            self.assertIn('/static/js/devil-moth-story.js', self.client.get('/magic/animations/devil').text)
 
     def test_devil_is_offered_once_without_replacing_a_valid_welcome_card(self):
         with patch('daily_cards.secrets.choice', return_value=ARCANA['moon']):
