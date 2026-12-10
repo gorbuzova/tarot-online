@@ -578,6 +578,21 @@ class DailyCardsTest(unittest.TestCase):
         with self.app.app_context():
             self.assertEqual(daily_cards.award_history(self.user['id']), [])
 
+    def test_devil_moth_is_a_local_comparison_separate_from_the_registered_story(self):
+        self.login_session()
+        moth = self.client.get('/magic/devil-moth-demo?debug=1')
+        self.assertEqual(moth.status_code, 200)
+        for value in ('/static/js/devil-moth-story.js', '/static/images/deck/major-15.jpeg',
+                      'Зеркальный круг', '/magic/devil-demo/interpretation'):
+            self.assertIn(value, moth.text)
+        self.assertNotIn('devil-moth-demo', self.client.get('/magic/animations').text)
+        bird = self.client.get('/magic/devil-demo?debug=1')
+        self.assertIn('/static/js/devil-story.js', bird.text)
+        self.assertNotIn('devil-moth-story.js', bird.text)
+        with patch.dict(self.app.config, PRODUCTION=True):
+            self.assertEqual(self.client.get('/magic/devil-moth-demo').status_code, 404)
+            self.assertIn('/static/js/devil-story.js', self.client.get('/magic/animations/devil').text)
+
     def test_devil_is_offered_once_without_replacing_a_valid_welcome_card(self):
         with patch('daily_cards.secrets.choice', return_value=ARCANA['moon']):
             previous = self.issue(self.now)

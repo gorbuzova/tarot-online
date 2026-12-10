@@ -221,6 +221,25 @@ def gallery_interpretation(arcana_id):
     return render_template('tarot/interpretation.html', award=None, card=get_gallery_card(arcana_id), gallery=True)
 
 
+@tarot.get('/devil-moth-demo')
+@login_required
+def devil_moth_demo():
+    if current_app.config["PRODUCTION"]:
+        abort(404)
+    card = dict(ARCANA['devil'], shots=(
+        (10.13, 'Ложная луна'),
+        (13.34, 'Зеркальный круг'),
+        (16.71, 'Мотылёк на раме'),
+        (17.59, 'Лунный свет в щели'),
+        (18.68, 'Пролёт через щель'),
+        (20.36, 'Свободный полёт'),
+        (22.52, 'Сборка фразы'),
+        (24.40, 'Финал'),
+    ))
+    return render_template('tarot/wheel_demo.html', autoplay=True, allow_debug=True,
+                           card=card, award=None, animation_script='js/devil-moth-story.js')
+
+
 # Development playback uses the same scene as an awarded card without writing to history.
 @tarot.get('/<arcana_id>-demo')
 @login_required
