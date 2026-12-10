@@ -562,7 +562,8 @@ class DailyCardsTest(unittest.TestCase):
         demo = self.client.get('/magic/devil-demo?debug=1')
         self.assertEqual(demo.status_code, 200)
         self.assertIn('data-debug-enabled="true"', demo.text)
-        self.assertIn('Клетка сомкнулась', demo.text)
+        self.assertIn('Цепь обвивает лапу', demo.text)
+        self.assertIn('Раскрытое кольцо', demo.text)
         with patch.dict(self.app.config, PRODUCTION=True):
             self.assertEqual(self.client.get('/magic/devil-demo').status_code, 404)
             gallery = self.client.get('/magic/animations/devil')
