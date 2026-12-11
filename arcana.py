@@ -366,6 +366,30 @@ ARCANA = {
             (22.52, 'Сборка фразы'), (24.40, 'Финал'),
         ),
     },
+    'chariot': {
+        'id': 'chariot', 'name': 'Колесница', 'number': 7, 'roman': 'VII',
+        'image': 'images/deck/major-07.jpeg',
+        'animation_key': 'chariot', 'animation_ready': True, 'duration': 24.44,
+        'available_for_spreads': True, 'welcome_enabled': True,
+        'short': 'Ясная цель, решимость, самодисциплина и умение держать курс.',
+        'interpretation': (
+            'Колесница говорит о решимости двигаться к выбранной цели. На классической карте '
+            'перед колесницей стоят два сфинкса. В мультфильме их роль играют два ветра, '
+            'которые сначала тянут в разные стороны, а затем помогают пройти поворот.\n\n'
+            'Карта предлагает понять, какие желания, обязательства или страхи тянут тебя '
+            'в разные стороны. Ясное направление помогает выбирать темп, замечать изменения '
+            'и согласовывать свои действия.\n\n'
+            'Как карта дня Колесница предлагает выбрать один важный ориентир. Какой шаг '
+            'приблизит тебя к нему, даже если обстоятельства меняются?'
+        ),
+        'final_phrase': 'Держи свой курс.', 'final_accent': '#ffdea1',
+        'shots': (
+            (9.68, 'Дорога над облаками'), (11.34, 'Два ветра'),
+            (13.77, 'Поворот у скалы'), (15.75, 'Паруса меняют угол'),
+            (17.43, 'У колёс'), (19.87, 'Один курс'),
+            (22.52, 'Сборка фразы'), (24.40, 'Финал'),
+        ),
+    },
 }
 # Major numbers retain the identifiers already stored in reading_cards.
 for number, (card_id, name, english_name, upright, reversed_meaning) in enumerate(MAJORS):
@@ -416,6 +440,8 @@ ANIMATION_RESOURCES = {
                    'js/temperance-growth.js', 'js/temperance-glyphs.js', *SHARED_ANIMATION),
     'judgement': ('js/judgement-story.js', 'js/judgement-city.js', 'js/judgement-tower.js',
                   'js/judgement-glyphs.js', *SHARED_ANIMATION),
+    'chariot': ('js/chariot-story.js', 'js/chariot-highway.js', 'js/chariot-rig.js',
+                 'js/chariot-wind.js', *SHARED_ANIMATION),
     'justice': ('js/justice-story.js', 'js/justice-geometry.js', 'js/justice-palace.js',
                 'js/justice-scale.js', 'js/justice-air.js', *SHARED_ANIMATION),
     'strength': ('js/strength-story.js', 'js/strength-sculpt.js', 'js/strength-dragon.js',
