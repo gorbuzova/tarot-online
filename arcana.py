@@ -411,6 +411,26 @@ ARCANA = {
             (26.52, 'Сборка фразы'), (28.40, 'Финал'),
         ),
     },
+    'empress': {
+        'id': 'empress', 'name': 'Императрица', 'number': 3, 'roman': 'III',
+        'image': 'images/deck/major-03.jpeg',
+        'animation_key': 'empress', 'animation_ready': True, 'duration': 24.44,
+        'available_for_spreads': True, 'welcome_enabled': False,
+        'short': 'Забота, созидание и условия для роста.',
+        'interpretation': (
+            'Императрица говорит о заботе, творчестве и условиях, в которых может расти живое. '
+            'В мультфильме золотые нити сплетаются в гнездо и укрывают яйцо от дождя. '
+            'Когда наступает утро, птенец сам пробивает скорлупу.\n\n'
+            'Подумай, чему в твоей жизни сейчас нужно больше тепла, времени или пространства. '
+            'Какой маленький жест заботы поможет этому окрепнуть?'
+        ),
+        'final_phrase': 'Забота даёт крылья', 'final_accent': '#ffd294',
+        'shots': (
+            (9.67, 'Яйцо под дождём'), (12.50, 'Нити сплетают гнездо'),
+            (15.83, 'Укрытие от дождя'), (18.75, 'Скорлупа открывается'),
+            (20.36, 'Птенец на рассвете'), (22.52, 'Сборка фразы'), (24.40, 'Финал'),
+        ),
+    },
 }
 # Major numbers retain the identifiers already stored in reading_cards.
 for number, (card_id, name, english_name, upright, reversed_meaning) in enumerate(MAJORS):
@@ -464,6 +484,7 @@ ANIMATION_RESOURCES = {
     'chariot': ('js/chariot-story.js', 'js/chariot-highway.js', 'js/chariot-rig.js',
                  'js/chariot-wind.js', *SHARED_ANIMATION),
     'hanged-man': ('js/hanged-man-story.js', 'js/hanged-man-tower.js', *SHARED_ANIMATION),
+    'empress': ('js/empress-story.js', 'js/empress-nest.js', 'js/empress-rain.js', *SHARED_ANIMATION),
     'justice': ('js/justice-story.js', 'js/justice-geometry.js', 'js/justice-palace.js',
                 'js/justice-scale.js', 'js/justice-air.js', *SHARED_ANIMATION),
     'strength': ('js/strength-story.js', 'js/strength-sculpt.js', 'js/strength-dragon.js',
