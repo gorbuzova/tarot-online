@@ -91,10 +91,10 @@ class DailyCardsTest(unittest.TestCase):
     def test_only_resource_ready_cards_and_atomic_rollback(self):
         with self.app.app_context():
             self.assertEqual([x['id'] for x in ready_arcana(self.app.static_folder)],
-                             ['wheel-of-fortune', 'tower', 'moon', 'fool', 'lovers', 'sun', 'star', 'magician', 'strength', 'justice', 'hermit', 'devil', 'temperance', 'judgement', 'chariot', 'hanged-man', 'empress'])
+                             ['wheel-of-fortune', 'tower', 'moon', 'fool', 'lovers', 'sun', 'star', 'magician', 'strength', 'justice', 'hermit', 'devil', 'temperance', 'judgement', 'chariot', 'hanged-man', 'empress', 'high-priestess'])
             with patch.dict(ANIMATION_RESOURCES, {'moon': (*ANIMATION_RESOURCES['moon'], 'js/missing-moon.js')}):
                 self.assertEqual([x['id'] for x in ready_arcana(self.app.static_folder)],
-                                 ['wheel-of-fortune', 'tower', 'fool', 'lovers', 'sun', 'star', 'magician', 'strength', 'justice', 'hermit', 'devil', 'temperance', 'judgement', 'chariot', 'hanged-man', 'empress'])
+                                 ['wheel-of-fortune', 'tower', 'fool', 'lovers', 'sun', 'star', 'magician', 'strength', 'justice', 'hermit', 'devil', 'temperance', 'judgement', 'chariot', 'hanged-man', 'empress', 'high-priestess'])
             with patch('daily_cards.ready_arcana', return_value=[]), self.assertRaises(ValueError):
                 daily_cards.get_or_issue_card(self.user['id'])
             self.assertEqual(len(daily_cards.award_history(self.user['id'])), 0)

@@ -431,6 +431,27 @@ ARCANA = {
             (20.36, 'Птенец на рассвете'), (22.52, 'Сборка фразы'), (24.40, 'Финал'),
         ),
     },
+    'high-priestess': {
+        'id': 'high-priestess', 'name': 'Верховная Жрица', 'number': 2, 'roman': 'II',
+        'image': 'images/deck/major-02.jpeg',
+        'animation_key': 'high-priestess', 'animation_ready': True, 'duration': 24.44,
+        'available_for_spreads': True, 'welcome_enabled': False,
+        'short': 'Интуиция, тишина и знание, которое открывается внимательному взгляду.',
+        'interpretation': (
+            'Верховная Жрица связана с интуицией и тем, что ещё скрыто от первого взгляда. '
+            'Между тёмной и светлой колоннами лежит раскрытая книга. Когда свеча гаснет, '
+            'лунный свет проявляет серебряный рисунок на её страницах.\n\n'
+            'Карта предлагает присмотреться к тому, что ты мог пропустить, и дать себе время '
+            'собрать целую картину. Какую деталь ты заметишь, если позволишь себе немного тишины?'
+        ),
+        'final_phrase': 'Заметь скрытое', 'final_accent': '#bae1ff',
+        'shots': (
+            (9.67, 'Между колоннами'), (11.85, 'Свеча и фазы Луны'),
+            (12.64, 'Свеча гаснет'), (14.75, 'Луч скользит по книге'),
+            (17.92, 'Серебряный рисунок'), (20.36, 'Линии поднимаются'),
+            (22.52, 'Сборка фразы'), (24.40, 'Финал'),
+        ),
+    },
 }
 # Major numbers retain the identifiers already stored in reading_cards.
 for number, (card_id, name, english_name, upright, reversed_meaning) in enumerate(MAJORS):
@@ -485,6 +506,7 @@ ANIMATION_RESOURCES = {
                  'js/chariot-wind.js', *SHARED_ANIMATION),
     'hanged-man': ('js/hanged-man-story.js', 'js/hanged-man-tower.js', *SHARED_ANIMATION),
     'empress': ('js/empress-story.js', 'js/empress-nest.js', 'js/empress-rain.js', *SHARED_ANIMATION),
+    'high-priestess': ('js/high-priestess-story.js', 'js/high-priestess-book.js', *SHARED_ANIMATION),
     'justice': ('js/justice-story.js', 'js/justice-geometry.js', 'js/justice-palace.js',
                 'js/justice-scale.js', 'js/justice-air.js', *SHARED_ANIMATION),
     'strength': ('js/strength-story.js', 'js/strength-sculpt.js', 'js/strength-dragon.js',
