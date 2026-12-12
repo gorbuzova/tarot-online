@@ -147,12 +147,75 @@ export function makeReflectionTower(world, keep, compact) {
   lintel(mirror,windowAngle,10.05,.216,3.54,gold);
   const sky = part(mirror,keep(new T.PlaneGeometry(24,18)),exterior,point(20,11.0,windowAngle));
   sky.rotation.y=Math.PI/2-windowAngle;
-  for(let i=0;i<7;i++){
-    block(real,i===0||i===6?pale:dark,9.36,7.36+i*.51,.223,.61,.477,3.96);
+  // The door leaves and hardware move together while the stone frame stays fixed.
+  const recess = new T.Group();
+  recess.position.copy(point(9.35,9.08,.223));
+  recess.rotation.y=-.223;
+  real.add(recess);
+  const door = new T.Group();
+  recess.add(door);
+  const timber = [0x634236,0x76513e,0x845d47,0x6a483d].map(color=>stone(color));
+  const iron = stone(0x677684,.49);
+  iron.metalness=.45;
+  function fitting(parent, material, x,y,z, width,height,depth) {
+    const mesh=part(parent,box,material,new T.Vector3(x,y,z));
+    mesh.scale.set(width,height,depth);
+    return mesh;
   }
-  for(const r of [7.6,11.01]) block(real,pale,r,8.85,.181,.69,3.28,.32);
-  block(real,brass,9.34,9.20,.174,.21,.066,3.15);
-  for(const y of [7.77,8.28,8.79]) block(real,slate,9.32,y,.192,.032,.076,3.2);
+  fitting(recess,dark,0,.03,.20,3.98,3.38,.26);
+  for (const sign of [-1,1]) {
+    fitting(recess,pale,sign*1.83,.08,-.035,.33,3.52,.62);
+    for(let i=0;i<5;i++){
+      const x=sign*(.181+i*.322);
+      fitting(door,timber[(i+(sign>0?2:0))%4],x,.06,.025,.306,3.04,.22);
+      for(let j=0;j<3;j++){
+        const grain=fitting(door,timber[(i+j+1)%4],x+(seed(i*13+j+2)-.5)*.24,
+          .16+(seed(i*7+j+1)-.5)*1.8,-.091,.011,.41+seed(i*9+j)*.58,.009);
+        grain.rotation.z=(seed(i*15+j)-.5)*.035;
+      }
+    }
+    for (const y of [-.87,.91]) fitting(door,iron,sign*1.23,y,-.132,.88,.12,.12);
+    const handle=part(door,keep(new T.TorusGeometry(.117,.025,8,24)),brass,
+      new T.Vector3(sign*.29,-.20,-.163));
+    handle.rotation.x=.16;
+  }
+  fitting(recess,pale,0,1.77,-.022,4.0,.38,.69);
+  fitting(recess,slate,0,1.49,-.27,3.92,.17,.37);
+  fitting(door,iron,0,.164,-.23,2.88,.153,.176);
+  for(const x of [-.97,.97]) fitting(door,brass,x,.164,-.28,.14,.29,.12);
+  const shackle=part(door,keep(new T.TorusGeometry(.124,.032,8,24)),brass,
+    new T.Vector3(0,.15,-.35));
+  shackle.scale.y=1.28;
+  fitting(door,brass,0,-.015,-.365,.29,.22,.115);
+  fitting(door,dark,0,-.027,-.425,.036,.08,.019);
+
+  const knockTimes=[12.01,12.41,12.88];
+  const dustCount=36;
+  const dustGeometry=keep(new T.BufferGeometry());
+  const dustPositions=new T.Float32BufferAttribute(new Float32Array(dustCount*3),3).setUsage(T.DynamicDrawUsage);
+  dustGeometry.setAttribute('position',dustPositions);
+  const dustMaterial=keep(new T.PointsMaterial({color:0xd9bf9f,size:.073,transparent:true,depthWrite:false}));
+  const dust=new T.Points(dustGeometry,dustMaterial);
+  dust.frustumCulled=false;
+  recess.add(dust);
+
+  function knock(t) {
+    const index=knockTimes.findLastIndex(time=>time<=t);
+    const age=index<0?1:t-knockTimes[index];
+    const thud=Math.sin(age*39)*Math.exp(-age*12)*(index===2?.18:.12);
+    door.position.z=thud;
+    door.rotation.z=thud*.066;
+    dust.visible=age<.52;
+    if(!dust.visible) return;
+    dustMaterial.opacity=(1-ease(age,.15,.52))*.80;
+    for(let i=0;i<dustCount;i++){
+      const offset=seed(i*19+index);
+      const side=i%2===0?-1:1;
+      dustPositions.setXYZ(i,side*(1.71-age*(.2+offset))+Math.sin(i)*.055,
+        1.56-offset*.54-age*(.54+seed(i+8)*1.82),-.31-age*(.24+seed(i*8)*.70));
+    }
+    dustPositions.needsUpdate=true;
+  }
 
   const ambient=new T.HemisphereLight(0xb7e6ff,0x283860,2.7);
   world.add(ambient);
@@ -223,6 +286,7 @@ export function makeReflectionTower(world, keep, compact) {
     count,sample,release:i=>25.03+seed(i*17+2)*.59,
     resize(height){rippleMat.size=height<580?.11:.087;},
     update(t){
+      knock(t);
       for (const [i, glow] of trail.entries()) {
         const elapsed=t-(15.35+i*.12);
         const illuminated=ease(elapsed,0,.24);
