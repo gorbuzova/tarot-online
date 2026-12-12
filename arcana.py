@@ -390,6 +390,27 @@ ARCANA = {
             (22.52, 'Сборка фразы'), (24.40, 'Финал'),
         ),
     },
+    'hanged-man': {
+        'id': 'hanged-man', 'name': 'Повешенный', 'number': 12, 'roman': 'XII',
+        'image': 'images/deck/major-12.jpeg',
+        'animation_key': 'hanged-man', 'animation_ready': True, 'duration': 24.44,
+        'available_for_spreads': True, 'welcome_enabled': False,
+        'short': 'Осознанная пауза, смена точки зрения и готовность отпустить привычный ход событий.',
+        'interpretation': (
+            'Повешенный предлагает взять паузу, когда привычные действия перестают помогать. '
+            'В мультфильме лестница упирается в стену. Когда вода успокаивается, в отражении '
+            'становится виден путь, который раньше скрывала рябь.\n\n'
+            'Пауза даёт время заметить детали и пересмотреть ожидания. Как изменится твой взгляд '
+            'на ситуацию, если на время отложить привычное решение?'
+        ),
+        'final_phrase': 'Взгляни иначе', 'final_accent': '#b6efff',
+        'shots': (
+            (9.67, 'Винтовая лестница'), (12.26, 'Глухая стена'),
+            (14.84, 'Лестница в отражении'), (16.44, 'Поворот камеры'),
+            (18.43, 'По отражённым ступеням'), (20.36, 'Открытое окно'),
+            (22.52, 'Сборка фразы'), (24.40, 'Финал'),
+        ),
+    },
 }
 # Major numbers retain the identifiers already stored in reading_cards.
 for number, (card_id, name, english_name, upright, reversed_meaning) in enumerate(MAJORS):
@@ -442,6 +463,7 @@ ANIMATION_RESOURCES = {
                   'js/judgement-glyphs.js', *SHARED_ANIMATION),
     'chariot': ('js/chariot-story.js', 'js/chariot-highway.js', 'js/chariot-rig.js',
                  'js/chariot-wind.js', *SHARED_ANIMATION),
+    'hanged-man': ('js/hanged-man-story.js', 'js/hanged-man-tower.js', *SHARED_ANIMATION),
     'justice': ('js/justice-story.js', 'js/justice-geometry.js', 'js/justice-palace.js',
                 'js/justice-scale.js', 'js/justice-air.js', *SHARED_ANIMATION),
     'strength': ('js/strength-story.js', 'js/strength-sculpt.js', 'js/strength-dragon.js',
