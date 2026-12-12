@@ -5,7 +5,7 @@ import {FINAL_TITLE_DISTANCE,FINAL_TITLE_Y,makeFinalTitle,makeOpening,openingCam
 import {makeReflectionTower,point,windowAngle} from './hanged-man-tower.js';
 
 const ease=T.MathUtils.smoothstep;
-const titleStart=21.14,titleEnd=24.04;
+const titleStart=25.14,titleEnd=28.04;
 // Radius, height and angle for the eye and its target along the tower wall.
 const shots=[
   [8.38,[4.9,2.25,-2.59],[9.1,2.25,-1.56]],
@@ -13,17 +13,20 @@ const shots=[
   [10.47,[8.78,5.74,-1.08],[9.60,6.23,-.27]],
   [11.53,[8.62,8.29,-.32],[9.57,8.25,.25]],
   [12.26,[8.51,9.12,-.15],[9.63,8.83,.24]],
-  [12.92,[8.09,9.15,-.11],[9.13,7.36,.27]],
-  [13.66,[6.54,8.91,-.01],[7.87,-.54,.59]],
-  [14.84,[5.45,8.58,.08],[8.95,-7.95,.91]],
-  [15.55,[5.70,6.74,.19],[9.09,-9.62,1.05]],
-  [16.44,[6.93,2.07,.42],[9.26,-9.13,.97]],
-  [17.28,[8.35,-5.62,.65],[9.65,-10.54,1.05]],
-  [18.43,[9.05,-10.39,1.02],[11.68,-11.63,1.26]],
-  [19.42,[8.91,-11.97,1.18],[13.2,-11.81,windowAngle]],
-  [20.19,[9.82,-11.96,1.25],[15.4,-11.84,windowAngle]],
-  [21.15,[10.74,-11.91,1.28],[17.32,-11.82,windowAngle]],
-  [24.44,[13.1,-11.85,1.28],[18.80,-11.80,windowAngle]],
+  [13.15,[8.43,9.12,-.14],[9.48,8.12,.23]],
+  [14.30,[6.77,8.85,-.05],[7.74,.15,.52]],
+  [15.52,[5.96,8.30,.09],[8.93,-7.70,.81]],
+  [16.35,[5.86,8.18,.11],[9.02,-8.26,.88]],
+  [17.42,[5.97,5.62,.22],[9.00,-8.60,.91]],
+  [18.52,[6.46,2.18,.34],[9.02,-8.79,.94]],
+  [19.52,[7.01,-1.65,.43],[9.06,-8.96,.96]],
+  [20.57,[6.62,-6.11,.55],[9.19,-9.43,1.02]],
+  [21.62,[7.12,-10.66,.73],[9.84,-11.33,1.19]],
+  [22.54,[8.45,-11.60,.99],[11.53,-11.49,1.27]],
+  [23.52,[9.04,-11.65,1.19],[13.2,-11.81,windowAngle]],
+  [24.46,[9.93,-11.96,1.25],[15.4,-11.84,windowAngle]],
+  [25.15,[10.74,-11.91,1.28],[17.32,-11.82,windowAngle]],
+  [28.44,[13.1,-11.85,1.28],[18.80,-11.80,windowAngle]],
 ];
 const curves=[1,2].map(col=>new T.CatmullRomCurve3(shots.map(row=>point(...row[col]))));
 const target=new T.Vector3();
@@ -35,9 +38,9 @@ function voyage(camera,t) {
   curves[0].getPoint(u,camera.position);
   curves[1].getPoint(u,target);
   camera.lookAt(target);
-  camera.rotateZ(Math.PI*ease(t,15.10,17.42));
+  camera.rotateZ(Math.PI*ease(t,16.65,20.35));
   const narrow=1-ease(camera.aspect,.47,1.14);
-  camera.fov=42+(10+narrow*23)*(1-ease(t,20.56,21.22));
+  camera.fov=42+(10+narrow*23)*(1-ease(t,24.56,25.22));
   camera.updateProjectionMatrix();
 }
 
@@ -119,7 +122,7 @@ export async function makeStory(host,imageUrl,options={}) {
     opening.faceMat.depthWrite=push===0;
     opening.faceMat.opacity=1-reveal;
     card.children[0].renderOrder=push>0?9:0;
-    world.visible=t>8.38&&t<23.60;
+    world.visible=t>8.38&&t<27.60;
     if(t>8.38){
       // Move the existing paper in camera space while the tower camera takes over.
       if(card.visible){
@@ -138,7 +141,7 @@ export async function makeStory(host,imageUrl,options={}) {
     if(world.visible){
       loose.update(t);
     }
-    fadeMaterial.opacity=t<9.18?1-reveal:ease(t,21.40,23.60);
+    fadeMaterial.opacity=t<9.18?1-reveal:ease(t,25.40,27.60);
     fade.visible=world.visible&&fadeMaterial.opacity>.002;
     title.render(t,titleStart);
     pass.render(scene,camera,raw);

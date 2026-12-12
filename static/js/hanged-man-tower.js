@@ -2,7 +2,8 @@ import * as T from '../vendor/three/three.module.min.js';
 
 export const point = (r, y, angle) => new T.Vector3(r * Math.cos(angle), y, r * Math.sin(angle));
 export const windowAngle = 1.28;
-export const settle = t => T.MathUtils.smoothstep(t, 12.8, 15.15);
+const ease = T.MathUtils.smoothstep;
+const settle = t => ease(t, 13.20, 15.55);
 const seed = i => {
   const x = Math.sin(i * 89.17 + .17) * 31798.12;
   return x - Math.floor(x);
@@ -95,7 +96,8 @@ export function makeReflectionTower(world, keep, compact) {
     }
   }
 
-  function staircase(parent, from, to, start, end, count, accent) {
+  const trail = [];
+  function staircase(parent, from, to, start, end, count, accent, reveal = false) {
     const stepAngle=(to-from)/count;
     const profile=new T.Shape();
     const corners=[[7.35,-stepAngle*.60],[11.25,-stepAngle*.60],[11.25,stepAngle*.60],[7.35,stepAngle*.60]];
@@ -116,6 +118,15 @@ export function makeReflectionTower(world, keep, compact) {
       support.rotateX(.27);
       block(parent, accent, 7.52,y+.055,a,.43,.061,.14);
       block(parent, pale, 7.4,y+.28,a,.24,.56,.27);
+      if (reveal) {
+        const glow = keep(new T.MeshBasicMaterial({color:0xffdf9c,
+          transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:0}));
+        const edge = block(parent,glow,9.30,y-riser*.43,a-stepAngle*.72,.094,.116,3.68);
+        const guide = block(parent,glow,7.27,y-.13,a,.36,.15,.13);
+        guide.renderOrder=2;
+        edge.renderOrder=2;
+        trail.push(glow);
+      }
     }
     const railPath = new T.CatmullRomCurve3(Array.from({length:17},(_,i)=>
       point(7.46,T.MathUtils.lerp(start,end,i/16)+.56,T.MathUtils.lerp(from,to,i/16))));
@@ -128,7 +139,7 @@ export function makeReflectionTower(world, keep, compact) {
   masonry(mirror,true);
   staircase(real,-2.36,.19,.24,7.77,29,blue);
   staircase(mirror,-2.36,.19,.24,7.77,29,blue);
-  staircase(mirror,.17,windowAngle,7.77,10.38,15,gold);
+  staircase(mirror,.17,windowAngle,7.77,10.38,15,gold,true);
   for(let i=0;i<6;i++){
     const a=windowAngle, y=10.16+i*.045;
     block(mirror, i%2?pale:slate, 9.9+i*.51,y,a,2.52,.38,.63);
@@ -174,6 +185,12 @@ export function makeReflectionTower(world, keep, compact) {
         vec3 color=mix(vec3(.025,.16,.24),vec3(.32,.79,.97),crest*(.83-.62*calm));
         color+=sheen*vec3(.067,.17,.19);
         float ring=pow(.5+.5*sin(r*2.-time*2.7),19.)*(1.-calm);
+        float radius=length(p.xz-vec2(6.7,3.1));
+        float waveAge=max(0.,time-14.15);
+        float answer=exp(-pow((radius-2.65*waveAge)*3.2,2.))
+          *smoothstep(14.15,14.38,time)*(1.-smoothstep(15.5,16.4,time));
+        color+=answer*vec3(.16,.45,.54);
+        crest+=answer*.62;
         color+=ring*vec3(.12,.37,.45);
         gl_FragColor=vec4(color,strength*(.64-.48*calm+crest*.21*(1.-calm)+sheen*.11+ring*.13));
       }`,
@@ -194,22 +211,28 @@ export function makeReflectionTower(world, keep, compact) {
   world.add(spray);
   function sample(i,t,out){
     const a=seed(i*13+2)*Math.PI*2 + .16*t;
-    const lift=T.MathUtils.smoothstep(t,19.15,21.64);
+    const lift=ease(t,23.15,25.64);
     const radius=1.35+(i%5)*1.47+.50*Math.sin(a*4+t*2)+seed(i+15)*.59;
     const targetAngle=windowAngle+Math.cos(a)*.15;
     const targetRadius=12.1+seed(i*19)*2.7;
     flight.set(targetRadius*Math.cos(targetAngle),-11.86+Math.sin(a)*1.28,targetRadius*Math.sin(targetAngle));
-    return out.copy(point(radius,-.035,a)).lerp(flight,lift);
+    return out.set(radius*Math.cos(a),-.035,radius*Math.sin(a)).lerp(flight,lift);
   }
   const position=new T.Vector3(),flight=new T.Vector3();
   return {
-    count,sample,release:i=>21.03+seed(i*17+2)*.59,
+    count,sample,release:i=>25.03+seed(i*17+2)*.59,
     resize(height){rippleMat.size=height<580?.11:.087;},
     update(t){
+      for (const [i, glow] of trail.entries()) {
+        const elapsed=t-(15.35+i*.12);
+        const illuminated=ease(elapsed,0,.24);
+        const shimmer=(1-ease(elapsed,.21,.82))*illuminated;
+        glow.opacity=.46*illuminated+.49*shimmer;
+      }
       waterMat.uniforms.time.value=t;
       waterMat.uniforms.calm.value=settle(t);
-      waterMat.uniforms.strength.value=1-T.MathUtils.smoothstep(t,16.0,17.1)*.86;
-      rippleMat.opacity=(.28+.58*T.MathUtils.smoothstep(t,19,21))*(1-T.MathUtils.smoothstep(t,21.1,22.0));
+      waterMat.uniforms.strength.value=1-ease(t,18.3,20.1)*.86;
+      rippleMat.opacity=(.28+.58*ease(t,23,25))*(1-ease(t,25.1,26.0));
       for(let i=0;i<count;i++){
         sample(i,t,position);
         coords.setXYZ(i,position.x,position.y,position.z);
