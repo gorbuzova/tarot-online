@@ -97,9 +97,6 @@
     try{
       const module=await import(root.dataset.sceneUrl);if(cancelled)return;
       engine=await module.makeStory(stage,root.dataset.cardUrl,{finalPhrase:root.dataset.finalPhrase});if(cancelled){engine.dispose();return;}
-      const lowMemory=navigator.deviceMemory>0&&navigator.deviceMemory<=4;
-      const fewCores=navigator.hardwareConcurrency>0&&navigator.hardwareConcurrency<=4;
-      if(!debug&&phone.matches&&(lowMemory||fewCores))lowerQuality();
       root.classList.remove('loading');root.classList.add('graphics-ready');replay.hidden=false;reason.textContent='';
       if(debug){seek(params.get('t')||0);}else if(root.dataset.autoplay==='true')play();else{t=duration;draw();complete(false);}
     }catch(error){console.error('Wheel scene initialization failed',error);staticView('Графический эффект недоступен. Можно продолжить без анимации.');}

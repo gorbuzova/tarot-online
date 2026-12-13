@@ -21,9 +21,9 @@ export function asciiPass(renderer) {
     repaintBackdrop();
   });
   const material=new THREE.ShaderMaterial({uniforms:{image:{value:target.texture},depth:{value:target.depthTexture},atlas:{value:atlas},grid:{value:new THREE.Vector2(180,100)},glyphCount:{value:chars.length},
-    backdrop:{value:backdrop},backdropOpacity:{value:0},backdropGrid:{value:new THREE.Vector2(320,180)},aspect:{value:1}},
+    backdrop:{value:backdrop},backdropOpacity:{value:0},backdropGrid:{value:new THREE.Vector2(320,180)},aspect:{value:1},sceneDetail:{value:0}},
     vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
-    fragmentShader:`precision highp float;varying vec2 vUv;uniform sampler2D image,depth,atlas,backdrop;uniform vec2 grid,backdropGrid;uniform float glyphCount,backdropOpacity,aspect;
+    fragmentShader:`precision highp float;varying vec2 vUv;uniform sampler2D image,depth,atlas,backdrop;uniform vec2 grid,backdropGrid;uniform float glyphCount,backdropOpacity,aspect,sceneDetail;
     vec3 wideBackdrop(vec2 uv){
       vec2 fit=vec2(clamp(aspect/1.7778,.82,1.),min(1.,1.7778/aspect));
       vec2 art=(uv-.5)*fit+.5;
@@ -48,6 +48,10 @@ export function asciiPass(renderer) {
     void main(){
       vec2 cell=floor(vUv*grid), uv=(cell+.5)/grid;
       vec3 rgb=texture2D(image,uv).rgb;
+      if(sceneDetail>0.){
+        // Preserve the silhouette within each glyph cell on small screens.
+        rgb=mix(rgb,texture2D(image,vUv).rgb,sceneDetail);
+      }
       float peak=max(rgb.r,max(rgb.g,rgb.b));
       if(peak<.012){
         vec3 base=vec3(.004,.006,.012);
@@ -109,11 +113,23 @@ export function asciiPass(renderer) {
   return {
     resize(w,h,coarse=false,renderScale=1){
       finalFrame=null;
+      const mobile=w<=650||(w<h&&matchMedia('(pointer: coarse)').matches);
+      const bufferScale=mobile?Math.max(1,Math.min(
+        Math.max(1.25,window.devicePixelRatio||1),coarse?1.2:1.55,
+        Math.sqrt(600000/(w*h)),1800/h,
+      )):1;
+      // Keep the text and final composite sharper than the scene's offscreen buffer.
+      if(mobile)renderer.setDrawingBufferSize(w,h,bufferScale);
+      else if(renderer.getPixelRatio()!==1)renderer.setPixelRatio(1);
       material.uniforms.aspect.value=w/Math.max(1,h);
+      material.uniforms.sceneDetail.value=mobile?.38:0;
       material.uniforms.backdropGrid.value.set(Math.max(1,Math.floor(w/2)),Math.max(1,Math.floor(h/2.5)));
-      target.setSize(Math.max(1,Math.floor(Math.min(w,1600)*renderScale)),
-        Math.max(1,Math.floor(Math.min(h,1000)*renderScale)));
-      material.uniforms.grid.value.set(Math.floor(w/(coarse?6:4.5)),Math.floor(h/(coarse?8:6)));
+      const sceneScale=mobile?Math.max(.78,renderScale):renderScale;
+      target.setSize(Math.max(1,Math.floor(Math.min(w,1600)*sceneScale)),
+        Math.max(1,Math.floor(Math.min(h,1000)*sceneScale)));
+      const cellWidth=mobile?(coarse?4.1:3.3):(coarse?6:4.5);
+      const cellHeight=mobile?(coarse?5.4:4.4):(coarse?8:6);
+      material.uniforms.grid.value.set(Math.max(1,Math.floor(w/cellWidth)),Math.max(1,Math.floor(h/cellHeight)));
     },
     render(scene3d,camera,raw=false,output=null){
       const previousLayers=camera.layers.mask;
