@@ -416,19 +416,18 @@ ARCANA = {
         'image': 'images/deck/major-03.jpeg',
         'animation_key': 'empress', 'animation_ready': True, 'duration': 24.44,
         'available_for_spreads': True, 'welcome_enabled': False,
-        'short': 'Забота, созидание и условия для роста.',
+        'short': 'Изобилие, достаток и радость делиться плодами своего труда.',
         'interpretation': (
-            'Императрица говорит о заботе, творчестве и условиях, в которых может расти живое. '
-            'В мультфильме золотые нити сплетаются в гнездо и укрывают яйцо от дождя. '
-            'Когда наступает утро, птенец сам пробивает скорлупу.\n\n'
-            'Подумай, чему в твоей жизни сейчас нужно больше тепла, времени или пространства. '
-            'Какой маленький жест заботы поможет этому окрепнуть?'
+            'Императрица говорит об изобилии, которое вырастает из времени, труда и заботы. '
+            'Полный двор корзин показывает, сколько уже созрело, а корзина у ворот — '
+            'как достатком можно поделиться.\n\n'
+            'Какие плоды своего труда ты уже можешь заметить и чем тебе хотелось бы поделиться?'
         ),
-        'final_phrase': 'Забота даёт крылья', 'final_accent': '#ffd294',
+        'final_phrase': 'Пусть хватит всем', 'final_accent': '#ffde9e',
         'shots': (
-            (9.67, 'Яйцо под дождём'), (12.50, 'Нити сплетают гнездо'),
-            (15.83, 'Укрытие от дождя'), (18.75, 'Скорлупа открывается'),
-            (20.36, 'Птенец на рассвете'), (22.52, 'Сборка фразы'), (24.40, 'Финал'),
+            (9.67, 'Плодовые ветви'), (11.85, 'Яблоко падает'), (12.50, 'Яблоко в корзине'),
+            (15.36, 'Двор с урожаем'), (19.15, 'Корзина у ворот'),
+            (22.52, 'Сборка фразы'), (24.40, 'Финал'),
         ),
     },
     'high-priestess': {
@@ -505,7 +504,7 @@ ANIMATION_RESOURCES = {
     'chariot': ('js/chariot-story.js', 'js/chariot-highway.js', 'js/chariot-rig.js',
                  'js/chariot-wind.js', *SHARED_ANIMATION),
     'hanged-man': ('js/hanged-man-story.js', 'js/hanged-man-tower.js', *SHARED_ANIMATION),
-    'empress': ('js/empress-story.js', 'js/empress-nest.js', 'js/empress-rain.js', *SHARED_ANIMATION),
+    'empress': ('js/empress-orchard-story.js', 'js/empress-orchard.js', *SHARED_ANIMATION),
     'high-priestess': ('js/high-priestess-story.js', 'js/high-priestess-book.js', *SHARED_ANIMATION),
     'justice': ('js/justice-story.js', 'js/justice-geometry.js', 'js/justice-palace.js',
                 'js/justice-scale.js', 'js/justice-air.js', *SHARED_ANIMATION),
