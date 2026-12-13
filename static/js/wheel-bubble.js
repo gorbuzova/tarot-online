@@ -15,18 +15,35 @@ function measuredWidth(ctx,text){
  return bounds.actualBoundingBoxLeft+bounds.actualBoundingBoxRight;
 }
 
-// Split future phrases at a word boundary by balancing the two line lengths.
-export function titleLines(phrase){
+// Balance lines by their described glyph width and leave punctuation attached to its word.
+export function titleLines(phrase, narrow=false){
  const words=phrase.trim().split(/\s+/);
  if(words.length<2)return words;
  const ctx=document.createElement('canvas').getContext('2d');
  ctx.font=titleFont;
- let best=Infinity, split=1;
+ const width=text=>measuredWidth(ctx,text);
+ const at=(start,end)=>words.slice(start,end).join(' ');
+ const boundWord=/^(в|во|к|ко|с|со|у|о|об|за|по|на|от|до|из|и|а|но|не|что|чем)$/i;
+ const canSplit=i=>!/^[—–,:;.!?]/.test(words[i])&&!boundWord.test(words[i-1]);
+ let best=[at(0,1),at(1)], maximum=Infinity;
  for(let i=1;i<words.length;i++){
-   const cost=Math.max(measuredWidth(ctx,words.slice(0,i).join(' ')),measuredWidth(ctx,words.slice(i).join(' ')));
-   if(cost<best){best=cost;split=i;}
+   if(narrow&&!canSplit(i))continue;
+   const candidate=[at(0,i),at(i)];
+   const widest=Math.max(...candidate.map(width));
+   if(widest<maximum){best=candidate;maximum=widest;}
  }
- return [words.slice(0,split).join(' '),words.slice(split).join(' ')];
+ if(!narrow||maximum<=1400||words.length<4||!Number.isFinite(maximum))return best;
+ let three=best, cost=maximum*.88;
+ for(let i=1;i<words.length-1;i++){
+   if(!canSplit(i))continue;
+   for(let j=i+1;j<words.length;j++){
+     if(!canSplit(j))continue;
+     const candidate=[at(0,i),at(i,j),at(j)];
+     const widest=Math.max(...candidate.map(width));
+     if(widest<cost){three=candidate;cost=widest;}
+   }
+ }
+ return three;
 }
 
 function titleColor(color,fraction){

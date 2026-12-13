@@ -103,7 +103,8 @@ function makeTitleAtlas(){
 export function textTiles(lines,color,assemblyEnd=21.45,compact=false) {
   const {width,height,cells,stepX,stepY}=bubbleCanvas(lines,color,compact);
   // Let the halo extend beyond a cell while keeping the ink inside its own row.
-  const geo=new THREE.PlaneGeometry(35.2*stepX/width,35.2*stepY/width);
+  const tileWidth=35.2*stepX/width, tileHeight=35.2*stepY/width;
+  const geo=new THREE.PlaneGeometry(tileWidth,tileHeight);
   const atlas=makeTitleAtlas();
   const colors=new Float32Array(cells.length*3);
   const glyphs=new Float32Array(cells.length);
@@ -162,18 +163,22 @@ export function textTiles(lines,color,assemblyEnd=21.45,compact=false) {
   const sources=new Float32Array(cells.length*4);
   geo.setAttribute('sourcePoint',new THREE.InstancedBufferAttribute(sources,4));
   const mesh=new THREE.InstancedMesh(geo,material,cells.length),dummy=new THREE.Object3D();
+  const bounds={halfWidth:0,top:0,bottom:0};
   cells.forEach(({x,y,rgb,glyph},i)=>{
     coords.set([x/width,1-y/height],i*2);
     colors.set(rgb,i*3);
     glyphs[i]=glyph;
     dummy.position.set((x-width/2)/width*11,(height/2-y)/width*11,0);
+    bounds.halfWidth=Math.max(bounds.halfWidth,Math.abs(dummy.position.x)+tileWidth/2);
+    bounds.top=Math.max(bounds.top,dummy.position.y+tileHeight/2);
+    bounds.bottom=Math.max(bounds.bottom,-dummy.position.y+tileHeight/2);
     dummy.updateMatrix();
     mesh.setMatrixAt(i,dummy.matrix);
   });
   mesh.layers.set(TITLE_LAYER);
   mesh.frustumCulled=false;
   mesh.renderOrder=10;
-  return {mesh,
+  return {mesh,bounds,
     scatter(value){material.uniforms.scatter.value=value;},
     setSources(sample){for(let i=0;i<cells.length;i++)sample(i).toArray(sources,i*4);geo.attributes.sourcePoint.needsUpdate=true;material.uniforms.assemblyMode.value=1;},
     assemble(value,scale,verticalOffset=0){

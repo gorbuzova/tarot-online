@@ -5,39 +5,61 @@ import {titleLines} from './wheel-bubble.js';
 export const FINAL_TITLE_DISTANCE=10;
 export const FINAL_TITLE_Y=.60;
 
-// Anchor the finale to the frame so every arcana uses the same composition.
+// Fit the actual glyphs including their ornaments, with a screen-space margin.
+function widthScale(bounds,worldWidth,width){
+  const inset=Math.min(24,Math.max(14,width*.045));
+  return worldWidth*Math.max(1,width-2*inset)/width/(bounds.halfWidth*2);
+}
+
 export function makeFinalTitle(camera,phrase,assemblyEnd,compact,occlude=false,color=0xffdf8d){
-  const title=textTiles(titleLines(phrase),color,assemblyEnd,compact);
-  title.mesh.position.set(0,FINAL_TITLE_Y,-FINAL_TITLE_DISTANCE);
-  title.mesh.material.uniforms.occlude.value=occlude;
-  camera.add(title.mesh);
   const stage=document.getElementById('stage');
-  let frameHeight=0,frameAspect=0,scale=1;
+  const lines=titleLines(phrase);
+  const mobileLines=titleLines(phrase,true);
+  let title,portrait,sources,frameWidth=0,frameHeight=0,projection=0;
+  let scale=1;
+  function select(narrow){
+    if(title&&narrow===portrait)return;
+    if(title){
+      camera.remove(title.mesh);
+      title.dispose();
+    }
+    portrait=narrow;
+    title=textTiles(narrow?mobileLines:lines,color,assemblyEnd,compact);
+    title.mesh.position.set(0,FINAL_TITLE_Y,-FINAL_TITLE_DISTANCE);
+    title.mesh.material.uniforms.occlude.value=occlude;
+    camera.add(title.mesh);
+    if(sources)title.setSources(sources);
+    frameWidth=0;
+  }
+  select(stage.clientWidth<stage.clientHeight*.8);
   return {
-    ...title,
+    setSources(sample){sources=sample;title.setSources(sample);},
+    dispose(){title.dispose();},
     render(t,start){
       title.mesh.visible=t>=start;
       if(!title.mesh.visible)return;
-      const height=stage.clientHeight;
-      if(height!==frameHeight||camera.aspect!==frameAspect){
+      select(camera.aspect<.8);
+      const width=Math.max(1,stage.clientWidth),height=Math.max(1,stage.clientHeight);
+      const projectionY=camera.projectionMatrix.elements[5];
+      if(width!==frameWidth||height!==frameHeight||projectionY!==projection){
+        frameWidth=width;
         frameHeight=height;
-        frameAspect=camera.aspect;
-        const worldHeight=2*Math.tan(T.MathUtils.degToRad(camera.fov/2))*FINAL_TITLE_DISTANCE;
-        const unitsPerPixel=worldHeight/Math.max(1,height);
-        // Reserve space for wrapped meaning, both actions and replay.
-        const reserve=camera.aspect<.8?250:230;
-        const minCaptionTop=height*.5;
-        const maxCaptionTop=Math.max(68,height-reserve);
-        const ornamentExtent=2.15;
-        scale=Math.min(1.18,worldHeight*camera.aspect/(camera.aspect<.8?11.8:12.2),
-          Math.max(.16,(maxCaptionTop-24)*unitsPerPixel/(2*ornamentExtent)));
-        const halfTitle=ornamentExtent*scale/unitsPerPixel;
-        const desiredTop=height*.5-FINAL_TITLE_Y/unitsPerPixel+halfTitle+16;
-        const captionTop=Math.min(maxCaptionTop,Math.max(minCaptionTop,desiredTop));
-        const center=Math.min(height*.5-FINAL_TITLE_Y/unitsPerPixel,captionTop-halfTitle-16);
+        projection=projectionY;
+        const worldHeight=2*FINAL_TITLE_DISTANCE/projectionY;
+        const unitsPerPixel=worldHeight/height;
+        const maxCaptionTop=Math.max(height*.54,height-(portrait?250:230));
+        const {top,bottom}=title.bounds;
+        const upperInset=18,captionGap=16;
+        scale=Math.min(1.18, worldHeight*camera.aspect/12.2,
+          widthScale(title.bounds,worldHeight*camera.aspect,width),
+          Math.max(1,maxCaptionTop-upperInset-captionGap)*unitsPerPixel/(top+bottom));
+        const desiredCenter=height*.5-FINAL_TITLE_Y/unitsPerPixel;
+        const center=T.MathUtils.clamp(desiredCenter,upperInset+top*scale/unitsPerPixel,
+          maxCaptionTop-bottom*scale/unitsPerPixel-captionGap);
+        const captionTop=Math.max(height*.5,center+bottom*scale/unitsPerPixel+captionGap);
         title.mesh.position.y=(height*.5-center)*unitsPerPixel;
         title.mesh.scale.setScalar(scale);
-        stage.parentElement.style.setProperty('--final-caption-top',`${Math.round(captionTop)}px`);
+        stage.parentElement.style.setProperty('--final-caption-top',`${Math.ceil(captionTop)}px`);
       }
       title.assemble(t,scale,title.mesh.position.y-FINAL_TITLE_Y);
     },
@@ -92,20 +114,40 @@ export function makeOpening(scene,keep,image,small,animateFace){
     frontTexture.needsUpdate=true;
   }
   paintCard(0);
-  const intro=textTiles(small?['Сегодня вам','выпала','карта…']:['Сегодня вам','выпала карта…'],0xff415d,21.45,small);
-  scene.add(intro.mesh);
-  intro.mesh.position.z=-.6;
-  let lastPaint=-1;
+  const introLines=['Сегодня вам','выпала карта…'];
+  const mobileIntroLines=['Сегодня вам','выпала','карта…'];
+  const stage=document.getElementById('stage');
+  let intro=null,portrait,lastPaint=-1;
+  function selectIntro(narrow){
+    if(intro&&narrow===portrait)return;
+    if(intro){
+      scene.remove(intro.mesh);
+      intro.dispose();
+    }
+    portrait=narrow;
+    intro=textTiles(narrow?mobileIntroLines:introLines,0xff415d,21.45,small);
+    intro.mesh.position.z=-.6;
+    scene.add(intro.mesh);
+  }
   return {card,faceMat,render(t,narrow,viewWidth){
-    intro.mesh.visible=t<6;
-    intro.mesh.scale.setScalar(Math.min(1.25,viewWidth/(narrow?9.6:10.45)));
-    const blink=ramp(t,.33,.40)*(1-ramp(t,.54,.62))+ramp(t,1.02,1.09)*(1-ramp(t,1.23,1.31));
-    intro.mesh.material.uniforms.tint.value.setRGB(1-.76*blink,1-.76*blink,1-.76*blink).multiplyScalar(1-ramp(t,1.45,2.1)*.24);
-    intro.scatter(ramp(t,1.8,5.9));
+    if(t<6){
+      selectIntro(narrow);
+      intro.mesh.visible=true;
+      const width=Math.max(1,stage.clientWidth),height=Math.max(1,stage.clientHeight);
+      const viewHeight=viewWidth*height/width;
+      intro.mesh.scale.setScalar(Math.min(1.25,viewWidth/(narrow?9.6:10.45),
+        widthScale(intro.bounds,viewWidth,width),
+        .86*viewHeight/(2*Math.max(intro.bounds.top,intro.bounds.bottom))));
+      const blink=ramp(t,.33,.40)*(1-ramp(t,.54,.62))+ramp(t,1.02,1.09)*(1-ramp(t,1.23,1.31));
+      intro.mesh.material.uniforms.tint.value.setRGB(1-.76*blink,1-.76*blink,1-.76*blink).multiplyScalar(1-ramp(t,1.45,2.1)*.24);
+      intro.scatter(ramp(t,1.8,5.9));
+    }else if(intro){
+      intro.mesh.visible=false;
+    }
     card.visible=t>=1.9&&t<8.4;
     if(card.visible){
       animatePaper(card,paperGeo,base,t,narrow);
       if(Math.abs(t-lastPaint)>.035){paintCard(t);lastPaint=t;}
     }
-  },dispose(){intro.dispose();}};
+  },dispose(){intro?.dispose();}};
 }
