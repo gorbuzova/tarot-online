@@ -105,7 +105,7 @@ def create_app(test_config=None):
             if created:
                 session["animation_pending"] = award["id"]
                 return redirect(url_for("tarot.card_animation", award_id=award["id"]))
-            return render_template("tarot/home.html", spreads=tarot.SPREADS, active="spreads", award=award)
+            return render_template("tarot/home.html", spreads=tarot.HOME_SPREADS, active="spreads", award=award)
         return render_template("magic.html", canonical_url=public_origin + url_for("magic") if public_origin else None)
 
     @app.get("/magic/start")

@@ -83,14 +83,30 @@ def init_db():
         )""")
         connection.execute("""CREATE INDEX IF NOT EXISTS pending_deals_expiry
                               ON reading_deals(expires_at) WHERE reading_id IS NULL""")
-        connection.execute("""CREATE TABLE IF NOT EXISTS reading_deal_cards (
+        deal_cards_schema = """CREATE TABLE IF NOT EXISTS reading_deal_cards (
             token TEXT NOT NULL REFERENCES reading_deals(token) ON DELETE CASCADE,
-            slot INTEGER NOT NULL CHECK(slot BETWEEN 1 AND 12),
+            slot INTEGER NOT NULL CHECK(slot BETWEEN 1 AND 24),
             card_id INTEGER NOT NULL CHECK(card_id BETWEEN 0 AND 77),
             is_reversed INTEGER NOT NULL CHECK(is_reversed IN (0, 1)),
             PRIMARY KEY(token, slot),
             UNIQUE(token, card_id)
+        )"""
+        connection.execute(deal_cards_schema)
+        existing = connection.execute(
+            "SELECT sql FROM sqlite_master WHERE name='reading_deal_cards'").fetchone()['sql']
+        if 'BETWEEN 1 AND 12' in existing:
+            connection.execute(deal_cards_schema.replace('reading_deal_cards', 'reading_deal_cards_new', 1))
+            connection.execute('INSERT INTO reading_deal_cards_new SELECT * FROM reading_deal_cards')
+            connection.execute('DROP TABLE reading_deal_cards')
+            connection.execute('ALTER TABLE reading_deal_cards_new RENAME TO reading_deal_cards')
+        connection.execute("""CREATE TABLE IF NOT EXISTS spread_quota_uses (
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            spread_type TEXT NOT NULL,
+            mode TEXT NOT NULL CHECK(mode IN ('local', 'ai')),
+            used_at REAL NOT NULL
         )""")
+        connection.execute("""CREATE INDEX IF NOT EXISTS spread_quota_window
+            ON spread_quota_uses(user_id, spread_type, mode, used_at)""")
         connection.execute("""CREATE TABLE IF NOT EXISTS reading_interpretations (
             id INTEGER PRIMARY KEY,
             reading_id INTEGER NOT NULL REFERENCES readings(id) ON DELETE CASCADE,
@@ -114,6 +130,8 @@ def init_db():
             'ai_status': "TEXT NOT NULL DEFAULT 'idle'", 'ai_text': 'TEXT', 'ai_error': 'TEXT',
             'model': 'TEXT', 'generated_at': 'TEXT', 'prompt_version': 'TEXT', 'input_tokens': 'INTEGER',
             'output_tokens': 'INTEGER', 'total_tokens': 'INTEGER', 'attempt_id': 'INTEGER',
+            'is_follow_up': 'INTEGER NOT NULL DEFAULT 0', 'extra_card_id': 'INTEGER',
+            'extra_reversed': 'INTEGER NOT NULL DEFAULT 0',
         }
         for column, definition in ai_columns.items():
             if column not in columns:
@@ -124,6 +142,12 @@ def init_db():
         if 'interpretation_status' not in columns:
             connection.execute("ALTER TABLE readings ADD COLUMN interpretation_status TEXT NOT NULL DEFAULT 'pending'")
             connection.execute("UPDATE readings SET interpretation_status='saved' WHERE interpretation IS NOT NULL")
+        for column in ('ai_admitted', 'allow_reversed'):
+            if column not in columns:
+                connection.execute(f'ALTER TABLE readings ADD COLUMN {column} INTEGER NOT NULL DEFAULT 0')
+        columns = {row['name'] for row in connection.execute('PRAGMA table_info(reading_cards)')}
+        if 'position_name' not in columns:
+            connection.execute('ALTER TABLE reading_cards ADD COLUMN position_name TEXT')
         # Additive migration: preserve every existing account and reading.
         columns = {row['name'] for row in connection.execute('PRAGMA table_info(users)')}
         for column in ('first_name', 'preferred_name'):
@@ -224,9 +248,9 @@ def insert_reading(connection, user_id, period, topic, spread_type, cards, quest
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     """, (user_id, utc_now(), period, topic, spread_type, question, interpretation, status)).lastrowid
     connection.executemany("""
-        INSERT INTO reading_cards (reading_id, card_id, position, is_reversed)
-        VALUES (?, ?, ?, ?)
-    """, [(reading_id, card["card_id"], card["position"], int(card["is_reversed"])) for card in cards])
+        INSERT INTO reading_cards (reading_id, card_id, position, is_reversed, position_name)
+        VALUES (?, ?, ?, ?, ?)
+    """, [(reading_id, card["card_id"], card["position"], int(card["is_reversed"]), card.get("position_name")) for card in cards])
     return reading_id
 
 
@@ -238,7 +262,7 @@ def get_reading(user_id, reading_id):
         return None
     result = dict(row)
     result["cards"] = [dict(card) for card in get_db().execute(
-        "SELECT card_id, position, is_reversed FROM reading_cards WHERE reading_id = ? ORDER BY position",
+        "SELECT card_id, position, is_reversed, position_name FROM reading_cards WHERE reading_id = ? ORDER BY position",
         (reading_id,),
     )]
     return result

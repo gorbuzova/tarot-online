@@ -9,14 +9,15 @@
     <p>{{ spread.title }}</p>
   </header>
   {% if available %}
-  <form method="post" action="{{ url_for('tarot.confirm', token=token) }}" data-fan-form data-count="{{ settings.count }}">
+  <form method="post" action="{{ url_for('tarot.confirm', token=token) }}" data-fan-form data-count="{{ settings.count }}" data-position-names='{{ settings.position_names|default([])|tojson }}'>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <p class="fan-counter" data-counter role="status" aria-live="polite">Выбрано 0 из {{ settings.count }}</p>
     <noscript><p>Для интерактивного выбора карт включи JavaScript.</p></noscript>
-    <div class="fan-scroll" aria-label="Закрытые карты" role="group">
+    {% for row in slots|batch(12) %}
+    <div class="fan-scroll" aria-label="Закрытые карты{% if slots|length > 12 %}, ряд {{ loop.index }}{% endif %}" role="group">
       <div class="card-fan">
-        {% for slot in slots %}
-        {% set offset = loop.index0 - (slots|length - 1) / 2 %}
+        {% for slot in row %}
+        {% set offset = loop.index0 - (row|length - 1) / 2 %}
         <button type="button" class="fan-slot" data-slot="{{ slot }}" aria-label="Карта {{ slot }}" aria-pressed="false"
                 style="--angle: {{ offset * 3.8 }}deg; --dip: {{ offset ** 2 * 1.18 }}px; --delay: {{ loop.index0 * 24 }}ms">
           <img class="fan-back" src="{{ url_for('static', filename='images/deck/back.webp') }}" decoding="async" alt="" draggable="false">
@@ -25,6 +26,7 @@
         {% endfor %}
       </div>
     </div>
+    {% endfor %}
     <p class="fan-scroll-hint">Листай веер в стороны, чтобы увидеть все карты</p>
     <p class="error" data-fan-error role="alert" hidden></p>
     <button class="fan-submit" type="submit" disabled>Получить толкование</button>

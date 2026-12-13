@@ -7,7 +7,7 @@ import database
 import daily_cards
 import readings
 from arcana import ARCANA, ANIMATION_RESOURCES, DECK, ready_arcana
-from readings import PERIODS, SPREADS, TOPICS
+from readings import HOME_SPREADS, PERIODS, SPREADS, TOPICS
 
 tarot = Blueprint('tarot', __name__, url_prefix='/magic')
 
@@ -32,6 +32,10 @@ def history():
 def setup(spread_type):
     if spread_type not in SPREADS:
         abort(404)
+    if spread_type == 'question':
+        if request.method == 'POST':
+            require_csrf()
+        return redirect(url_for('tarot.setup', spread_type='detailed'), code=303)
     spread = SPREADS[spread_type]
     user_id = g.user['id']
     award = daily_cards.current_award(user_id) if spread_type == 'daily' else None
@@ -39,12 +43,19 @@ def setup(spread_type):
     deal = readings.get_deal(user_id, request.args['draft']) if 'draft' in request.args else None
     if deal and deal['reading_id'] is None and deal['settings']['spread_type'] == spread_type:
         values.update(deal['settings'])
+        if spread_type == 'custom':
+            values['position_names'] = '\n'.join(values['position_names'])
     error = None
     if request.method == 'POST':
         require_csrf()
         values.update(request.form.to_dict(), allow_reversed=request.form.get('allow_reversed') == '1')
         try:
             settings = readings.settings_for(spread_type, request.form)
+            settings['ai_consent'] = settings['ai_consent'] and ai_generation.available()
+            now = readings.now_utc().timestamp()
+            deadline = readings.quota_deadline(database.get_db(), user_id, spread_type, settings['ai_consent'], now)
+            if deadline:
+                raise readings.SpreadLimit(deadline, now, settings['ai_consent'])
             token = readings.start_deal(user_id, settings)
         except ValueError as exc:
             error = str(exc)
@@ -67,7 +78,7 @@ def choose(token):
     available = not readings.expired(deal)
     return render_template('tarot/choose.html', token=token, settings=settings, active='spreads',
                            spread=SPREADS[settings['spread_type']], available=available,
-                           slots=range(1, readings.SLOT_COUNT + 1)), 200 if available else 410
+                           slots=range(1, settings.get('slot_count', readings.SLOT_COUNT) + 1)), 200 if available else 410
 
 
 @tarot.post('/spread/<token>/confirm')
@@ -83,7 +94,7 @@ def confirm(token):
     except (ValueError, readings.SelectionExpired) as exc:
         expired = isinstance(exc, readings.SelectionExpired)
         message = 'Время выбора истекло. Начни расклад заново.' if expired else str(exc)
-        status = 410 if expired else 400
+        status = 410 if expired else 429 if isinstance(exc, readings.SpreadLimit) else 400
         if json_response:
             return jsonify(error=message), status
         flash(message)
@@ -107,13 +118,16 @@ def result(reading_id):
     reading = database.get_reading(user_id, reading_id)
     if reading is None:
         abort(404)
-    cards = [{**item, 'card': DECK[item['card_id']],
-              'label': readings.position_label(item['position'], len(reading['cards']))}
-             for item in reading['cards']]
     variant_id = request.args.get('view', type=int)
     view = readings.get_variant(reading_id, variant_id) if variant_id else reading
     if view is None:
         abort(404)
+    saved_follow_ups = readings.follow_ups(reading_id)
+    displayed = reading['cards']
+    if view.get('is_follow_up'):
+        displayed = displayed + readings.follow_up_cards(reading, saved_follow_ups, view['id'])
+    cards = [{**item, 'card': DECK[item['card_id']], 'label': readings.card_position(item, len(displayed))}
+             for item in displayed]
     error = None
     values = dict(topic=view['topic'], question=view['question'] or '')
     if request.method == 'POST':
@@ -135,13 +149,38 @@ def result(reading_id):
                                     view=None if same_context else variant_id), code=303)
     context = readings.get_context(database.get_db(), reading_id, view)
     ai_state = ai_generation.display_state(context)
+    retry_message = (ai_generation.retry_message(reading) if ai_generation.available()
+                     and ai_state not in ('running', 'succeeded') else None)
     if not ai_generation.available() and ai_state == 'ready':
         ai_state = 'idle'
     return render_template('tarot/result.html', ai_context=context, ai_state=ai_state,
                            ai_blocks=ai_generation.text_blocks(context['ai_text']) if ai_state == 'succeeded' else (),
                            ai_available=ai_generation.available(), variant_id=variant_id, reading=reading, cards=cards, view=view, values=values,
                            topics=TOPICS, periods=PERIODS, spreads=SPREADS, error=error,
-                           active='spreads', variants=readings.get_variants(reading)), 400 if error else 200
+                           active='spreads', variants=readings.get_variants(reading) if len(cards) == 1 else (),
+                           saved_follow_ups=saved_follow_ups, retry_message=retry_message,
+                           follow_up_capacity=readings.follow_up_capacity(reading, saved_follow_ups)), 400 if error else 200
+
+
+@tarot.post('/readings/<int:reading_id>/follow-up')
+@login_required
+def follow_up(reading_id):
+    require_csrf()
+    user_id = g.user['id']
+    consent = request.form.get('ai_consent') == '1' and ai_generation.available()
+    try:
+        variant_id = readings.add_follow_up(user_id, reading_id, request.form.get('question', ''),
+                                            draw=request.form.get('draw') == '1', consent=consent)
+    except LookupError:
+        abort(404)
+    except ValueError as exc:
+        flash(str(exc))
+        return redirect(url_for('tarot.result', reading_id=reading_id) + '#follow-ups', code=303)
+    if consent:
+        reading = database.get_reading(user_id, reading_id)
+        view = readings.get_variant(reading_id, variant_id)
+        ai_generation.start(reading, view, automatic=True)
+    return redirect(url_for('tarot.result', reading_id=reading_id, view=variant_id), code=303)
 
 
 @tarot.route('/readings/<int:reading_id>/generation', methods=['GET', 'POST'])
@@ -159,7 +198,7 @@ def generation(reading_id):
         attempt = request.form.get('attempt', type=int)
         if attempt is None or attempt < 0 or request.form.get('ai_consent') != '1':
             abort(400)
-        ai_generation.start(reading, {**reading, 'topic': view['topic'], 'question': view['question']},
+        ai_generation.start(reading, view,
                             expected_attempt=attempt)
         return redirect(url_for('tarot.result', reading_id=reading_id, view=variant_id), code=303)
     context = readings.get_context(database.get_db(), reading_id, view)

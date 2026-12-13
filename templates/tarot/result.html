@@ -66,6 +66,31 @@
     {% endif %}
   </section>
   {% endif %}
+  {% if follow_up_capacity[0] > 0 or saved_follow_ups %}
+  <details id="follow-ups" class="form-panel reinterpretation"{% if view.is_follow_up %} open{% endif %}>
+    <summary>{{ 'Задать уточнение' if follow_up_capacity[0] > 0 else 'Уточнения' }}</summary>
+    {% if saved_follow_ups %}
+      <ul class="reading-variants">
+        <li><a href="{{ url_for('tarot.result', reading_id=reading.id) }}">Исходный расклад</a></li>
+        {% for item in saved_follow_ups %}
+        <li><a href="{{ url_for('tarot.result', reading_id=reading.id, view=item.id) }}"{% if item.id == variant_id %} aria-current="page"{% endif %}>{{ item.question|truncate(90) }}</a></li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+    {% if follow_up_capacity[0] > 0 %}
+    <form method="post" action="{{ url_for('tarot.follow_up', reading_id=reading.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="follow_up_question">Что хочешь уточнить?</label>
+      <textarea id="follow_up_question" name="question" rows="2" maxlength="1000" required></textarea>
+      {% if follow_up_capacity[1] > 0 %}
+      <label class="reading-checkbox"><input type="checkbox" name="draw" value="1"> Вытянуть уточняющую карту</label>
+      {% endif %}
+      {% if ai_available and not retry_message %}{% include 'tarot/ai_consent.html' %}{% endif %}
+      <div class="actions"><button type="submit">Сохранить уточнение</button></div>
+    </form>
+    {% endif %}
+  </details>
+  {% endif %}
   <div class="actions result-actions">
     {% if cards|length == 1 %}
     <a class="button" href="{{ url_for('tarot.setup', spread_type='daily') }}">Выбрать другую карту</a>

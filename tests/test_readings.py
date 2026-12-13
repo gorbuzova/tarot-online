@@ -160,7 +160,7 @@ class ReadingTest(unittest.TestCase):
 
     def test_settings_validate_required_question_period_and_counts(self):
         for spread, bad in (
-            ('question', {}), ('daily', {'count': '2'}), ('detailed', {'count': '12'}),
+            ('detailed', {}), ('daily', {'count': '2'}), ('detailed', {'count': '12'}),
             ('period', {'period': 'none'}), ('daily', {'topic': 'custom'}),
             ('daily', {'question': 'x' * 1001}), ('daily', {'topic': 'fake'}),
         ):
@@ -169,6 +169,62 @@ class ReadingTest(unittest.TestCase):
                 self.assertEqual(response.status_code, 400)
         with self.app.app_context():
             self.assertEqual(database.get_db().execute('SELECT count(*) FROM reading_deals').fetchone()[0], 0)
+
+    def test_custom_draws_twenty_from_two_fans_and_keeps_positions(self):
+        names = [f'Моя позиция {n}' for n in range(1, 21)]
+        deal = self.deal('custom', count='20', position_names='\n'.join(names))
+        content = self.client.get(deal).text
+        self.assertEqual(len(re.findall(r'data-slot="(\d+)"', content)), 24)
+        self.assertEqual(content.count('class="card-fan"'), 2)
+        result = self.confirm(deal, [str(n) for n in range(24, 4, -1)])
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(len(set(card['image'] for card in result.json['cards'])), 20)
+        page = self.client.get(result.json['url']).text
+        self.assertIn('Моя позиция 20', page)
+        self.assertIn('Задать уточнение', page)
+
+    def test_follow_ups_share_history_and_enforce_both_limits(self):
+        deal = self.deal('detailed', count='5', question='Главный вопрос?')
+        url = self.confirm(deal, ['1', '2', '3', '4', '5']).json['url']
+        def ask(question, draw=False):
+            return self.client.post(url + '/follow-up',
+                data=dict(csrf_token='test-csrf', question=question, draw='1' if draw else '0'))
+        first = ask('Есть ли опора?', True)
+        self.assertEqual(first.status_code, 303)
+        self.assertEqual(ask('Есть ли опора?', True).location, first.location)
+        self.assertNotIn('?view=', ask('Хочу ещё карту', True).location)
+        second = ask('Как действовать?')
+        self.assertIn('?view=', second.location)
+        self.assertIn('К уточнению «Есть ли опора?»', self.client.get(second.location).text)
+        self.assertNotIn('?view=', ask('Третье уточнение').location)
+        with self.app.app_context():
+            reading_id = int(url.rsplit('/', 1)[1])
+            saved = readings.follow_ups(reading_id)
+            original = database.get_reading(self.owner, reading_id)
+            self.assertEqual(len(saved), 2)
+            self.assertNotIn(saved[0]['extra_card_id'], {item['card_id'] for item in original['cards']})
+            self.assertIsNone(saved[1]['extra_card_id'])
+        another = self.app.test_client()
+        self.sign_in(another, self.other)
+        self.assertEqual(another.post(url + '/follow-up',
+                                      data=dict(csrf_token='test-csrf', question='Чужой?')).status_code, 404)
+
+    def test_local_custom_quota_is_atomic_and_expires_after_a_day(self):
+        with patch('readings.now_utc', return_value=self.now):
+            options = dict(count='2', position_names='Желание\nОпора')
+            first = self.deal('custom', **options)
+            second = self.deal('custom', **options)
+            result = self.confirm(first, ['1', '2'])
+            self.assertEqual(result.status_code, 200)
+            self.assertEqual(self.confirm(first, ['1', '2']).json, result.json)
+            blocked = self.confirm(second, ['1', '2'])
+            self.assertEqual(blocked.status_code, 429)
+            self.assertIn('24 ч', blocked.json['error'])
+            with self.app.app_context():
+                database.delete_reading(self.owner, int(result.json['url'].rsplit('/', 1)[1]))
+            self.assertEqual(self.confirm(second, ['1', '2']).status_code, 429)
+        with patch('readings.now_utc', return_value=self.now + timedelta(days=1)):
+            self.assertEqual(self.confirm(self.deal('custom', **options), ['1', '2']).status_code, 200)
 
     def test_legacy_reading_survives_additive_migration(self):
         with self.app.app_context():

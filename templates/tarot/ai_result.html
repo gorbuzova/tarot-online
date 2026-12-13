@@ -17,14 +17,16 @@
 {% elif ai_available or ai_state in ('failed', 'limit', 'busy') %}
 <section class="reading-copy ai-copy" aria-labelledby="ai-title">
   <h2 id="ai-title">ИИ-толкование</h2>
-  {% if ai_state == 'failed' %}
+  {% if retry_message %}
+    <p role="status">{{ retry_message }}</p>
+  {% elif ai_state == 'failed' %}
     <p role="status">Не удалось получить ИИ-толкование. Попробуйте ещё раз или посмотрите обычное значение карт.</p>
   {% elif ai_state == 'limit' %}
-    <p role="status">Лимит ИИ-запросов за последние 24 часа исчерпан. Обычное значение карт доступно ниже.</p>
+    <p role="status">ИИ-толкование снова доступно.</p>
   {% elif ai_state == 'busy' %}
     <p role="status">Сейчас выполняются другие запросы. Попробуй немного позже.</p>
   {% endif %}
-  {% if ai_available %}
+  {% if ai_available and not retry_message %}
   <form action="{{ url_for('tarot.generation', reading_id=reading.id, view=variant_id) }}" method="post">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="attempt" value="{{ ai_context.attempt_id or 0 if ai_context else 0 }}">

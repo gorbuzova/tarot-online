@@ -61,7 +61,7 @@ class AIFlowTest(unittest.TestCase):
         self.assertEqual([item['порядок'] for item in body['карты']], [1, 2, 3])
         self.assertEqual([item['название'] for item in body['карты']], ['Повешенный', 'Справедливость', 'Туз Жезлов'])
         self.assertEqual(body['карты'][1]['ориентация'], 'перевёрнутая')
-        self.assertEqual(body['карты'][1]['позиция'], 'Что влияет')
+        self.assertEqual(body['карты'][1]['позиция'], 'На что опереться')
         self.assertIn('предвзятость', body['карты'][1]['ключевые_значения'])
         with self.app.app_context():
             saved = database.get_db().execute('SELECT * FROM reading_interpretations WHERE id=?', (context,)).fetchone()
@@ -82,7 +82,7 @@ class AIFlowTest(unittest.TestCase):
         page = self.client.get(url).text
         self.assertIn('Согласен отправить данные расклада в Cloud.ru', page)
         self.assertNotIn('Не указывай конфиденциальную информацию', page)
-        for spread_type in ('daily', 'period', 'question', 'detailed'):
+        for spread_type in ('daily', 'period', 'detailed', 'custom'):
             with self.subTest(spread_type=spread_type):
                 setup = self.client.get(f'/magic/setup/{spread_type}').text
                 self.assertIn('Получить ИИ-толкование', setup)
@@ -154,6 +154,28 @@ class AIFlowTest(unittest.TestCase):
             self.assertEqual(database.get_db().execute('SELECT count(*) FROM ai_attempts').fetchone()[0], 2)
         with patch('ai_generation.time.time', return_value=ai_generation.time.time() + 86401):
             self.post_generation(second)
+        self.assertEqual(self.submit.call_count, 3)
+
+    def test_custom_ai_window_and_follow_up_share_the_original_reading(self):
+        options = dict(count='2', position_names='Моя цель\nМоя опора', question='Как начать?')
+        first = self.confirm(self.deal('custom', **options, ai_consent='1'), ['1', '2']).json['url']
+        self.finish_call()
+        local = self.confirm(self.deal('custom', **options), ['2', '1']).json['url']
+        self.post_generation(local)
+        self.assertEqual(self.client.get(local + '/generation').json['state'], 'limit')
+        self.assertIn('через 72 ч', self.client.get(local).text)
+        response = self.client.post(first + '/follow-up',
+            data=dict(csrf_token='test-csrf', question='Что даст опору?', draw='1', ai_consent='1'))
+        self.assertEqual(response.status_code, 303)
+        _, _, messages = self.finish_call()
+        body = json.loads(messages[1]['content'])
+        self.assertEqual(body['исходный_вопрос'], 'Как начать?')
+        self.assertEqual(body['вопрос'], 'Что даст опору?')
+        self.assertEqual([item['позиция'] for item in body['карты']][:2], ['Моя цель', 'Моя опора'])
+        self.assertEqual(len(body['карты']), 3)
+        self.assertIn('Что даст опору?', self.client.get(response.location).text)
+        with patch('ai_generation.time.time', return_value=ai_generation.time.time() + 3*86400 + 1):
+            self.post_generation(local)
         self.assertEqual(self.submit.call_count, 3)
 
     def test_parallel_claims_per_user_and_global_slots(self):

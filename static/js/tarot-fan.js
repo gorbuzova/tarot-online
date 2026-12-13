@@ -57,6 +57,7 @@ async function revealCards(selected, cards) {
 if (fan) {
   const count = Number(fan.dataset.count);
   const slots = [...fan.querySelectorAll('[data-slot]')];
+  const positions = JSON.parse(fan.dataset.positionNames || '[]');
   const submit = fan.querySelector('.fan-submit');
   const counter = fan.querySelector('[data-counter]');
   const error = fan.querySelector('[data-fan-error]');
@@ -72,7 +73,9 @@ if (fan) {
       slot.setAttribute('aria-disabled', String(pending || (!marked && selected.length === count)));
       slot.querySelector('.fan-order').textContent = marked ? String(index + 1) : '';
     }
-    counter.textContent = 'Выбрано ' + selected.length + ' из ' + count;
+    const next = positions[selected.length];
+    counter.textContent = 'Выбрано ' + selected.length + ' из ' + count
+      + (next && count > 1 ? ' · ' + next : '');
     submit.disabled = pending || selected.length !== count;
   }
 

@@ -1,4 +1,4 @@
 <label class="reading-checkbox">
-  <input type="checkbox" name="ai_consent" value="1"{% if ai_consent_required %} required{% endif %}>
+  <input type="checkbox" name="ai_consent" value="1"{% if ai_consent_required %} required{% endif %}{% if spread_type is defined and values.ai_consent in (true, '1') %} checked{% endif %}>
   {{ 'Согласен отправить данные расклада в Cloud.ru' if ai_consent_required else 'Получить ИИ-толкование' }}
 </label>

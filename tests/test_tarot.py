@@ -86,7 +86,7 @@ class TarotTest(unittest.TestCase):
         self.assertEqual(home.count('class="spread-card"'), 4)
         self.assertNotIn('Настроить расклад', home)
         self.assertNotIn('card-action', home)
-        for key in ('daily', 'period', 'question', 'detailed'):
+        for key in ('daily', 'period', 'detailed', 'custom'):
             page = self.client.get('/magic/setup/' + key)
             self.assertEqual(page.status_code, 200)
             self.assertIn('Выбрать карты', page.text)
@@ -98,7 +98,8 @@ class TarotTest(unittest.TestCase):
         period = self.client.get('/magic/setup/period').text
         self.assertIn('name="count"', period)
         self.assertIn('name="period"', period)
-        question = self.client.get('/magic/setup/question').text
+        self.assertEqual(self.client.get('/magic/setup/question').location, '/magic/setup/detailed')
+        question = self.client.get('/magic/setup/detailed').text
         self.assertNotIn('name="period"', question)
         self.assertIn('maxlength="1000" required', question)
         self.assertEqual(self.client.get('/magic/setup/unknown').status_code, 404)

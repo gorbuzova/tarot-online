@@ -28,6 +28,30 @@ def display_state(context):
     return context['ai_status']
 
 
+def retry_at(connection, owner, spread, admitted, now):
+    config = current_app.config
+    deadlines = []
+    for user, limit in ((owner, config['AI_USER_DAILY_LIMIT']), (None, config['AI_GLOBAL_DAILY_LIMIT'])):
+        scope = 'AND user_id=?' if user is not None else ''
+        params = (now - DAY, user, limit - 1) if user is not None else (now - DAY, limit - 1)
+        row = connection.execute(f"""SELECT started_at FROM ai_attempts
+            WHERE started_at>? {scope} ORDER BY started_at DESC LIMIT 1 OFFSET ?""", params).fetchone()
+        if row:
+            deadlines.append(row['started_at'] + DAY)
+    if not admitted:
+        deadline = readings.quota_deadline(connection, owner, spread, True, now)
+        if deadline:
+            deadlines.append(deadline)
+    return max(deadlines, default=None)
+
+
+def retry_message(reading):
+    now = time.time()
+    deadline = retry_at(get_db(), reading['user_id'], reading['spread_type'], reading['ai_admitted'], now)
+    if deadline:
+        return 'ИИ-толкование доступно ' + readings.wait_text(deadline, now) + '.'
+
+
 def start(reading, settings, *, automatic=False, expected_attempt=0):
     if not available():
         return
@@ -53,14 +77,17 @@ def start(reading, settings, *, automatic=False, expected_attempt=0):
             context_id = context['id']
 
         owner = reading['user_id']
-        global_count, user_count = connection.execute(
-            'SELECT COUNT(*), COUNT(CASE WHEN user_id=? THEN 1 END) FROM ai_attempts WHERE started_at > ?',
-            (owner, now - DAY)).fetchone()
+        # Re-read under the write lock so simultaneous requests cannot admit a reading twice.
+        row = connection.execute('SELECT ai_admitted FROM readings WHERE id=? AND user_id=?',
+                                 (reading['id'], owner)).fetchone()
+        if row is None:
+            return
+        admitted = row['ai_admitted']
         active_count, owner_active = connection.execute("""SELECT COUNT(*), COUNT(CASE WHEN a.user_id=? THEN 1 END)
             FROM reading_interpretations i JOIN ai_attempts a ON a.id=i.attempt_id
             WHERE i.ai_status='running'""", (owner,)).fetchone()
         reason = None
-        if user_count >= config['AI_USER_DAILY_LIMIT'] or global_count >= config['AI_GLOBAL_DAILY_LIMIT']:
+        if retry_at(connection, owner, reading['spread_type'], admitted, now):
             reason = 'limit'
         elif owner_active or active_count >= config['AI_CONCURRENCY']:
             reason = 'busy'
@@ -68,6 +95,10 @@ def start(reading, settings, *, automatic=False, expected_attempt=0):
             connection.execute("UPDATE reading_interpretations SET ai_status=?, ai_error=? WHERE id=?",
                                (reason, reason, context_id))
             return
+
+        if not admitted:
+            readings.record_quota(connection, owner, reading['spread_type'], True, now)
+            connection.execute('UPDATE readings SET ai_admitted=1 WHERE id=?', (reading['id'],))
 
         # A reservation counts towards the quota even after a timeout or interrupted process.
         # The grace period keeps a slot reserved during shutdown or lagging network cleanup.
@@ -77,7 +108,7 @@ def start(reading, settings, *, automatic=False, expected_attempt=0):
         connection.execute("""UPDATE reading_interpretations SET ai_status='running', ai_error=NULL, attempt_id=?
                               WHERE id=?""", (attempt_id, context_id))
 
-    messages = messages_for(readings.interpretation_request(settings, reading['cards']))
+    messages = messages_for(readings.context_request(reading, context or settings))
     app = current_app._get_current_object()
     try:
         EXECUTOR.submit(run, app, context_id, attempt_id, messages)
