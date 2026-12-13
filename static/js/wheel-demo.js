@@ -8,13 +8,43 @@
   const phone=matchMedia('(max-width: 600px), (pointer: coarse)');
   let engine,raf=0,t=0,last=0,paused=root.dataset.debugEnabled==='true'&&params.has('debug'),raw=false,disposed=false,cancelled=false,slow=0,qualityReduced=false;
   let nextDraw=0,stalls=0;
+  let backdropFrame=0,finalBackdrop=0;
   const duration=Number(root.dataset.duration)||22;
   const canDebug=root.dataset.debugEnabled==='true';
   const debug=canDebug&&params.has('debug');
   panel.hidden=!debug;root.classList.toggle('debugging',debug);
-  function staticView(message){cancelAnimationFrame(raf);paused=true;root.classList.remove('playing','graphics-ready','loading');root.classList.remove('debugging');panel.hidden=true;stage.style.display='none';reason.textContent=message;skip.hidden=true;replay.hidden=true;}
-  function complete(focus=true){paused=true;cancelAnimationFrame(raf);root.classList.remove('playing','debugging');panel.hidden=true;root.classList.add('settled');skip.hidden=true;reason.textContent='';document.querySelector('#announcement').textContent=root.dataset.finalPhrase;if(focus)final.focus({preventScroll:true});}
-  function draw(){engine?.render(t,raw);if(!panel.hidden)scrub.value=t.toFixed(2);progress.style.transform=`scaleX(${t/duration})`;}
+  function staticView(message){cancelAnimationFrame(raf);resetBackdrop();paused=true;root.classList.remove('playing','graphics-ready','loading');root.classList.remove('debugging');panel.hidden=true;stage.style.display='none';reason.textContent=message;skip.hidden=true;replay.hidden=true;}
+  function complete(focus=true){paused=true;cancelAnimationFrame(raf);root.classList.remove('playing','debugging');panel.hidden=true;root.classList.add('settled');skip.hidden=true;reason.textContent='';document.querySelector('#announcement').textContent=root.dataset.finalPhrase;if(focus)final.focus({preventScroll:true});fadeInBackdrop();}
+  function ease(value){
+    const x=Math.min(1,Math.max(0,value));
+    return x*x*(3-2*x);
+  }
+  function applyBackdrop(){
+    const opening=.76*(1-ease((t-6.25)/1.55));
+    stage.dataset.backdropOpacity=Math.max(opening,finalBackdrop).toFixed(3);
+  }
+  function resetBackdrop(){
+    cancelAnimationFrame(backdropFrame);
+    finalBackdrop=0;
+  }
+  function fadeInBackdrop(){
+    resetBackdrop();
+    if(raw||reduced.matches)return;
+    const start=performance.now();
+    let lastUpdate=start;
+    const repaint=now=>{
+      const elapsed=now-start;
+      if(now-lastUpdate>=40||elapsed>=850){
+        finalBackdrop=.48*ease(elapsed/850);
+        applyBackdrop();
+        stage.dispatchEvent(new Event('ascii-backdrop-frame'));
+        lastUpdate=now;
+      }
+      if(elapsed<850)backdropFrame=requestAnimationFrame(repaint);
+    };
+    backdropFrame=requestAnimationFrame(repaint);
+  }
+  function draw(){applyBackdrop();engine?.render(t,raw);if(!panel.hidden)scrub.value=t.toFixed(2);progress.style.transform=`scaleX(${t/duration})`;}
   function schedule(){
     cancelAnimationFrame(raf);
     if(document.hidden||!engine||paused||disposed)return;
@@ -45,11 +75,11 @@
     if(t>=duration)return complete();
     raf=requestAnimationFrame(tick);
   }
-  function play(){if(!engine||disposed||reduced.matches)return;t=0;paused=false;root.classList.add('playing');root.classList.remove('debugging','settled','skipped');panel.hidden=true;skip.hidden=false;schedule();}
+  function play(){if(!engine||disposed||reduced.matches)return;resetBackdrop();t=0;paused=false;root.classList.add('playing');root.classList.remove('debugging','settled','skipped');panel.hidden=true;skip.hidden=false;schedule();}
   skip.addEventListener('click',event=>{event.preventDefault();cancelled=true;if(engine){t=duration;root.classList.add('skipped');draw();complete();}else staticView('Анимация пропущена.');});
   replay.addEventListener('click',play);
   pause.addEventListener('click',()=>{paused=!paused;pause.textContent=paused?'Продолжить':'Пауза';schedule();});
-  function seek(value){if(!engine)return;cancelAnimationFrame(raf);paused=true;pause.textContent='Продолжить';t=Math.min(duration,Math.max(0,Number(value)||0));root.classList.add('playing','debugging');panel.hidden=false;skip.hidden=false;draw();}
+  function seek(value){if(!engine)return;cancelAnimationFrame(raf);resetBackdrop();paused=true;pause.textContent='Продолжить';t=Math.min(duration,Math.max(0,Number(value)||0));root.classList.add('playing','debugging');root.classList.remove('settled');panel.hidden=false;skip.hidden=false;draw();}
   scrub.addEventListener('input',()=>seek(scrub.value));document.querySelector('#shot').addEventListener('change',event=>seek(event.target.value));
   rawMode.addEventListener('change',()=>{raw=rawMode.checked;draw();});
   document.addEventListener('keydown',event=>{if(event.target.matches('input,select,button'))return;if(canDebug&&event.key.toLowerCase()==='d'){panel.hidden=!panel.hidden;root.classList.toggle('debugging',!panel.hidden);}if(event.code==='Space'&&engine){event.preventDefault();pause.click();}});
@@ -59,7 +89,7 @@
   addEventListener('resize',()=>requestAnimationFrame(()=>{
     if(engine&&paused&&!disposed&&root.classList.contains('graphics-ready'))draw();
   }));
-  addEventListener('pagehide',()=>{cancelAnimationFrame(raf);engine?.dispose();disposed=true;});
+  addEventListener('pagehide',()=>{cancelAnimationFrame(raf);resetBackdrop();engine?.dispose();disposed=true;});
   addEventListener('pageshow',event=>{if(event.persisted)staticView('Статичный просмотр после возвращения на страницу.');});
   async function boot(){
     if(reduced.matches)return staticView('Уменьшение движения включено.');
