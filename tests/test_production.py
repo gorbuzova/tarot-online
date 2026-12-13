@@ -58,7 +58,7 @@ class ProductionTest(unittest.TestCase):
         resources.update(asset for paths in ANIMATION_RESOURCES.values() for asset in paths)
         resources.update(path.relative_to(root).as_posix() for path in (root / 'fonts').rglob('*.woff2'))
         resources.update(('css/fonts.css', 'css/tarot-reading.css', 'js/tarot-ai.js',
-                          'js/tarot-fan.js', 'images/deck/back.jpg'))
+                          'js/tarot-fan.js', 'images/deck/back.webp'))
         with app.test_client() as client:
             for asset in resources:
                 with self.subTest(asset=asset), client.head('/static/' + asset) as response:

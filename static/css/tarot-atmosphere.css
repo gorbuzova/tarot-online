@@ -188,6 +188,11 @@
   }
   .tarot-sky-low { display: none; }
   .tarot-sky { opacity: .75; }
+  .tarot-sky .tarot-trail-light { display: none; }
+  .tarot-atmosphere :is(.spread-card, .form-panel, .fan-page, .reading-result, .history-entry, .magic-card, .profile-panel) {
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+  }
   .tarot-atmosphere .app-main { width: calc(100% - 30px); padding-block: 32px 32px; }
   .tarot-atmosphere .app-main > .welcome { margin-bottom: 24px; padding-inline: 8px; }
   .tarot-welcome-orbit { top: -18px; width: calc(100% + 14px); height: 125px; }

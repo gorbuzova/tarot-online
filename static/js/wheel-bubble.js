@@ -4,7 +4,8 @@ let fontLoading;
 export function loadTitleFont(){
  if(!fontLoading){
    const url=new URL('../fonts/nunito.ttf',import.meta.url);
-   const face=new FontFace('Tarot Nunito',`url("${url.href}")`,{weight:'200 1000'});
+   const compressed=new URL('../fonts/nunito.woff2',import.meta.url);
+   const face=new FontFace('Tarot Nunito',`url("${compressed.href}") format("woff2"), url("${url.href}") format("truetype")`,{weight:'200 1000'});
    fontLoading=face.load().then(loaded=>document.fonts.add(loaded)).catch(()=>{});
  }
  return fontLoading;

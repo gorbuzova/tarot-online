@@ -15,7 +15,7 @@
     {% for item in cards %}
     <li>
       <p class="result-position">{{ item.label }}</p>
-      <img class="result-card{% if item.is_reversed %} is-reversed{% endif %}" src="{{ url_for('static', filename=item.card.image) }}" alt="Иллюстрация карты «{{ item.card.name }}»" width="160" height="280">
+      <img class="result-card{% if item.is_reversed %} is-reversed{% endif %}" src="{{ url_for('static', filename=item.card.image) }}" decoding="async"{% if loop.index > 4 %} loading="lazy"{% endif %} alt="Иллюстрация карты «{{ item.card.name }}»" width="160" height="280">
       <h2>{{ item.card.name }}</h2>
       <p class="orientation">{{ 'Перевёрнутая' if item.is_reversed else 'Прямая' }}</p>
     </li>

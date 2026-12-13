@@ -1,12 +1,16 @@
 const fan = document.querySelector('[data-fan-form]');
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const compactScreen = matchMedia('(max-width: 600px), (pointer: coarse)');
 
 async function revealCards(selected, cards) {
   if (reduceMotion.matches || !Element.prototype.animate || selected.length !== cards.length) return;
+  const compact = compactScreen.matches;
+  // Large spreads can go straight to the result instead of animating many card faces at once.
+  if (compact && cards.length > 9) return;
   const layer = document.createElement('div');
   layer.className = 'reveal-layer';
   layer.setAttribute('aria-hidden', 'true');
-  const columns = Math.min(cards.length, innerWidth < 600 ? 4 : 7);
+  const columns = Math.min(cards.length, compact ? 4 : 7);
   const width = Math.min(140, (innerWidth - 32) / columns - 8);
   const height = width / .57;
   const rows = Math.ceil(cards.length / columns);
@@ -46,7 +50,7 @@ async function revealCards(selected, cards) {
       { transform: 'translate(0,0) rotate(0) scale(1)' },
     ], { duration: 360, easing: 'cubic-bezier(.2,.8,.2,1)' });
     return inner.animate([{ transform: 'rotateY(0)' }, { transform: 'rotateY(180deg)' }],
-      { delay: 270 + index * 75, duration: 310, fill: 'both', easing: 'ease-in-out' }).finished;
+      { delay: 270 + index * (compact ? 35 : 75), duration: 310, fill: 'both', easing: 'ease-in-out' }).finished;
   }));
 }
 

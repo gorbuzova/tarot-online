@@ -27,6 +27,7 @@
 }
 .final-actions { flex-wrap: wrap; }
 #fallback-reason:empty, .settled .progress { display: none; }
+.progress i { width: 100%; transform: scaleX(0); transform-origin: left center; }
 @media (prefers-reduced-motion: no-preference) {
   .graphics-ready.settled:not(.skipped) .final-card-name {
     animation: final-controls 160ms ease-out both;
