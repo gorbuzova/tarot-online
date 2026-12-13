@@ -28,6 +28,13 @@ class RoutesTest(unittest.TestCase):
         self.assertNotIn("Раздел пока в разработке", magic.text)
         self.assertNotIn("<form", magic.text)
 
+    def test_short_tarot_link(self):
+        for path in ("/taro", "/taro/"):
+            with self.subTest(path=path):
+                result = self.client.get(path)
+                self.assertEqual(result.status_code, 308)
+                self.assertEqual(result.headers["Location"], "/magic")
+
     def test_all_template_resources_are_served(self):
         for route in ("/", "/magic"):
             html = self.client.get(route).text

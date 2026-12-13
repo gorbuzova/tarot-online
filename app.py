@@ -93,6 +93,10 @@ def create_app(test_config=None):
     def index():
         return render_template("index.html")
 
+    @app.get("/taro", strict_slashes=False)
+    def tarot_entry():
+        return redirect(url_for("magic"), code=308)
+
     @app.get("/magic")
     def magic():
         if g.user is not None:
